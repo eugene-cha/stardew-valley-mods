@@ -18,7 +18,7 @@
   "block.item": "This item can't be gifted.",
   "block.npc": "This villager can't receive gifts.",
   "block.rejects-item": "They won't accept this item.",
-  "block.daily-limit": "They already have a gift that day.",
+  "block.daily-limit": "They can only receive one gift a day.",
   "block.weekly-limit": "They can't receive more gifts this week.",
   "block.same-day-closed": "Same-day delivery closes at 6pm.",
   "block.phone-closed": "It's too late to send gifts today.",
@@ -26,7 +26,7 @@
   // letters (^: line break, @: player name)
   "hud.new-letter": "You've got mail.",
   "letter.reply": "Dear @,^^{{text}}^^   - {{npc}}[#]A reply from {{npc}}",
-  "letter.return": "Dear @,^^We couldn't deliver your parcel to {{npc}}, so we've returned it.^^Item: {{item}}^^   - Post Office[#]Returned Parcel",
+  "letter.return": "Dear @,^We couldn't deliver your parcel to {{npc}}, so we've returned it.^Item: {{item}}^   - Post Office[#]Returned Parcel",
 
   // replies
   "reply.love.1": "I couldn't believe it when I opened your parcel! This is my favorite. Thank you!",
