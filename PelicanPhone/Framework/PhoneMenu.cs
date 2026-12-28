@@ -6,7 +6,7 @@ using StardewValley;
 using StardewValley.ItemTypeDefinitions;
 using StardewValley.Menus;
 
-namespace EugeneCha.StardewAgent.Framework;
+namespace EugeneCha.PelicanPhone.Framework;
 
 /// <summary>휴대폰 화면. 홈 화면에서 앱을 고르면 목록이 열린다.</summary>
 internal sealed class PhoneMenu : IClickableMenu
@@ -24,18 +24,22 @@ internal sealed class PhoneMenu : IClickableMenu
     private const int AppsPerRow = 3;
     private const int AppRowHeight = 160;
     private const int ClockHeight = 220;
+    private const int ThumbnailWidth = 120;
+    private const int ThumbnailHeight = 172;
+    private const int ThumbnailRowHeight = 224;
 
     private static readonly Color BodyColor = new(38, 43, 56);
     private static readonly Color ScreenColor = new(250, 244, 228);
     private static readonly Color HeaderColor = new(62, 116, 143);
     private static readonly Color HighlightColor = new(255, 222, 205);
     private static readonly Color BadgeColor = new(214, 60, 52);
-    private static readonly Color WallpaperTop = new(92, 158, 206);
-    private static readonly Color WallpaperBottom = new(176, 216, 162);
     private static readonly Color DetailColor = new(122, 92, 62);
 
     private readonly PhonePages Pages;
     private readonly ITranslationHelper Translation;
+    private readonly List<Wallpaper> Wallpapers;
+    private readonly Action<Wallpaper> OnWallpaperChanged;
+    private Wallpaper CurrentWallpaper;
     private readonly List<(PhoneApp App, Rectangle Bounds)> Apps = new();
     private readonly List<(PhoneRow Row, string[] Lines, int Y, int Height)> Rows = new();
     private Rectangle Screen;
@@ -55,8 +59,15 @@ internal sealed class PhoneMenu : IClickableMenu
 
     private int MaxScroll => Math.Max(0, this.ContentHeight - this.List.Height);
 
-    public PhoneMenu(PhonePages pages, ITranslationHelper translation)
+    /// <summary>배경화면 앱에서 한 번에 보이는 줄 수.</summary>
+    private int VisibleThumbnailRows => Math.Max(1, this.List.Height / ThumbnailRowHeight);
+
+    /// <param name="onWallpaperChanged">배경화면을 새로 고르면 저장하도록 호출된다.</param>
+    public PhoneMenu(PhonePages pages, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged)
     {
+        this.Wallpapers = wallpapers;
+        this.CurrentWallpaper = currentWallpaper;
+        this.OnWallpaperChanged = onWallpaperChanged;
         this.Pages = pages;
         this.Translation = translation;
         this.UpdateLayout();
@@ -97,6 +108,12 @@ internal sealed class PhoneMenu : IClickableMenu
             Game1.playSound("smallSelect");
             this.GoBack?.Invoke();
         }
+        else if (this.CurrentApp == PhoneApp.Wallpapers && this.GetThumbnails().FirstOrDefault(entry => entry.Bounds.Contains(x, y)).Wallpaper is { } wallpaper)
+        {
+            Game1.playSound("coin");
+            this.CurrentWallpaper = wallpaper;
+            this.OnWallpaperChanged(wallpaper);
+        }
         else if (this.GetRowAt(x, y)?.OnClick is { } onClick)
         {
             Game1.playSound("smallSelect");
@@ -120,7 +137,14 @@ internal sealed class PhoneMenu : IClickableMenu
 
     public override void receiveScrollWheelAction(int direction)
     {
-        this.Scroll = Math.Clamp(this.Scroll - Math.Sign(direction) * MinRowHeight * 2, 0, this.MaxScroll);
+        // 배경화면 앱은 한 줄씩 넘긴다. 이때 Scroll은 맨 위에 보이는 줄 번호다.
+        if (this.CurrentApp == PhoneApp.Wallpapers)
+        {
+            int rows = (this.Wallpapers.Count + AppsPerRow - 1) / AppsPerRow;
+            this.Scroll = Math.Clamp(this.Scroll - Math.Sign(direction), 0, Math.Max(0, rows - this.VisibleThumbnailRows));
+        }
+        else
+            this.Scroll = Math.Clamp(this.Scroll - Math.Sign(direction) * MinRowHeight * 2, 0, this.MaxScroll);
     }
 
     public override void draw(SpriteBatch b)
@@ -155,6 +179,8 @@ internal sealed class PhoneMenu : IClickableMenu
             this.ShowRows(this.Pages.GetFriends(this.OpenGiftChoices));
         else if (app == PhoneApp.Replies)
             this.ShowRows(this.Pages.GetReplies(this.OpenReply));
+        else if (app == PhoneApp.Wallpapers)
+            this.ShowRows(new List<PhoneRow>());
         else
             this.ShowRows(this.Pages.GetTasks());
     }
@@ -224,8 +250,8 @@ internal sealed class PhoneMenu : IClickableMenu
         // 답장 앱은 Gift Delivery가 있을 때만 보여준다
         this.Apps.Clear();
         PhoneApp[] apps = this.Pages.HasGifts
-            ? new[] { PhoneApp.Tasks, PhoneApp.Friends, PhoneApp.Replies }
-            : new[] { PhoneApp.Tasks, PhoneApp.Friends };
+            ? new[] { PhoneApp.Tasks, PhoneApp.Friends, PhoneApp.Replies, PhoneApp.Wallpapers }
+            : new[] { PhoneApp.Tasks, PhoneApp.Friends, PhoneApp.Wallpapers };
         int columnWidth = this.Screen.Width / AppsPerRow;
         for (int i = 0; i < apps.Length; i++)
         {
@@ -238,61 +264,87 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>시계와 앱 아이콘이 있는 첫 화면을 그린다.</summary>
     private void DrawHome(SpriteBatch b)
     {
-        const int bands = 24;
-        for (int i = 0; i < bands; i++)
-        {
-            int top = this.Screen.Height * i / bands;
-            int bottom = this.Screen.Height * (i + 1) / bands;
-            Fill(b, new Rectangle(this.Screen.X, this.Screen.Y + top, this.Screen.Width, bottom - top), Color.Lerp(WallpaperTop, WallpaperBottom, i / (bands - 1f)));
-        }
-
-        DrawCentered(b, Game1.dialogueFont, Game1.getTimeOfDayString(Game1.timeOfDay), this.Screen.Center.X, this.Screen.Y + 84, Color.White, 1.5f);
-        DrawCentered(b, Game1.smallFont, Utility.getDateString(), this.Screen.Center.X, this.Screen.Y + 150, Color.White);
+        this.CurrentWallpaper.Draw(b, this.Screen);
+        PhoneDraw.CenteredText(b, Game1.dialogueFont, Game1.getTimeOfDayString(Game1.timeOfDay), this.Screen.Center.X, this.Screen.Y + 84, Color.White, 1.5f, shadow: true);
+        PhoneDraw.CenteredText(b, Game1.smallFont, Utility.getDateString(), this.Screen.Center.X, this.Screen.Y + 150, Color.White, shadow: true);
 
         int unread = this.Pages.CountUnreadReplies();
         foreach ((PhoneApp app, Rectangle bounds) in this.Apps)
         {
             bool hovered = bounds.Contains(Game1.getMouseX(), Game1.getMouseY());
-            FillRounded(b, new Rectangle(bounds.X, bounds.Y + 6, bounds.Width, bounds.Height), Color.Black * 0.25f);
-            FillRounded(b, bounds, hovered ? Color.Lerp(app.Color, Color.White, 0.25f) : app.Color);
+            PhoneDraw.FillRounded(b, new Rectangle(bounds.X, bounds.Y + 6, bounds.Width, bounds.Height), Color.Black * 0.25f);
+            PhoneDraw.FillRounded(b, bounds, hovered ? Color.Lerp(app.Color, Color.White, 0.25f) : app.Color);
 
             (Texture2D texture, Rectangle source) = app.GetIcon();
-            DrawSprite(b, texture, source, bounds.Center, AppIconSize);
-            DrawCentered(b, Game1.smallFont, this.Translation.Get($"app.{app.Id}"), bounds.Center.X, bounds.Bottom + 28, Color.White);
+            PhoneDraw.Sprite(b, texture, source, bounds.Center, AppIconSize);
+            PhoneDraw.CenteredText(b, Game1.smallFont, this.Translation.Get($"app.{app.Id}"), bounds.Center.X, bounds.Bottom + 28, Color.White, shadow: true);
 
             if (app == PhoneApp.Replies && unread > 0)
             {
                 var badge = new Rectangle(bounds.Right - 28, bounds.Y - 12, 40, 40);
-                FillRounded(b, badge, BadgeColor);
-                DrawCentered(b, Game1.smallFont, unread > 9 ? "9+" : unread.ToString(), badge.Center.X, badge.Center.Y, Color.White);
+                PhoneDraw.FillRounded(b, badge, BadgeColor);
+                PhoneDraw.CenteredText(b, Game1.smallFont, unread > 9 ? "9+" : unread.ToString(), badge.Center.X, badge.Center.Y, Color.White);
             }
         }
     }
 
     private void DrawApp(SpriteBatch b, PhoneApp app)
     {
-        Fill(b, this.Screen, ScreenColor);
-        this.DrawRows(b);
+        PhoneDraw.Fill(b, this.Screen, ScreenColor);
+        if (app == PhoneApp.Wallpapers)
+            this.DrawThumbnails(b);
+        else
+            this.DrawRows(b);
         this.DrawStatusBar(b);
 
-        Fill(b, this.TitleBar, app.Color);
-        DrawText(b, "<", this.TitleBar.X + RowPadding, this.TitleBar.Center.Y, Color.White);
-        DrawCentered(b, Game1.smallFont, this.Translation.Get($"app.{app.Id}"), this.TitleBar.Center.X, this.TitleBar.Center.Y, Color.White);
+        PhoneDraw.Fill(b, this.TitleBar, app.Color);
+        PhoneDraw.Text(b, "<", this.TitleBar.X + RowPadding, this.TitleBar.Center.Y, Color.White);
+        PhoneDraw.CenteredText(b, Game1.smallFont, this.Translation.Get($"app.{app.Id}"), this.TitleBar.Center.X, this.TitleBar.Center.Y, Color.White);
 
         this.DrawNotice(b);
 
         // 홈 버튼
-        Fill(b, this.Footer, BodyColor);
+        PhoneDraw.Fill(b, this.Footer, BodyColor);
         bool hovered = this.Footer.Contains(Game1.getMouseX(), Game1.getMouseY());
-        Fill(b, new Rectangle(this.Footer.Center.X - 64, this.Footer.Center.Y - 3, 128, 6), hovered ? Color.White : Color.White * 0.6f);
+        PhoneDraw.Fill(b, new Rectangle(this.Footer.Center.X - 64, this.Footer.Center.Y - 3, 128, 6), hovered ? Color.White : Color.White * 0.6f);
+    }
+
+    /// <summary>지금 화면에 보이는 배경화면 미리보기와 그 위치.</summary>
+    private IEnumerable<(Wallpaper Wallpaper, Rectangle Bounds)> GetThumbnails()
+    {
+        int columnWidth = this.List.Width / AppsPerRow;
+        int first = this.Scroll * AppsPerRow;
+        int last = Math.Min(this.Wallpapers.Count, first + this.VisibleThumbnailRows * AppsPerRow);
+        for (int i = first; i < last; i++)
+        {
+            int x = this.List.X + columnWidth * (i % AppsPerRow) + (columnWidth - ThumbnailWidth) / 2;
+            int y = this.List.Y + RowPadding + ThumbnailRowHeight * (i / AppsPerRow - this.Scroll);
+            yield return (this.Wallpapers[i], new Rectangle(x, y, ThumbnailWidth, ThumbnailHeight));
+        }
+    }
+
+    private void DrawThumbnails(SpriteBatch b)
+    {
+        foreach ((Wallpaper wallpaper, Rectangle bounds) in this.GetThumbnails())
+        {
+            // 고른 배경은 굵은 테두리로 보여준다
+            bool selected = wallpaper == this.CurrentWallpaper;
+            bool hovered = bounds.Contains(Game1.getMouseX(), Game1.getMouseY());
+            int border = selected ? 6 : 3;
+            PhoneDraw.Fill(b, new Rectangle(bounds.X - border, bounds.Y - border, bounds.Width + border * 2, bounds.Height + border * 2), selected || hovered ? PhoneApp.Wallpapers.Color : BodyColor * 0.4f);
+            wallpaper.Draw(b, bounds);
+
+            string name = wallpaper.IsImage ? Path.GetFileNameWithoutExtension(wallpaper.Id) : this.Translation.Get($"wallpaper.{wallpaper.Id}");
+            PhoneDraw.CenteredText(b, Game1.smallFont, name, bounds.Center.X, bounds.Bottom + 24, Game1.textColor, maxWidth: ThumbnailWidth + RowPadding);
+        }
     }
 
     private void DrawStatusBar(SpriteBatch b)
     {
         var bar = new Rectangle(this.Screen.X, this.Screen.Y, this.Screen.Width, StatusHeight);
-        Fill(b, bar, BodyColor);
-        DrawText(b, Utility.getDateString(), bar.X + RowPadding, bar.Center.Y, Color.White);
-        DrawText(b, Game1.getTimeOfDayString(Game1.timeOfDay), bar.Right - RowPadding, bar.Center.Y, Color.White, alignRight: true);
+        PhoneDraw.Fill(b, bar, BodyColor);
+        PhoneDraw.Text(b, Utility.getDateString(), bar.X + RowPadding, bar.Center.Y, Color.White);
+        PhoneDraw.Text(b, Game1.getTimeOfDayString(Game1.timeOfDay), bar.Right - RowPadding, bar.Center.Y, Color.White, alignRight: true);
     }
 
     /// <summary>목록을 그린다. 위아래로 넘친 줄은 제목 막대와 홈 버튼이 덮는다.</summary>
@@ -309,11 +361,11 @@ internal sealed class PhoneMenu : IClickableMenu
             int top = Math.Max(bounds.Y, this.List.Y);
             var visible = new Rectangle(bounds.X, top, bounds.Width, Math.Min(bounds.Bottom, this.List.Bottom) - top);
             if (row.IsHeader)
-                Fill(b, visible, Color.Lerp(HeaderColor, Color.White, 0.72f));
+                PhoneDraw.Fill(b, visible, Color.Lerp(HeaderColor, Color.White, 0.72f));
             else if (row.IsHighlighted)
-                Fill(b, visible, HighlightColor);
+                PhoneDraw.Fill(b, visible, HighlightColor);
             if (row.OnClick is not null && row == hovered)
-                Fill(b, visible, Color.Wheat * 0.7f);
+                PhoneDraw.Fill(b, visible, Color.Wheat * 0.7f);
 
             int textX = bounds.X + RowPadding;
             if (DrawIcon(b, row, textX, bounds.Center.Y))
@@ -325,11 +377,11 @@ internal sealed class PhoneMenu : IClickableMenu
             {
                 // 긴 글이 휴대폰 밖으로 나가지 않게 목록 안의 줄만 그린다
                 if (lineY > this.List.Y - lineHeight / 2 && lineY < this.List.Bottom + lineHeight / 2)
-                    DrawText(b, line, textX, lineY, Game1.textColor);
+                    PhoneDraw.Text(b, line, textX, lineY, Game1.textColor);
                 lineY += lineHeight;
             }
             if (row.Detail is not null)
-                DrawText(b, row.Detail, bounds.Right - RowPadding, bounds.Center.Y, DetailColor, alignRight: true);
+                PhoneDraw.Text(b, row.Detail, bounds.Right - RowPadding, bounds.Center.Y, DetailColor, alignRight: true);
         }
 
         // 스크롤 위치
@@ -337,7 +389,7 @@ internal sealed class PhoneMenu : IClickableMenu
         {
             int barHeight = Math.Max(32, this.List.Height * this.List.Height / this.ContentHeight);
             int barY = this.List.Y + (this.List.Height - barHeight) * this.Scroll / this.MaxScroll;
-            Fill(b, new Rectangle(this.List.Right - 6, barY, 6, barHeight), HeaderColor * 0.8f);
+            PhoneDraw.Fill(b, new Rectangle(this.List.Right - 6, barY, 6, barHeight), HeaderColor * 0.8f);
         }
     }
 
@@ -348,9 +400,8 @@ internal sealed class PhoneMenu : IClickableMenu
             return;
 
         var bar = new Rectangle(this.List.X, this.List.Bottom - MinRowHeight, this.List.Width, MinRowHeight);
-        Fill(b, bar, HeaderColor);
-        float scale = Math.Min(1f, (bar.Width - RowPadding * 2) / Game1.smallFont.MeasureString(this.Notice).X);
-        DrawCentered(b, Game1.smallFont, this.Notice, bar.Center.X, bar.Center.Y, Color.White, scale);
+        PhoneDraw.Fill(b, bar, HeaderColor);
+        PhoneDraw.CenteredText(b, Game1.smallFont, this.Notice, bar.Center.X, bar.Center.Y, Color.White, maxWidth: bar.Width - RowPadding * 2);
     }
 
     /// <summary>주민 얼굴이나 물건 그림을 그린다.</summary>
@@ -374,42 +425,7 @@ internal sealed class PhoneMenu : IClickableMenu
         else
             return false;
 
-        DrawSprite(b, texture, source, new Point(x + IconSize / 2, centerY), IconSize);
+        PhoneDraw.Sprite(b, texture, source, new Point(x + IconSize / 2, centerY), IconSize);
         return true;
-    }
-
-    /// <summary>그림을 정사각형 크기에 맞춰 가운데에 그린다.</summary>
-    private static void DrawSprite(SpriteBatch b, Texture2D texture, Rectangle source, Point center, int size)
-    {
-        float scale = (float)size / Math.Max(source.Width, source.Height);
-        var position = new Vector2(center.X - source.Width * scale / 2, center.Y - source.Height * scale / 2);
-        b.Draw(texture, position, source, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
-    }
-
-    private static void DrawCentered(SpriteBatch b, SpriteFont font, string text, int centerX, int centerY, Color color, float scale = 1f)
-    {
-        Vector2 size = font.MeasureString(text) * scale;
-        b.DrawString(font, text, new Vector2(centerX - size.X / 2, centerY - size.Y / 2), color, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
-    }
-
-    /// <summary>모서리를 픽셀 모양으로 깎은 사각형을 채운다.</summary>
-    private static void FillRounded(SpriteBatch b, Rectangle area, Color color)
-    {
-        const int corner = 8;
-        Fill(b, new Rectangle(area.X + corner, area.Y, area.Width - corner * 2, corner), color);
-        Fill(b, new Rectangle(area.X, area.Y + corner, area.Width, area.Height - corner * 2), color);
-        Fill(b, new Rectangle(area.X + corner, area.Bottom - corner, area.Width - corner * 2, corner), color);
-    }
-
-    private static void DrawText(SpriteBatch b, string text, int x, int centerY, Color color, bool alignRight = false)
-    {
-        Vector2 size = Game1.smallFont.MeasureString(text);
-        var position = new Vector2(alignRight ? x - size.X : x, centerY - size.Y / 2);
-        b.DrawString(Game1.smallFont, text, position, color, 0f, Vector2.Zero, 1f, SpriteEffects.None, 1f);
-    }
-
-    private static void Fill(SpriteBatch b, Rectangle area, Color color)
-    {
-        b.Draw(Game1.staminaRect, area, color);
     }
 }

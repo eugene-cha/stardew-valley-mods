@@ -1,7 +1,7 @@
 using StardewModdingAPI;
 using StardewValley;
 
-namespace EugeneCha.StardewAgent.Framework;
+namespace EugeneCha.PelicanPhone.Framework;
 
 /// <summary>휴대폰의 각 화면에 보여줄 내용을 만든다.</summary>
 internal sealed class PhonePages

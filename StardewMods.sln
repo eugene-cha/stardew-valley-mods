@@ -5,7 +5,7 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftDelivery", "GiftDelivery\GiftDelivery.csproj", "{4EDDB9A2-886D-4C1F-8D6C-557C34793FEB}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StardewAgent", "StardewAgent\StardewAgent.csproj", "{85B538C0-E91A-439E-A8CB-D675A5EAAA7D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PelicanPhone", "PelicanPhone\PelicanPhone.csproj", "{85B538C0-E91A-439E-A8CB-D675A5EAAA7D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

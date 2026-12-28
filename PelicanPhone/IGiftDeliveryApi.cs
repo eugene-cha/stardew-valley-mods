@@ -1,6 +1,6 @@
 using StardewValley;
 
-namespace EugeneCha.StardewAgent;
+namespace EugeneCha.PelicanPhone;
 
 /// <summary>Gift Delivery 모드가 제공하는 API. GiftDelivery/IGiftDeliveryApi.cs와 같게 유지한다.</summary>
 public interface IGiftDeliveryApi

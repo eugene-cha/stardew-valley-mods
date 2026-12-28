@@ -3,6 +3,15 @@
   "app.tasks": "Tasks",
   "app.friends": "Friends",
   "app.replies": "Replies",
+  "app.wallpapers": "Wallpaper",
+
+  // wallpapers
+  "wallpaper.day": "Day",
+  "wallpaper.sunset": "Sunset",
+  "wallpaper.night": "Night",
+  "wallpaper.blossom": "Blossom",
+  "wallpaper.forest": "Forest",
+  "wallpaper.winter": "Winter",
 
   // tasks
   "tasks.none": "Nothing left to do. Great work today!",

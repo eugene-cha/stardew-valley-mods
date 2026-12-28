@@ -43,6 +43,9 @@ public sealed class PlayerState
     public Dictionary<string, Letter> Letters { get; set; } = new();
     public List<PhoneReply> PhoneReplies { get; set; } = new();
 
+    /// <summary>주민마다 마지막으로 보낸 답장. 같은 말을 연달아 하지 않게 하는 데 쓴다.</summary>
+    public Dictionary<string, string> LastReplies { get; set; } = new();
+
     /// <summary>자는 동안 새 편지가 도착해 아침에 알려야 하는지.</summary>
     public bool NotifyInMorning { get; set; }
 }

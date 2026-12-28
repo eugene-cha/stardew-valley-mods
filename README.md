@@ -4,8 +4,8 @@
 
 | 모드 | 설명 | 상태 |
 |---|---|---|
-| [Gift Delivery](GiftDelivery) | 우편함에서 주민에게 소포로 선물 보내기 | 개발 중 (0.1.1) |
-| [Stardew Agent](StardewAgent) | 할 일 목록과 생일을 알려주는 휴대폰 | 개발 중 (0.2.0) |
+| [Gift Delivery](GiftDelivery) | 우편함에서 주민에게 소포로 선물 보내기 | 개발 중 (0.2.0) |
+| [Pelican Phone](PelicanPhone) | 할 일 목록과 생일을 알려주는 휴대폰 | 개발 중 (0.3.0) |
 
 ## 빌드
 

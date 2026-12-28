@@ -8,11 +8,10 @@ namespace EugeneCha.GiftDelivery.Framework;
 /// <summary>발송, 도착, 답장으로 이어지는 선물의 전체 과정을 처리한다.</summary>
 internal sealed class GiftService
 {
-    private const int ReplyVariants = 3;
-
     private readonly IModHelper Helper;
     private readonly IMonitor Monitor;
     private readonly GiftStorage Storage;
+    private readonly ReplyWriter Replies;
     private readonly string LetterPrefix;
 
     public GiftRules Rules { get; }
@@ -26,6 +25,7 @@ internal sealed class GiftService
         this.Monitor = monitor;
         this.Storage = new GiftStorage(modId, monitor);
         this.Rules = new GiftRules(helper.Translation);
+        this.Replies = new ReplyWriter(helper.Translation);
         this.LetterPrefix = $"{modId}_";
     }
 
@@ -133,7 +133,7 @@ internal sealed class GiftService
             if (npc is null)
                 continue;
 
-            string text = this.PickReplyText(npc, gift);
+            string text = this.Replies.Write(player, state, npc, gift);
             this.ApplyFriendship(player, npc, gift);
 
             if (parcel.Channel == GiftChannel.Phone)
@@ -246,23 +246,6 @@ internal sealed class GiftService
         {
             this.Monitor.Log($"Failed to apply the gift for {npc.Name}.\n{ex}", LogLevel.Error);
         }
-    }
-
-    private string PickReplyText(NPC npc, SObject gift)
-    {
-        string mood = npc.getGiftTasteForThisItem(gift) switch
-        {
-            NPC.gift_taste_love or 7 => "love", // 7: 스타드롭 차
-            NPC.gift_taste_like => "like",
-            NPC.gift_taste_dislike => "dislike",
-            NPC.gift_taste_hate => "hate",
-            _ => "neutral"
-        };
-        if (mood is not ("dislike" or "hate") && GiftRules.IsBirthday(npc, Game1.Date.TotalDays))
-            mood = "birthday";
-
-        int variant = Game1.random.Next(ReplyVariants) + 1;
-        return this.Helper.Translation.Get($"reply.{mood}.{variant}", new { item = gift.DisplayName });
     }
 
     private void AddReplyLetter(Farmer player, PlayerState state, string id, string npcName, string text)

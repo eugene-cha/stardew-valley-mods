@@ -1,4 +1,4 @@
-namespace EugeneCha.StardewAgent.Framework;
+namespace EugeneCha.PelicanPhone.Framework;
 
 /// <summary>할 일의 종류. 목록에 나오는 순서이기도 하다.</summary>
 internal enum TaskKind

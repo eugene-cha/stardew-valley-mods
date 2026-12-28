@@ -1,0 +1,50 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using StardewValley;
+
+namespace EugeneCha.PelicanPhone.Framework;
+
+/// <summary>휴대폰 화면을 그릴 때 함께 쓰는 도구.</summary>
+internal static class PhoneDraw
+{
+    public static void Fill(SpriteBatch b, Rectangle area, Color color)
+    {
+        b.Draw(Game1.staminaRect, area, color);
+    }
+
+    /// <summary>모서리를 픽셀 모양으로 깎은 사각형을 채운다.</summary>
+    public static void FillRounded(SpriteBatch b, Rectangle area, Color color)
+    {
+        const int corner = 8;
+        Fill(b, new Rectangle(area.X + corner, area.Y, area.Width - corner * 2, corner), color);
+        Fill(b, new Rectangle(area.X, area.Y + corner, area.Width, area.Height - corner * 2), color);
+        Fill(b, new Rectangle(area.X + corner, area.Bottom - corner, area.Width - corner * 2, corner), color);
+    }
+
+    /// <summary>그림을 정사각형 크기에 맞춰 가운데에 그린다.</summary>
+    public static void Sprite(SpriteBatch b, Texture2D texture, Rectangle source, Point center, int size)
+    {
+        float scale = (float)size / Math.Max(source.Width, source.Height);
+        var position = new Vector2(center.X - source.Width * scale / 2, center.Y - source.Height * scale / 2);
+        b.Draw(texture, position, source, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
+    }
+
+    public static void Text(SpriteBatch b, string text, int x, int centerY, Color color, bool alignRight = false)
+    {
+        Vector2 size = Game1.smallFont.MeasureString(text);
+        var position = new Vector2(alignRight ? x - size.X : x, centerY - size.Y / 2);
+        b.DrawString(Game1.smallFont, text, position, color, 0f, Vector2.Zero, 1f, SpriteEffects.None, 1f);
+    }
+
+    /// <param name="maxWidth">글이 이보다 넓으면 줄여서 그린다.</param>
+    /// <param name="shadow">배경 그림 위에서도 읽히도록 그림자를 넣는다.</param>
+    public static void CenteredText(SpriteBatch b, SpriteFont font, string text, int centerX, int centerY, Color color, float scale = 1f, int maxWidth = int.MaxValue, bool shadow = false)
+    {
+        scale = Math.Min(scale, maxWidth / Math.Max(1f, font.MeasureString(text).X));
+        Vector2 size = font.MeasureString(text) * scale;
+        var position = new Vector2(centerX - size.X / 2, centerY - size.Y / 2);
+        if (shadow)
+            b.DrawString(font, text, position + new Vector2(2f, 2f), Color.Black * 0.5f, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
+        b.DrawString(font, text, position, color, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
+    }
+}

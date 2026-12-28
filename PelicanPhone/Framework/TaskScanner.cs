@@ -7,7 +7,7 @@ using StardewValley.TerrainFeatures;
 using StardewValley.TokenizableStrings;
 using SObject = StardewValley.Object;
 
-namespace EugeneCha.StardewAgent.Framework;
+namespace EugeneCha.PelicanPhone.Framework;
 
 /// <summary>모든 장소를 돌며 남은 일을 찾는다.</summary>
 internal static class TaskScanner

@@ -1,10 +1,10 @@
 {
-  "Name": "Stardew Agent",
+  "Name": "Pelican Phone",
   "Author": "Eugene Cha",
   "Version": "%ProjectVersion%",
   "Description": "A phone which lists your remaining farm work and upcoming birthdays, and sends gifts if Gift Delivery is installed.",
-  "UniqueID": "EugeneCha.StardewAgent",
-  "EntryDll": "StardewAgent.dll",
+  "UniqueID": "EugeneCha.PelicanPhone",
+  "EntryDll": "PelicanPhone.dll",
   "MinimumApiVersion": "4.1.10",
   "UpdateKeys": [],
   "Dependencies": [

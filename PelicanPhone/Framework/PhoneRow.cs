@@ -1,6 +1,6 @@
 using StardewValley;
 
-namespace EugeneCha.StardewAgent.Framework;
+namespace EugeneCha.PelicanPhone.Framework;
 
 /// <summary>휴대폰 화면의 한 줄.</summary>
 internal sealed class PhoneRow

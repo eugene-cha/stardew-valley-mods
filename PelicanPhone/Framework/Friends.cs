@@ -1,7 +1,7 @@
 using StardewValley;
 using StardewValley.Characters;
 
-namespace EugeneCha.StardewAgent.Framework;
+namespace EugeneCha.PelicanPhone.Framework;
 
 /// <summary>만난 주민과 생일 정보를 구한다.</summary>
 internal static class Friends

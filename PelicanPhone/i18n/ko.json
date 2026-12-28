@@ -3,6 +3,15 @@
   "app.tasks": "할 일",
   "app.friends": "친구",
   "app.replies": "답장",
+  "app.wallpapers": "배경화면",
+
+  // 배경화면
+  "wallpaper.day": "한낮",
+  "wallpaper.sunset": "노을",
+  "wallpaper.night": "밤하늘",
+  "wallpaper.blossom": "벚꽃",
+  "wallpaper.forest": "숲",
+  "wallpaper.winter": "눈",
 
   // 할 일
   "tasks.none": "남은 일이 없어요. 오늘도 수고했어요!",
