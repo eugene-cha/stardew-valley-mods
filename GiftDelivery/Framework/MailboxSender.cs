@@ -108,11 +108,11 @@ internal sealed class MailboxSender
 
     private string? GetBirthdayNote(int? days)
     {
-        return days switch
-        {
-            null => null,
-            0 => this.Translation.Get("birthday.today"),
-            _ => this.Translation.Get("birthday.upcoming", new { days })
-        };
+        if (days is null)
+            return null;
+
+        return days == 0
+            ? this.Translation.Get("birthday.today")
+            : this.Translation.Get("birthday.upcoming", new { days });
     }
 }
