@@ -1,9 +1,8 @@
 {
-  // tabs
-  "tab.0": "Tasks",
-  "tab.1": "Friends",
-  "tab.2": "Replies",
-  "back": "< Back",
+  // apps
+  "app.tasks": "Tasks",
+  "app.friends": "Friends",
+  "app.replies": "Replies",
 
   // tasks
   "tasks.none": "Nothing left to do. Great work today!",
