@@ -1,0 +1,10 @@
+{
+  "Name": "Gift Delivery",
+  "Author": "Eugene Cha",
+  "Version": "%ProjectVersion%",
+  "Description": "Send gifts to villagers by parcel from your mailbox, and get their replies by letter.",
+  "UniqueID": "EugeneCha.GiftDelivery",
+  "EntryDll": "GiftDelivery.dll",
+  "MinimumApiVersion": "4.1.10",
+  "UpdateKeys": []
+}

@@ -1,0 +1,50 @@
+{
+  // choose a recipient
+  "menu.title": "Who is this for? ({{item}})",
+  "birthday.today": "Birthday today!",
+  "birthday.upcoming": "Birthday in {{days}}d",
+
+  // choose an arrival day
+  "day.question": "When should it reach {{npc}}?",
+  "day.0": "Today (in 1-6 hours)",
+  "day.1": "Tomorrow ({{date}})",
+  "day.2": "In 2 days ({{date}})",
+  "day.3": "In 3 days ({{date}})",
+  "day.birthday": "- Birthday!",
+  "day.cancel": "Cancel",
+  "sent": "Parcel sent to {{npc}}. (Gift: {{item}})",
+
+  // why a gift can't be sent
+  "block.item": "This item can't be gifted.",
+  "block.npc": "This villager can't receive gifts.",
+  "block.rejects-item": "They won't accept this item.",
+  "block.daily-limit": "They already have a gift that day.",
+  "block.weekly-limit": "They can't receive more gifts this week.",
+  "block.same-day-closed": "Same-day delivery closes at 6pm.",
+  "block.phone-closed": "It's too late to send gifts today.",
+
+  // letters (^: line break, @: player name)
+  "hud.new-letter": "You've got mail.",
+  "letter.reply": "Dear @,^^{{text}}^^   - {{npc}}[#]A reply from {{npc}}",
+  "letter.return": "Dear @,^^We couldn't deliver your parcel to {{npc}}, so we've returned it.^They had already received their limit of gifts, or could not be found.^^Item: {{item}}^^   - Post Office[#]Returned Parcel",
+
+  // replies
+  "reply.love.1": "I couldn't believe it when I opened your parcel! This is my favorite. Thank you!",
+  "reply.love.2": "How did you know? I've been wanting one of these. I'll treasure it!",
+  "reply.love.3": "Your gift made my whole day. Thank you so much!",
+  "reply.like.1": "Your gift arrived safely. I like it, thank you!",
+  "reply.like.2": "What a nice surprise in the mail. I'll put it to good use!",
+  "reply.like.3": "Thanks for thinking of me. It's a lovely gift.",
+  "reply.neutral.1": "Your parcel arrived. Thank you.",
+  "reply.neutral.2": "Thanks for the gift. I hope you're doing well.",
+  "reply.neutral.3": "It got here in one piece. Thanks for the thought.",
+  "reply.dislike.1": "I got your parcel, but... it's not really my thing.",
+  "reply.dislike.2": "I appreciate the thought, but I'm not sure what to do with this.",
+  "reply.dislike.3": "Was this parcel meant for someone else, by any chance?",
+  "reply.hate.1": "Why did you send me this? It really upset me.",
+  "reply.hate.2": "If this was a joke, it wasn't funny. Please don't do it again.",
+  "reply.hate.3": "I'll be honest with you. I hate this.",
+  "reply.birthday.1": "You remembered my birthday! Thank you, it's been a happy day.",
+  "reply.birthday.2": "A parcel on my birthday! I haven't stopped smiling. Thank you!",
+  "reply.birthday.3": "Thank you for remembering. I won't forget this birthday."
+}

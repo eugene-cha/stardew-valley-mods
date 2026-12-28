@@ -1,0 +1,11 @@
+<Project>
+  <!-- 모든 모드가 공유하는 빌드 설정 -->
+  <PropertyGroup>
+    <Authors>Eugene Cha</Authors>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ModZipPath>$(MSBuildThisFileDirectory)_releases</ModZipPath>
+  </PropertyGroup>
+</Project>

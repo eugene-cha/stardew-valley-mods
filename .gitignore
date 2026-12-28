@@ -1,0 +1,8 @@
+bin/
+obj/
+_releases/
+.vs/
+.idea/
+.vscode/
+*.user
+.DS_Store
