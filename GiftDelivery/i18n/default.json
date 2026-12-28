@@ -2,7 +2,7 @@
   // choose a recipient
   "menu.title": "Who is this for? ({{item}})",
   "birthday.today": "Birthday today!",
-  "birthday.upcoming": "Birthday in {{days}}d",
+  "birthday.upcoming": "Bday in {{days}}d",
 
   // choose an arrival day
   "day.question": "When should it reach {{npc}}?",
@@ -26,7 +26,7 @@
   // letters (^: line break, @: player name)
   "hud.new-letter": "You've got mail.",
   "letter.reply": "Dear @,^^{{text}}^^   - {{npc}}[#]A reply from {{npc}}",
-  "letter.return": "Dear @,^^We couldn't deliver your parcel to {{npc}}, so we've returned it.^They had already received their limit of gifts, or could not be found.^^Item: {{item}}^^   - Post Office[#]Returned Parcel",
+  "letter.return": "Dear @,^^We couldn't deliver your parcel to {{npc}}, so we've returned it.^^Item: {{item}}^^   - Post Office[#]Returned Parcel",
 
   // replies
   "reply.love.1": "I couldn't believe it when I opened your parcel! This is my favorite. Thank you!",
