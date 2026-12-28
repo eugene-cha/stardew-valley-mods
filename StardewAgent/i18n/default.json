@@ -1,0 +1,40 @@
+{
+  // tabs
+  "tab.0": "Tasks",
+  "tab.1": "Friends",
+  "tab.2": "Replies",
+  "back": "< Back",
+
+  // tasks
+  "tasks.none": "Nothing left to do. Great work today!",
+  "tasks.animals": "Animals",
+  "kind.Harvest": "Harvest",
+  "kind.Water": "Water",
+  "kind.Sap": "Tapper",
+  "kind.Machine": "Collect",
+  "kind.Animal": "Use tool",
+  "kind.Pet": "Pet",
+  "kind.Pickup": "Pick up",
+
+  // friends
+  "friends.none": "You haven't met anyone yet.",
+  "friends.birthdays": "Upcoming birthdays",
+  "friends.no-birthdays": "No birthdays in the next week.",
+  "friends.today": "Today!",
+  "friends.all": "All friends",
+  "friends.gift": "Send gift",
+
+  // gifts
+  "gift.title": "A gift for {{npc}}",
+  "gift.send": "Send",
+  "gift.no-items": "You have nothing to gift in your bag.",
+  "gift.sent": "Sent {{item}} to {{npc}}.",
+
+  // replies
+  "replies.none": "No new replies.",
+  "replies.open": "Read",
+
+  // HUD messages
+  "hud.birthday": "It's {{names}}'s birthday today. ({{key}}: phone)",
+  "hud.reply": "{{npc}} replied. ({{key}}: phone)"
+}

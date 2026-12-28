@@ -1,0 +1,40 @@
+{
+  // 탭
+  "tab.0": "할 일",
+  "tab.1": "친구",
+  "tab.2": "답장",
+  "back": "< 뒤로",
+
+  // 할 일
+  "tasks.none": "남은 일이 없어요. 오늘도 수고했어요!",
+  "tasks.animals": "동물",
+  "kind.Harvest": "수확",
+  "kind.Water": "물 주기",
+  "kind.Sap": "수액",
+  "kind.Machine": "꺼내기",
+  "kind.Animal": "도구로 채집",
+  "kind.Pet": "쓰다듬기",
+  "kind.Pickup": "줍기",
+
+  // 친구
+  "friends.none": "아직 만난 주민이 없어요.",
+  "friends.birthdays": "다가오는 생일",
+  "friends.no-birthdays": "일주일 안에는 생일이 없어요.",
+  "friends.today": "오늘!",
+  "friends.all": "모든 친구",
+  "friends.gift": "선물하기",
+
+  // 선물하기
+  "gift.title": "{{npc}}에게 선물하기",
+  "gift.send": "보내기",
+  "gift.no-items": "가방에 선물할 물건이 없어요.",
+  "gift.sent": "{{npc}}에게 {{item}} 선물을 보냈어요.",
+
+  // 답장
+  "replies.none": "새 답장이 없어요.",
+  "replies.open": "읽기",
+
+  // 화면 알림
+  "hud.birthday": "오늘은 {{names}}의 생일이에요. ({{key}}: 휴대폰)",
+  "hud.reply": "{{npc}}의 답장이 왔어요. ({{key}}: 휴대폰)"
+}

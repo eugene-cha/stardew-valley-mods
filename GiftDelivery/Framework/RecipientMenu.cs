@@ -93,7 +93,8 @@ internal sealed class RecipientMenu : IClickableMenu
     {
         b.Draw(Game1.fadeToBlackRect, Game1.graphics.GraphicsDevice.Viewport.Bounds, Color.Black * 0.5f);
         drawTextureBox(b, this.xPositionOnScreen, this.yPositionOnScreen, this.width, this.height, Color.White);
-        DrawCentered(b, this.Title, this.xPositionOnScreen + this.width / 2, this.yPositionOnScreen + Padding, this.width - Padding * 4, Game1.textColor);
+        string title = this.PageCount > 1 ? $"{this.Title} {this.Page + 1}/{this.PageCount}" : this.Title;
+        DrawCentered(b, title, this.xPositionOnScreen + this.width / 2, this.yPositionOnScreen + Padding, this.width - Padding * 4 - 128, Game1.textColor);
 
         foreach (ClickableComponent cell in this.Cells)
         {
@@ -148,23 +149,27 @@ internal sealed class RecipientMenu : IClickableMenu
             this.Cells.Add(new ClickableComponent(bounds, $"cell{i}")
             {
                 myID = i,
-                leftNeighborID = column > 0 ? i - 1 : PreviousId,
-                rightNeighborID = column < Columns - 1 ? i + 1 : NextId,
-                upNeighborID = row > 0 ? i - Columns : upperRightCloseButton_ID,
+                leftNeighborID = column > 0 ? i - 1 : -1,
+                rightNeighborID = column < Columns - 1 ? i + 1 : -1,
+                upNeighborID = row > 0 ? i - Columns : (column < Columns / 2 ? PreviousId : NextId),
                 downNeighborID = row < Rows - 1 ? i + Columns : -1
             });
         }
 
-        int arrowY = this.yPositionOnScreen + this.height / 2 - 22;
-        this.PreviousButton = new ClickableTextureComponent(new Rectangle(this.xPositionOnScreen - 56, arrowY, 48, 44), Game1.mouseCursors, new Rectangle(352, 495, 12, 11), 4f)
+        // 화살표는 창 안쪽에 둔다. 창 바깥 클릭은 다른 모드가 가로챌 수 있다.
+        int arrowY = this.yPositionOnScreen + Padding - 8;
+        this.PreviousButton = new ClickableTextureComponent(new Rectangle(this.xPositionOnScreen + Padding, arrowY, 48, 44), Game1.mouseCursors, new Rectangle(352, 495, 12, 11), 4f)
         {
             myID = PreviousId,
-            rightNeighborID = Columns
+            rightNeighborID = NextId,
+            downNeighborID = 0
         };
-        this.NextButton = new ClickableTextureComponent(new Rectangle(this.xPositionOnScreen + this.width + 8, arrowY, 48, 44), Game1.mouseCursors, new Rectangle(365, 495, 12, 11), 4f)
+        this.NextButton = new ClickableTextureComponent(new Rectangle(this.xPositionOnScreen + this.width - Padding - 64, arrowY, 48, 44), Game1.mouseCursors, new Rectangle(365, 495, 12, 11), 4f)
         {
             myID = NextId,
-            leftNeighborID = Columns * 2 - 1
+            leftNeighborID = PreviousId,
+            rightNeighborID = upperRightCloseButton_ID,
+            downNeighborID = Columns - 1
         };
 
         this.allClickableComponents = new List<ClickableComponent>(this.Cells) { this.PreviousButton, this.NextButton };
@@ -172,6 +177,7 @@ internal sealed class RecipientMenu : IClickableMenu
         {
             this.upperRightCloseButton.myID = upperRightCloseButton_ID;
             this.upperRightCloseButton.downNeighborID = Columns - 1;
+            this.upperRightCloseButton.leftNeighborID = NextId;
             this.allClickableComponents.Add(this.upperRightCloseButton);
         }
     }
