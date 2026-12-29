@@ -14,7 +14,7 @@ public sealed class Photo
         /// <summary>계절과 시간에 맞는 풍경 앞의 셀카.</summary>
         Selfie,
 
-        /// <summary>집에서 선물 옆에 선 모습.</summary>
+        /// <summary>집에서 찍은 모습. 선물이 있으면 탁자에 올려둔다.</summary>
         Home,
 
         /// <summary>선물만 가까이 찍은 사진.</summary>
@@ -82,12 +82,18 @@ public sealed class Photo
         var kind = (Scene)Game1.random.Next(3);
         if (kind == Scene.Selfie && Game1.isRaining)
             kind = Scene.Home;
-        return new Photo { Kind = kind, NpcName = npcName, ItemId = itemId, IsHappy = mood != "neutral", Scenery = GetSceneryNow() };
+        return new Photo { Kind = kind, NpcName = npcName, ItemId = itemId, IsHappy = mood != "neutral", Scenery = GetScenery(Game1.timeOfDay) };
     }
 
     public static Photo TakeSelfie(string npcName)
     {
-        return new Photo { Kind = Scene.Selfie, NpcName = npcName, IsHappy = true, Scenery = GetSceneryNow() };
+        return TakeSelfie(npcName, Game1.timeOfDay);
+    }
+
+    /// <param name="time">찍는 시각. 풍경의 하늘이 달라진다.</param>
+    public static Photo TakeSelfie(string npcName, int time)
+    {
+        return new Photo { Kind = Scene.Selfie, NpcName = npcName, IsHappy = true, Scenery = GetScenery(time) };
     }
 
     /// <summary>같은 모습의 사진인지. 세이브를 불러오면 같은 사진도 다른 객체가 된다.</summary>
@@ -125,11 +131,11 @@ public sealed class Photo
         this.DrawScene(b, area, 2, area);
     }
 
-    private static string GetSceneryNow()
+    private static string GetScenery(int time)
     {
-        if (Game1.timeOfDay >= 2000)
+        if (time >= 2000)
             return "night";
-        if (Game1.timeOfDay >= 1800)
+        if (time >= 1800)
             return "sunset";
         return Game1.season switch
         {
@@ -224,6 +230,8 @@ public sealed class Photo
         int feetY = area.Bottom - 20 * unit;
         PhoneDraw.Pixels(b, npc.Sprite.Texture, body, area.Center.X - 63 * unit, feetY - body.Height * scale, scale, clip);
 
+        if (this.ItemId is null)
+            return;
         ParsedItemData table = ItemRegistry.GetDataOrErrorItem("(F)1391");
         Rectangle tableSource = table.GetSourceRect();
         int tableX = area.Center.X + 13 * unit;

@@ -49,6 +49,8 @@ public sealed class PhoneState
 
     /// <summary>의뢰 앱을 마지막으로 열어 본 날.</summary>
     public int LastErrandDay { get; set; }
+
+    public NewsState News { get; set; } = new();
 }
 
 /// <summary>주고받은 메시지와 사진을 플레이어의 <c>modData</c>에 보관한다.</summary>
@@ -83,6 +85,9 @@ internal sealed class ChatLog
         }
     }
 
+    /// <summary>마을 소식. 고친 뒤에는 <see cref="SaveNews"/>를 부른다.</summary>
+    public NewsState News => this.Load().News;
+
     public int LastGreetingDay
     {
         get => this.Load().LastGreetingDay;
@@ -111,6 +116,11 @@ internal sealed class ChatLog
             this.Load().LastErrandDay = value;
             this.Save();
         }
+    }
+
+    public void SaveNews()
+    {
+        this.Save();
     }
 
     public void AddGift(string npcName, Item item)
@@ -163,13 +173,14 @@ internal sealed class ChatLog
         this.Save();
     }
 
-    /// <summary>사진첩, 대화방, 배경화면에서 쓰는 카메라 사진 파일.</summary>
+    /// <summary>사진첩, 대화방, 마을 소식, 배경화면에서 쓰는 카메라 사진 파일.</summary>
     public HashSet<string> GetPhotoFiles()
     {
         PhoneState state = this.Load();
         return state.Chats.Values.SelectMany(chat => chat)
             .Concat(state.MyPhotos)
             .Select(message => message.Photo)
+            .Concat(state.News.Posts.Select(post => post.Photo))
             .Append(state.Wallpaper)
             .Select(photo => photo?.File)
             .OfType<string>()

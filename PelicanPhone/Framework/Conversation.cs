@@ -54,7 +54,8 @@ internal sealed class Conversation
             this.AddBonus(npc);
     }
 
-    private void AddBonus(NPC npc)
+    /// <summary>오늘 아직 오르지 않았으면 호감도를 조금 올린다.</summary>
+    public void AddBonus(NPC npc)
     {
         if (this.Chats.LastBonusDay == Game1.Date.TotalDays)
             return;

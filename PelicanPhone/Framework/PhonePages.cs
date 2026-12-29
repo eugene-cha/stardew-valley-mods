@@ -14,17 +14,19 @@ internal sealed class PhonePages
     private readonly ChatLog Chats;
     private readonly Conversation Conversation;
     private readonly Errands Errands;
+    private readonly VillageNews News;
 
     /// <summary>선물하기 기능을 쓸 수 있는지 (Gift Delivery가 설치됐는지).</summary>
     public bool HasGifts => this.Gifts is not null;
 
-    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats, Conversation conversation, Errands errands)
+    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats, Conversation conversation, Errands errands, VillageNews news)
     {
         this.Translation = translation;
         this.Gifts = gifts;
         this.Chats = chats;
         this.Conversation = conversation;
         this.Errands = errands;
+        this.News = news;
     }
 
     /// <summary>장소별 할 일.</summary>
@@ -284,6 +286,67 @@ internal sealed class PhonePages
         }
     }
 
+    /// <summary>마을 소식. 최근 글부터 보여준다.</summary>
+    public List<PhoneRow> GetNews(Action<NewsPost> onOpen)
+    {
+        this.News.MarkSeen();
+
+        var rows = new List<PhoneRow>();
+        foreach (NewsPost post in this.News.GetPosts())
+            this.AddPost(rows, post, () => onOpen(post));
+        return rows.Count > 0 ? rows : this.Message("news.none");
+    }
+
+    /// <summary>글 하나와 답글.</summary>
+    public List<PhoneRow> GetPost(NewsPost post, Action onLiked)
+    {
+        var rows = new List<PhoneRow>();
+        this.AddPost(rows, post, null);
+        if (post.NpcName != "" && !post.Liked)
+        {
+            rows.Add(new PhoneRow
+            {
+                Text = this.Translation.Get("news.like"),
+                Style = RowStyle.Button,
+                OnClick = () =>
+                {
+                    this.News.Like(post);
+                    onLiked();
+                }
+            });
+        }
+
+        rows.Add(new PhoneRow { Text = this.Translation.Get("news.comments"), Style = RowStyle.Header });
+        List<NewsComment> comments = VillageNews.GetComments(post);
+        if (comments.Count == 0)
+            rows.AddRange(this.Message("news.no-comments"));
+        rows.AddRange(comments.Select(comment => new PhoneRow
+        {
+            Text = comment.Text,
+            SubText = $"{GetDisplayName(comment.NpcName)}, {this.FormatTime(comment.Time)}",
+            Npc = Game1.getCharacterFromName(comment.NpcName)
+        }));
+        return rows;
+    }
+
+    private void AddPost(List<PhoneRow> rows, NewsPost post, Action? onClick)
+    {
+        int comments = VillageNews.GetComments(post).Count;
+        rows.Add(new PhoneRow
+        {
+            Text = post.NpcName == "" ? Game1.player.Name : GetDisplayName(post.NpcName),
+            SubText = $"{FormatDate(post.Day)}, {this.FormatTime(post.Time)}",
+            Hearts = post.Liked ? 1 : 0,
+            Detail = comments > 0 ? this.Translation.Get("news.count", new { count = comments }).ToString() : null,
+            Npc = Game1.getCharacterFromName(post.NpcName),
+            Style = RowStyle.Header,
+            OnClick = onClick
+        });
+        if (post.Photo is not null)
+            rows.Add(new PhoneRow { Photo = post.Photo, Style = RowStyle.Photo, OnClick = onClick });
+        rows.Add(new PhoneRow { Text = post.Text, OnClick = onClick });
+    }
+
     /// <summary>받은 사진과 내가 찍은 사진 목록.</summary>
     public List<PhoneRow> GetAlbum(Action<string, ChatMessage> onOpen)
     {
@@ -315,7 +378,7 @@ internal sealed class PhonePages
 
     /// <summary>카메라로 찍은 사진 한 장.</summary>
     /// <param name="onWallpaperChanged">배경화면으로 정하거나 해제한 뒤 할 일.</param>
-    public List<PhoneRow> GetMyPhoto(ChatMessage entry, Action onWallpaperChanged, Action onSend, Action onDeleted)
+    public List<PhoneRow> GetMyPhoto(ChatMessage entry, Action onWallpaperChanged, Action onSend, Action<NewsPost> onPosted, Action onDeleted)
     {
         var rows = new List<PhoneRow>
         {
@@ -325,6 +388,8 @@ internal sealed class PhonePages
         if (entry.Photo!.People.Count > 0)
             rows.Add(new PhoneRow { Text = this.Translation.Get("album.people", new { names = string.Join(", ", entry.Photo.People.Select(GetDisplayName)) }) });
         rows.Add(new PhoneRow { Text = this.Translation.Get("album.send"), Style = RowStyle.Button, OnClick = onSend });
+        if (!this.News.IsPosted(entry.Photo))
+            rows.Add(new PhoneRow { Text = this.Translation.Get("album.post"), Style = RowStyle.Button, OnClick = () => onPosted(this.News.PostMyPhoto(entry)) });
         rows.Add(this.GetWallpaperButton(entry.Photo, onWallpaperChanged));
         rows.Add(new PhoneRow
         {

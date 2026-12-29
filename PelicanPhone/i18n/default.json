@@ -7,6 +7,7 @@
   "app.camera": "Camera",
   "app.album": "Album",
   "app.errands": "Errands",
+  "app.news": "News",
   "app.wallpapers": "Wallpaper",
 
   // wallpapers
@@ -62,11 +63,19 @@
   "album.unset-wallpaper": "Remove wallpaper",
   "album.people": "With {{names}}",
   "album.send": "Send to a friend",
+  "album.post": "Post to the village news",
   "album.delete": "Delete",
   "album.open-chat": "Open chat",
 
   // camera
   "camera.hint": "Click the picture to center it there.",
+
+  // News
+  "news.none": "No news yet.",
+  "news.like": "Like",
+  "news.comments": "Comments",
+  "news.no-comments": "No comments yet.",
+  "news.count": "{{count}} comments",
 
   // Requests
   "errands.board": "Town board",
@@ -109,6 +118,7 @@
 
   // HUD messages
   "hud.birthday": "It's {{names}}'s birthday today. ({{key}}: phone)",
+  "hud.comment": "New comment on your photo: {{names}} ({{key}}: phone)",
   "hud.tasks": "Still to do: {{tasks}} ({{key}}: phone)",
   "hud.message": "New message from {{npc}}. ({{key}}: phone)",
 
@@ -153,5 +163,16 @@
   "photo.any.1": "Thanks for the photo! Nicely done.",
   "photo.any.2": "Wow, lovely! I want to go there too.",
   "photo.me.1": "Oh, I'm in it! Thank you.",
-  "photo.me.2": "So that's how I look. I'll keep it!"
+  "photo.me.2": "So that's how I look. I'll keep it!",
+
+  "post.any.daily1": "I have a good feeling about today. | selfie",
+  "post.any.daily2": "Cleaned the whole house. My head feels clearer too. | home",
+  "post.any.daily3": "Walked farther than I meant to. No regrets. | selfie",
+  "post.any.daily4": "One cup of coffee and I can face anything. Probably. | (O)395",
+  "post.any.daily5": "Made dinner from scratch. It tastes better than it looks! | (O)224",
+  "post.any.daily6": "Finally finished something I'd been putting off!",
+  "post.any.daily7": "The smell of fresh bread stopped me in my tracks. | (O)216",
+  "post.any.daily8": "Some days are for doing nothing. Today is one of them. | home",
+  "post.any.daily9": "Found a pretty stone on the road. It's my lucky charm now. | (O)80",
+  "post.any.daily10": "How was everyone's day? Mine was pretty nice!"
 }

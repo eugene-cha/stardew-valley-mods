@@ -36,6 +36,7 @@ internal sealed class PhoneMenu : IClickableMenu
     private readonly ChatLog Chats;
     private readonly Camera Camera;
     private readonly Errands Errands;
+    private readonly VillageNews News;
     private readonly ITranslationHelper Translation;
     private readonly List<Wallpaper> Wallpapers;
     private readonly Action<Wallpaper> OnWallpaperChanged;
@@ -72,7 +73,7 @@ internal sealed class PhoneMenu : IClickableMenu
     private int VisibleThumbnailRows => Math.Max(1, this.List.Bounds.Height / ThumbnailRowHeight);
 
     /// <param name="onWallpaperChanged">배경화면을 새로 고르면 저장하도록 호출된다.</param>
-    public PhoneMenu(PhonePages pages, ChatLog chats, Camera camera, Errands errands, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged)
+    public PhoneMenu(PhonePages pages, ChatLog chats, Camera camera, Errands errands, VillageNews news, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged)
     {
         this.Wallpapers = wallpapers;
         this.CurrentWallpaper = currentWallpaper;
@@ -81,6 +82,7 @@ internal sealed class PhoneMenu : IClickableMenu
         this.Chats = chats;
         this.Camera = camera;
         this.Errands = errands;
+        this.News = news;
         this.Translation = translation;
         this.UpdateLayout();
         this.OpenHome();
@@ -216,6 +218,8 @@ internal sealed class PhoneMenu : IClickableMenu
             rows = this.Pages.GetAlbum(this.OpenPhoto);
         else if (app == PhoneApp.Errands)
             rows = this.Pages.GetErrands(this.OpenErrand, () => this.OpenApp(app), npcName => this.OpenChat(npcName, () => this.OpenApp(app)));
+        else if (app == PhoneApp.News)
+            rows = this.Pages.GetNews(post => this.OpenPost(post, () => this.OpenApp(app)));
         else if (app == PhoneApp.Camera)
             this.Camera.Start();
         this.Show(this.Translation.Get($"app.{app.Id}"), rows, this.OpenHome);
@@ -244,6 +248,11 @@ internal sealed class PhoneMenu : IClickableMenu
         this.Show(this.Translation.Get("app.errands"), this.Pages.GetErrand(offer, GoBack), GoBack);
     }
 
+    private void OpenPost(NewsPost post, Action goBack)
+    {
+        this.Show(this.Translation.Get("app.news"), this.Pages.GetPost(post, () => this.OpenPost(post, goBack)), goBack);
+    }
+
     private void OpenPhoto(string npcName, ChatMessage message)
     {
         if (message.FromMe)
@@ -262,7 +271,7 @@ internal sealed class PhoneMenu : IClickableMenu
         void Reopen() => this.OpenMyPhoto(entry, goBack);
         void ChooseReceiver() => this.Show(this.Translation.Get("album.send"), this.Pages.GetPhotoReceivers(entry.Photo!, npcName => this.OpenChat(npcName, Reopen)), Reopen);
 
-        this.Show(this.Translation.Get($"app.{this.CurrentApp!.Id}"), this.Pages.GetMyPhoto(entry, Reopen, ChooseReceiver, goBack), goBack);
+        this.Show(this.Translation.Get($"app.{this.CurrentApp!.Id}"), this.Pages.GetMyPhoto(entry, Reopen, ChooseReceiver, post => this.OpenPost(post, Reopen), goBack), goBack);
     }
 
     private void Show(string title, List<PhoneRow> rows, Action goBack, bool scrollToEnd = false)
@@ -289,7 +298,7 @@ internal sealed class PhoneMenu : IClickableMenu
         this.Shutter = new Rectangle(this.Screen.Center.X - 40, Math.Min(this.Preview.Bottom + 72, this.Footer.Y - 88), 80, 80);
 
         this.Apps.Clear();
-        PhoneApp[] apps = { PhoneApp.Tasks, PhoneApp.Today, PhoneApp.Friends, PhoneApp.Messages, PhoneApp.Camera, PhoneApp.Album, PhoneApp.Errands, PhoneApp.Wallpapers };
+        PhoneApp[] apps = { PhoneApp.Tasks, PhoneApp.Today, PhoneApp.Friends, PhoneApp.Messages, PhoneApp.Camera, PhoneApp.Album, PhoneApp.Errands, PhoneApp.News, PhoneApp.Wallpapers };
         int rowCount = (apps.Length + AppsPerRow - 1) / AppsPerRow;
         // 창이 낮으면 시계 자리와 줄 간격을 줄인다
         int top = Math.Clamp(this.Screen.Height - rowCount * MinAppRowHeight, 100, ClockHeight);
@@ -321,7 +330,7 @@ internal sealed class PhoneMenu : IClickableMenu
         if (this.Apps[0].Bounds.Y >= this.Screen.Y + 180)
             PhoneDraw.CenteredText(b, Game1.smallFont, Utility.getDateString(), this.Screen.Center.X, this.Screen.Y + 150, Color.White, shadow: true);
 
-        var badges = new Dictionary<PhoneApp, int> { [PhoneApp.Messages] = this.Chats.CountUnread(), [PhoneApp.Errands] = this.ErrandNews };
+        var badges = new Dictionary<PhoneApp, int> { [PhoneApp.Messages] = this.Chats.CountUnread(), [PhoneApp.Errands] = this.ErrandNews, [PhoneApp.News] = this.News.CountNew() };
         foreach ((PhoneApp app, Rectangle bounds) in this.Apps)
         {
             bool hovered = bounds.Contains(Game1.getMouseX(), Game1.getMouseY());

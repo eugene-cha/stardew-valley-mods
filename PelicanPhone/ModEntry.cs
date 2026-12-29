@@ -18,6 +18,7 @@ internal sealed class ModEntry : Mod
     private Greeter Greeter = null!;
     private Conversation Conversation = null!;
     private Errands Errands = null!;
+    private VillageNews News = null!;
     private PhonePages Pages = null!;
     private readonly Camera Camera = new();
     private IGiftDeliveryApi? Gifts;
@@ -30,6 +31,7 @@ internal sealed class ModEntry : Mod
         var lines = new VillagerLines(helper.Translation, this.Chats);
         this.Greeter = new Greeter(lines, this.Chats, this.Config.Birthday);
         this.Conversation = new Conversation(helper.Translation, this.Chats, lines);
+        this.News = new VillageNews(helper.Translation, this.Chats, lines, this.Conversation);
         PhotoFiles.Initialize(helper.DirectoryPath, this.Monitor);
 
         helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
@@ -46,13 +48,15 @@ internal sealed class ModEntry : Mod
         if (this.Gifts is not null)
             this.Gifts.ReplyReceived += this.OnReplyReceived;
         this.Errands = new Errands(this.Helper.Translation, this.Chats, HelpWantedBoard.TryConnect(this.Helper.ModRegistry, this.Monitor));
-        this.Pages = new PhonePages(this.Helper.Translation, this.Gifts, this.Chats, this.Conversation, this.Errands);
+        this.Pages = new PhonePages(this.Helper.Translation, this.Gifts, this.Chats, this.Conversation, this.Errands, this.News);
         this.Wallpapers = Wallpaper.LoadAll(this.Helper, this.Monitor);
     }
 
     /// <summary>오늘 생일인 주민을 알리고, 오늘 먼저 연락할 주민을 정한다.</summary>
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
+        this.News.PlanDay();
+
         // 예전 버전에서 읽지 않고 남겨둔 답장을 대화방으로 옮긴다
         foreach (string id in this.Gifts?.GetUnreadReplies() ?? Array.Empty<string>())
             this.TakeReply(id);
@@ -71,6 +75,9 @@ internal sealed class ModEntry : Mod
     {
         foreach (NPC npc in this.Greeter.Send())
             this.NotifyMessage(npc.Name);
+        string[] commenters = this.News.GetNewCommenters().Select(GetDisplayName).ToArray();
+        if (commenters.Length > 0)
+            this.Notify("hud.comment", new { names = string.Join(", ", commenters), key = this.Config.OpenPhone });
         if (e.NewTime == this.Config.ReminderTime)
             this.NotifyTasks();
     }
@@ -102,9 +109,12 @@ internal sealed class ModEntry : Mod
         if (!this.Gifts!.TryGetReply(id, out string npcName, out string text))
             return null;
 
-        Photo? photo = this.Gifts.TryGetReplyGift(id, out string itemId, out string mood)
-            ? Photo.TryTakeWithGift(npcName, itemId, mood)
-            : null;
+        Photo? photo = null;
+        if (this.Gifts.TryGetReplyGift(id, out string itemId, out string mood))
+        {
+            photo = Photo.TryTakeWithGift(npcName, itemId, mood);
+            this.News.OnGiftReply(npcName, itemId, mood);
+        }
         this.Chats.AddMessage(npcName, text, photo);
         this.Gifts.MarkRead(id);
         return npcName;
@@ -132,7 +142,7 @@ internal sealed class ModEntry : Mod
     {
         // 고른 그림 파일이 없어졌으면 기본 배경을 쓴다
         Wallpaper current = this.Wallpapers.Find(wallpaper => wallpaper.Id == this.Config.Wallpaper) ?? this.Wallpapers[0];
-        Game1.activeClickableMenu = new PhoneMenu(this.Pages, this.Chats, this.Camera, this.Errands, this.Helper.Translation, this.Wallpapers, current, wallpaper =>
+        Game1.activeClickableMenu = new PhoneMenu(this.Pages, this.Chats, this.Camera, this.Errands, this.News, this.Helper.Translation, this.Wallpapers, current, wallpaper =>
         {
             this.Config.Wallpaper = wallpaper.Id;
             this.Helper.WriteConfig(this.Config);
@@ -141,8 +151,12 @@ internal sealed class ModEntry : Mod
 
     private void NotifyMessage(string npcName)
     {
-        string name = Game1.getCharacterFromName(npcName)?.displayName ?? npcName;
-        this.Notify("hud.message", new { npc = name, key = this.Config.OpenPhone });
+        this.Notify("hud.message", new { npc = GetDisplayName(npcName), key = this.Config.OpenPhone });
+    }
+
+    private static string GetDisplayName(string npcName)
+    {
+        return Game1.getCharacterFromName(npcName)?.displayName ?? npcName;
     }
 
     private void Notify(string key, object tokens)
