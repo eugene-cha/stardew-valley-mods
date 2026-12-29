@@ -44,7 +44,11 @@ internal static class PhoneDraw
         Vector2 size = font.MeasureString(text) * scale;
         var position = new Vector2(centerX - size.X / 2, centerY - size.Y / 2);
         if (shadow)
-            b.DrawString(font, text, position + new Vector2(2f, 2f), Color.Black * 0.5f, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
+        {
+            // 밝은 배경에서도 읽히도록 두 겹으로 진하게 넣는다
+            b.DrawString(font, text, position + new Vector2(3f, 3f), Color.Black * 0.45f, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
+            b.DrawString(font, text, position + new Vector2(1f, 2f), Color.Black * 0.6f, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
+        }
         b.DrawString(font, text, position, color, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
     }
 }

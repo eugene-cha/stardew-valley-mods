@@ -17,7 +17,7 @@ internal sealed class Wallpaper
         new("day", new Color(92, 158, 206), new Color(176, 216, 162), Pattern.Hills),
         new("sunset", new Color(108, 72, 128), new Color(248, 164, 106), Pattern.Sun),
         new("night", new Color(18, 22, 52), new Color(64, 74, 128), Pattern.Stars),
-        new("blossom", new Color(236, 164, 186), new Color(252, 226, 220), Pattern.Petals),
+        new("blossom", new Color(214, 126, 158), new Color(246, 200, 202), Pattern.Petals),
         new("forest", new Color(134, 184, 160), new Color(74, 122, 92), Pattern.Trees),
         new("winter", new Color(108, 144, 184), new Color(206, 224, 238), Pattern.Snow)
     };
@@ -138,7 +138,7 @@ internal sealed class Wallpaper
                 Ground(12, 0.13, 1, new Color(14, 18, 38));
                 break;
             case Pattern.Petals:
-                Scatter(40, 96, 2, 1, new Color(214, 104, 140));
+                Scatter(40, 96, 2, 1, new Color(252, 232, 238));
                 break;
             case Pattern.Trees:
                 for (int x = 1; x < 60; x += 10)
