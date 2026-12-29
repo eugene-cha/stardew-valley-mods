@@ -13,7 +13,7 @@ internal sealed class PhoneList
     private const int DateHeight = 44;
     private const int IconSize = 40;
     private const int BubblePadding = 14;
-    private const int BubbleTextWidth = 265;
+    private const int BubbleTextWidth = 240;
     private const int BubbleGap = 12;
     private const float SmallScale = 0.75f;
 
