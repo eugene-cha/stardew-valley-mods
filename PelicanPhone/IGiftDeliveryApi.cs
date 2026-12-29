@@ -22,6 +22,11 @@ public interface IGiftDeliveryApi
     /// <summary>답장 내용을 가져온다.</summary>
     bool TryGetReply(string id, out string npcName, out string text);
 
+    /// <summary>답장을 받은 선물이 무엇이고 마음에 들었는지 가져온다.</summary>
+    /// <param name="itemId">선물의 전체 아이템 ID.</param>
+    /// <param name="mood"><c>love</c>, <c>like</c>, <c>neutral</c>, <c>dislike</c>, <c>hate</c> 또는 <c>birthday</c>.</param>
+    bool TryGetReplyGift(string id, out string itemId, out string mood);
+
     /// <summary>답장을 읽음 처리한다. 읽은 답장은 삭제된다.</summary>
     void MarkRead(string id);
 }

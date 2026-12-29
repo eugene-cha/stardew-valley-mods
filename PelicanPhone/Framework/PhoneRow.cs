@@ -19,6 +19,9 @@ internal sealed class PhoneRow
     public string? ItemId { get; init; }
     public NPC? Npc { get; init; }
 
+    /// <summary>답장에 붙은 사진. 있으면 글 대신 사진을 보여준다.</summary>
+    public Photo? Photo { get; init; }
+
     /// <summary>줄을 누르면 할 일. 없으면 누를 수 없다.</summary>
     public Action? OnClick { get; init; }
 }

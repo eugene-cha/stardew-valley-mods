@@ -29,6 +29,21 @@ internal static class PhoneDraw
         b.Draw(texture, position, source, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
     }
 
+    /// <summary>픽셀 그림을 정수배로 키워 그리되 <paramref name="clip"/>에 걸치는 픽셀만 남긴다.</summary>
+    public static void Pixels(SpriteBatch b, Texture2D texture, Rectangle source, int x, int y, int scale, Rectangle clip)
+    {
+        Rectangle visible = Rectangle.Intersect(new Rectangle(x, y, source.Width * scale, source.Height * scale), clip);
+        if (visible.Width <= 0 || visible.Height <= 0)
+            return;
+
+        int left = (visible.X - x) / scale;
+        int top = (visible.Y - y) / scale;
+        int right = (visible.Right - x + scale - 1) / scale;
+        int bottom = (visible.Bottom - y + scale - 1) / scale;
+        var part = new Rectangle(source.X + left, source.Y + top, right - left, bottom - top);
+        b.Draw(texture, new Rectangle(x + left * scale, y + top * scale, part.Width * scale, part.Height * scale), part, Color.White);
+    }
+
     public static void Text(SpriteBatch b, string text, int x, int centerY, Color color, bool alignRight = false)
     {
         Vector2 size = Game1.smallFont.MeasureString(text);

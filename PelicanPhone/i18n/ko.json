@@ -41,6 +41,7 @@
   // 답장
   "replies.none": "새 답장이 없어요.",
   "replies.open": "읽기",
+  "replies.photo": "사진",
 
   // 화면 알림
   "hud.birthday": "오늘은 {{names}}의 생일이에요. ({{key}}: 휴대폰)",

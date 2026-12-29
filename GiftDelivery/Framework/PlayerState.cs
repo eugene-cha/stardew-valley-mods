@@ -34,6 +34,10 @@ public sealed class PhoneReply
     public string Id { get; set; } = "";
     public string NpcName { get; set; } = "";
     public string Text { get; set; } = "";
+
+    /// <summary>답장을 받은 선물. 0.3.0 전에 온 답장은 비어 있다.</summary>
+    public string ItemId { get; set; } = "";
+    public string Mood { get; set; } = "";
 }
 
 /// <summary>플레이어 한 명의 저장 데이터.</summary>

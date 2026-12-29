@@ -138,7 +138,7 @@ internal sealed class PhonePages
             rows.Add(new PhoneRow
             {
                 Text = npc?.displayName ?? npcName,
-                Detail = this.Translation.Get("replies.open"),
+                Detail = this.Translation.Get(this.GetPhoto(id, npc) is null ? "replies.open" : "replies.photo"),
                 Npc = npc,
                 IsHighlighted = true,
                 OnClick = () => onOpen(id)
@@ -153,13 +153,21 @@ internal sealed class PhonePages
         if (!this.Gifts!.TryGetReply(id, out string npcName, out string text))
             return this.Message("replies.none");
 
-        this.Gifts.MarkRead(id);
         NPC? npc = Game1.getCharacterFromName(npcName);
-        return new List<PhoneRow>
-        {
-            new() { Text = npc?.displayName ?? npcName, IsHeader = true, Npc = npc },
-            new() { Text = text }
-        };
+        var rows = new List<PhoneRow> { new() { Text = npc?.displayName ?? npcName, IsHeader = true, Npc = npc } };
+        if (this.GetPhoto(id, npc) is { } photo)
+            rows.Add(new PhoneRow { Photo = photo });
+        rows.Add(new PhoneRow { Text = text });
+
+        this.Gifts.MarkRead(id);
+        return rows;
+    }
+
+    private Photo? GetPhoto(string replyId, NPC? npc)
+    {
+        return npc is not null && this.Gifts!.TryGetReplyGift(replyId, out string itemId, out string mood)
+            ? Photo.TryCreate(replyId, npc, itemId, mood)
+            : null;
     }
 
     private string Send(NPC npc, Item item)

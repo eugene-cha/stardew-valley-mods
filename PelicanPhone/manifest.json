@@ -10,6 +10,7 @@
   "Dependencies": [
     {
       "UniqueID": "EugeneCha.GiftDelivery",
+      "MinimumVersion": "0.3.0",
       "IsRequired": false
     }
   ]

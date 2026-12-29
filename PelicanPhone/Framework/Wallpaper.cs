@@ -65,7 +65,14 @@ internal sealed class Wallpaper
         return wallpapers;
     }
 
-    public void Draw(SpriteBatch b, Rectangle area)
+    /// <summary>기본 배경을 이름으로 가져온다.</summary>
+    public static Wallpaper GetBuiltIn(string id)
+    {
+        return Array.Find(BuiltIn, wallpaper => wallpaper.Id == id)!;
+    }
+
+    /// <param name="clip">기본 배경은 이 밖으로 그리지 않는다.</param>
+    public void Draw(SpriteBatch b, Rectangle area, Rectangle? clip = null)
     {
         if (this.Image is not null)
         {
@@ -78,9 +85,9 @@ internal sealed class Wallpaper
         {
             int top = area.Height * i / bands;
             int bottom = area.Height * (i + 1) / bands;
-            PhoneDraw.Fill(b, new Rectangle(area.X, area.Y + top, area.Width, bottom - top), Color.Lerp(this.Top, this.Bottom, i / (bands - 1f)));
+            PhoneDraw.Fill(b, Rectangle.Intersect(new Rectangle(area.X, area.Y + top, area.Width, bottom - top), clip ?? area), Color.Lerp(this.Top, this.Bottom, i / (bands - 1f)));
         }
-        this.DrawDecoration(b, area);
+        this.DrawDecoration(b, area, clip ?? area);
     }
 
     /// <summary>영역을 꽉 채우도록 그림의 가운데를 잘라낸다.</summary>
@@ -92,13 +99,14 @@ internal sealed class Wallpaper
     }
 
     /// <summary>무늬를 그린다. 위치는 가로 60칸, 세로 100칸으로 나눈 자리다.</summary>
-    private void DrawDecoration(SpriteBatch b, Rectangle area)
+    private void DrawDecoration(SpriteBatch b, Rectangle area, Rectangle clip)
     {
         void Block(int x, int y, int width, int height, Color color)
         {
             int left = area.X + area.Width * x / 60;
             int top = area.Y + area.Height * y / 100;
-            PhoneDraw.Fill(b, new Rectangle(left, top, area.X + area.Width * (x + width) / 60 - left, area.Y + area.Height * (y + height) / 100 - top), color);
+            var block = new Rectangle(left, top, area.X + area.Width * (x + width) / 60 - left, area.Y + area.Height * (y + height) / 100 - top);
+            PhoneDraw.Fill(b, Rectangle.Intersect(block, clip), color);
         }
 
         // 물결치는 땅: 칸마다 높이를 달리한다

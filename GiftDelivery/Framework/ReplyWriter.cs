@@ -23,7 +23,7 @@ internal sealed class ReplyWriter
     public string Write(Farmer player, PlayerState state, NPC npc, SObject gift)
     {
         int taste = npc.getGiftTasteForThisItem(gift);
-        string mood = GetMood(npc, taste);
+        string mood = GetMood(npc, gift);
 
         List<string> choices = this.GetVariants($"reply.{npc.Name}.{mood}");
         if (choices.Count > 0 && mood is "love" or "like" or "birthday" && IsPartner(player, npc))
@@ -42,9 +42,10 @@ internal sealed class ReplyWriter
         return text.Replace("@", player.Name);
     }
 
-    private static string GetMood(NPC npc, int taste)
+    /// <summary>선물에 대한 기분. 답장의 번역 키에 쓴다.</summary>
+    public static string GetMood(NPC npc, SObject gift)
     {
-        string mood = taste switch
+        string mood = npc.getGiftTasteForThisItem(gift) switch
         {
             NPC.gift_taste_love or 7 => "love", // 7: 스타드롭 차
             NPC.gift_taste_like => "like",

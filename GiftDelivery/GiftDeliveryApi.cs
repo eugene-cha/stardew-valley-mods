@@ -50,6 +50,15 @@ public sealed class GiftDeliveryApi : IGiftDeliveryApi
     }
 
     /// <inheritdoc />
+    public bool TryGetReplyGift(string id, out string itemId, out string mood)
+    {
+        PhoneReply? reply = this.Service.GetState().PhoneReplies.Find(p => p.Id == id);
+        itemId = reply?.ItemId ?? "";
+        mood = reply?.Mood ?? "";
+        return itemId != "";
+    }
+
+    /// <inheritdoc />
     public void MarkRead(string id)
     {
         this.Service.MarkPhoneReplyRead(id);

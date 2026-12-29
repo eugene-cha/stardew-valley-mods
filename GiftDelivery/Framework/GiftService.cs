@@ -138,7 +138,7 @@ internal sealed class GiftService
 
             if (parcel.Channel == GiftChannel.Phone)
             {
-                state.PhoneReplies.Add(new PhoneReply { Id = parcel.Id, NpcName = npc.Name, Text = text });
+                state.PhoneReplies.Add(new PhoneReply { Id = parcel.Id, NpcName = npc.Name, Text = text, ItemId = gift.QualifiedItemId, Mood = ReplyWriter.GetMood(npc, gift) });
                 phoneReplies.Add(parcel.Id);
             }
             else

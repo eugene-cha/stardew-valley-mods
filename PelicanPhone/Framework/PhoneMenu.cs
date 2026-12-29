@@ -216,6 +216,13 @@ internal sealed class PhoneMenu : IClickableMenu
         int y = 0;
         foreach (PhoneRow row in rows)
         {
+            if (row.Photo is not null)
+            {
+                this.Rows.Add((row, Array.Empty<string>(), y, Photo.Height + RowPadding));
+                y += Photo.Height + RowPadding;
+                continue;
+            }
+
             int textWidth = this.List.Width - RowPadding * 2;
             if (row.ItemId is not null || row.Npc is not null)
                 textWidth -= IconSize + RowPadding;
@@ -371,6 +378,8 @@ internal sealed class PhoneMenu : IClickableMenu
                 PhoneDraw.Fill(b, visible, HighlightColor);
             if (row.OnClick is not null && row == hovered)
                 PhoneDraw.Fill(b, visible, Color.Wheat * 0.7f);
+
+            row.Photo?.Draw(b, bounds.Center.X - Photo.Width / 2, bounds.Y + RowPadding, this.List);
 
             int textX = bounds.X + RowPadding;
             if (DrawIcon(b, row, textX, bounds.Center.Y))

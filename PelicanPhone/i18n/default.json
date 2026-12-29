@@ -41,6 +41,7 @@
   // replies
   "replies.none": "No new replies.",
   "replies.open": "Read",
+  "replies.photo": "Photo",
 
   // HUD messages
   "hud.birthday": "It's {{names}}'s birthday today. ({{key}}: phone)",
