@@ -207,7 +207,7 @@ internal sealed class PhoneMenu : IClickableMenu
         this.ThumbnailScroll = 0;
         List<PhoneRow> rows = new();
         if (app == PhoneApp.Tasks)
-            rows = this.Pages.GetTasks();
+            rows = this.Pages.GetTasks(() => this.OpenApp(PhoneApp.Errands));
         else if (app == PhoneApp.Today)
             rows = DayPlanner.GetRows(this.Translation);
         else if (app == PhoneApp.Friends)

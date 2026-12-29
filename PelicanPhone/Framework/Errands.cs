@@ -44,6 +44,17 @@ internal sealed class Errands
         return this.Chats.LastErrandDay == Game1.Date.TotalDays ? count : count + this.GetNew().Count;
     }
 
+    /// <summary>오늘이 지나면 사라지는 의뢰.</summary>
+    public List<Quest> GetLastDay()
+    {
+        return this.GetAccepted().Where(quest => !quest.completed.Value && IsLastDay(quest)).ToList();
+    }
+
+    public static bool IsLastDay(Quest quest)
+    {
+        return quest.GetDaysLeft() == 1;
+    }
+
     /// <summary>게시판의 '받아들이기' 버튼과 같다.</summary>
     public void Accept(Quest quest)
     {
@@ -122,6 +133,17 @@ internal sealed class Errands
         quest.OnMoneyRewardClaimed();
         Game1.player.questLog.Remove(quest);
         Game1.playSound("purchaseRepeat");
+    }
+
+    /// <summary>배달할 물건이 어디 있는지 찾는다.</summary>
+    /// <returns>가방이나 상자를 알려주는 말. 배달 의뢰가 아니거나 물건이 없으면 <c>null</c>.</returns>
+    public string? Locate(Quest quest, List<Storage> storages)
+    {
+        if (quest is not ItemDeliveryQuest || GetClient(quest) is not { } client)
+            return null;
+        if (FindItem(quest, client) is not null)
+            return this.Translation.Get("errands.in-bag");
+        return storages.Find(storage => storage.Contains(item => quest.OnItemOfferedToNpc(client, item, probe: true)))?.Describe(this.Translation);
     }
 
     /// <summary>의뢰한 주민에게 보낼 가방 속 물건. 여러 개면 품질이 낮은 것부터 보낸다.</summary>

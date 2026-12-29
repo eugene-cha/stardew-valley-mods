@@ -79,7 +79,10 @@ internal sealed class ModEntry : Mod
         if (commenters.Length > 0)
             this.Notify("hud.comment", new { names = string.Join(", ", commenters), key = this.Config.OpenPhone });
         if (e.NewTime == this.Config.ReminderTime)
+        {
             this.NotifyTasks();
+            this.NotifyLastDay();
+        }
     }
 
     /// <summary>아직 남은 할 일을 종류별로 세어 알린다.</summary>
@@ -94,6 +97,14 @@ internal sealed class ModEntry : Mod
             .ToArray();
         if (tasks.Length > 0)
             this.Notify("hud.tasks", new { tasks = string.Join(", ", tasks), key = this.Config.OpenPhone });
+    }
+
+    /// <summary>오늘이 마지막인 의뢰를 알린다.</summary>
+    private void NotifyLastDay()
+    {
+        string[] errands = this.Errands.GetLastDay().Select(quest => Errands.GetClient(quest)?.displayName ?? quest.questTitle).ToArray();
+        if (errands.Length > 0)
+            this.Notify("hud.last-day", new { names = string.Join(", ", errands), key = this.Config.OpenPhone });
     }
 
     private void OnReplyReceived(string id)

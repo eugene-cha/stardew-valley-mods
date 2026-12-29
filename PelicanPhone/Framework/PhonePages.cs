@@ -29,14 +29,18 @@ internal sealed class PhonePages
         this.News = news;
     }
 
-    /// <summary>장소별 할 일.</summary>
-    public List<PhoneRow> GetTasks()
+    /// <summary>받은 의뢰와 장소별 할 일.</summary>
+    public List<PhoneRow> GetTasks(Action onOpenErrands)
     {
         List<LocationTasks> locations = TaskScanner.Scan();
-        if (locations.Count == 0)
+        List<Quest> errands = this.Errands.GetAccepted();
+        if (locations.Count == 0 && errands.Count == 0)
             return this.Message("tasks.none");
 
         var rows = new List<PhoneRow>();
+        if (errands.Count > 0)
+            rows.Add(new PhoneRow { Text = this.Translation.Get("errands.accepted"), Style = RowStyle.Header });
+        rows.AddRange(errands.Select(quest => this.GetErrandRow(quest, null, onOpenErrands)));
         foreach (LocationTasks location in locations)
         {
             rows.Add(new PhoneRow { Text = location.Name, Style = RowStyle.Header });
@@ -208,8 +212,9 @@ internal sealed class PhonePages
         List<Quest> accepted = this.Errands.GetAccepted();
         if (accepted.Count > 0)
             rows.Add(new PhoneRow { Text = this.Translation.Get("errands.accepted"), Style = RowStyle.Header });
+        List<Storage> storages = Storage.GetAll();
         foreach (Quest quest in accepted)
-            this.AddErrand(rows, quest, onRewarded, onFinished);
+            this.AddErrand(rows, quest, storages, onRewarded, onFinished);
 
         rows.Add(new PhoneRow { Text = this.Translation.Get("errands.board"), Style = RowStyle.Header });
         List<Quest> offers = this.Errands.GetNew();
@@ -219,44 +224,64 @@ internal sealed class PhonePages
         {
             Text = offer.questTitle,
             SubText = FormatDescription(offer.questDescription),
+            Detail = this.Errands.Locate(offer, storages) is null ? null : this.Translation.Get("errands.have").ToString(),
             Npc = Errands.GetClient(offer),
             OnClick = () => onOpen(offer)
         }));
         return rows;
     }
 
-    /// <summary>게시판에 붙은 의뢰 한 장.</summary>
-    public List<PhoneRow> GetErrand(Quest offer, Action onAccepted)
+    /// <summary>받은 의뢰의 할 일과 기한.</summary>
+    private PhoneRow GetErrandRow(Quest quest, string? subText, Action? onClick)
     {
-        return new List<PhoneRow>
+        string deadline = quest.HasMoneyReward()
+            ? this.Translation.Get("errands.done")
+            : Errands.IsLastDay(quest)
+                ? this.Translation.Get("errands.last-day")
+                : this.Translation.Get("errands.days-left", new { days = quest.GetDaysLeft() });
+        return new PhoneRow
         {
-            new() { Text = offer.questTitle, Style = RowStyle.Header, Npc = Errands.GetClient(offer) },
-            new() { Text = FormatDescription(offer.questDescription) },
-            new()
-            {
-                Text = this.Translation.Get("errands.accept"),
-                Style = RowStyle.Button,
-                OnClick = () =>
-                {
-                    this.Errands.Accept(offer);
-                    onAccepted();
-                }
-            }
+            Text = quest.HasMoneyReward() ? quest.questTitle : quest.currentObjective,
+            SubText = subText,
+            Detail = deadline,
+            Npc = Errands.GetClient(quest),
+            OnClick = onClick
         };
     }
 
-    private void AddErrand(List<PhoneRow> rows, Quest quest, Action onRewarded, Action<string> onFinished)
+    /// <summary>게시판에 붙은 의뢰 한 장.</summary>
+    public List<PhoneRow> GetErrand(Quest offer, Action onAccepted)
+    {
+        var rows = new List<PhoneRow>
+        {
+            new() { Text = offer.questTitle, Style = RowStyle.Header, Npc = Errands.GetClient(offer) },
+            new() { Text = FormatDescription(offer.questDescription) }
+        };
+        if (this.Errands.Locate(offer, Storage.GetAll()) is { } place)
+            rows.Add(new PhoneRow { Text = place, IsHighlighted = true });
+        rows.Add(new PhoneRow
+        {
+            Text = this.Translation.Get("errands.accept"),
+            Style = RowStyle.Button,
+            OnClick = () =>
+            {
+                this.Errands.Accept(offer);
+                onAccepted();
+            }
+        });
+        return rows;
+    }
+
+    private void AddErrand(List<PhoneRow> rows, Quest quest, List<Storage> storages, Action onRewarded, Action<string> onFinished)
     {
         NPC? client = Errands.GetClient(quest);
         bool hasReward = quest.HasMoneyReward();
         bool canFinish = Errands.CanFinish(quest);
-        rows.Add(new PhoneRow
-        {
-            Text = hasReward ? quest.questTitle : quest.currentObjective,
-            SubText = quest is ItemDeliveryQuest && !hasReward && !canFinish ? this.Translation.Get("errands.no-item").ToString() : null,
-            Detail = hasReward ? this.Translation.Get("errands.done") : this.Translation.Get("errands.days-left", new { days = quest.GetDaysLeft() }),
-            Npc = client
-        });
+        bool isMissing = quest is ItemDeliveryQuest && !hasReward && !canFinish;
+        string? place = isMissing ? this.Errands.Locate(quest, storages) : null;
+        rows.Add(this.GetErrandRow(quest, isMissing && place is null ? this.Translation.Get("errands.no-item").ToString() : null, null));
+        if (place is not null)
+            rows.Add(new PhoneRow { Text = place, IsHighlighted = true });
 
         if (hasReward)
         {
