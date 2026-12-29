@@ -17,6 +17,7 @@ internal sealed class ModEntry : Mod
     private ChatLog Chats = null!;
     private Greeter Greeter = null!;
     private Conversation Conversation = null!;
+    private Errands Errands = null!;
     private PhonePages Pages = null!;
     private readonly Camera Camera = new();
     private IGiftDeliveryApi? Gifts;
@@ -44,7 +45,8 @@ internal sealed class ModEntry : Mod
         this.Gifts = this.Helper.ModRegistry.GetApi<IGiftDeliveryApi>(GiftDeliveryId);
         if (this.Gifts is not null)
             this.Gifts.ReplyReceived += this.OnReplyReceived;
-        this.Pages = new PhonePages(this.Helper.Translation, this.Gifts, this.Chats, this.Conversation);
+        this.Errands = new Errands(this.Helper.Translation, this.Chats, HelpWantedBoard.TryConnect(this.Helper.ModRegistry, this.Monitor));
+        this.Pages = new PhonePages(this.Helper.Translation, this.Gifts, this.Chats, this.Conversation, this.Errands);
         this.Wallpapers = Wallpaper.LoadAll(this.Helper, this.Monitor);
     }
 
@@ -130,7 +132,7 @@ internal sealed class ModEntry : Mod
     {
         // 고른 그림 파일이 없어졌으면 기본 배경을 쓴다
         Wallpaper current = this.Wallpapers.Find(wallpaper => wallpaper.Id == this.Config.Wallpaper) ?? this.Wallpapers[0];
-        Game1.activeClickableMenu = new PhoneMenu(this.Pages, this.Chats, this.Camera, this.Helper.Translation, this.Wallpapers, current, wallpaper =>
+        Game1.activeClickableMenu = new PhoneMenu(this.Pages, this.Chats, this.Camera, this.Errands, this.Helper.Translation, this.Wallpapers, current, wallpaper =>
         {
             this.Config.Wallpaper = wallpaper.Id;
             this.Helper.WriteConfig(this.Config);

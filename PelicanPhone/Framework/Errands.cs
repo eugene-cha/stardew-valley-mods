@@ -1,0 +1,143 @@
+using System.Text.RegularExpressions;
+using StardewModdingAPI;
+using StardewValley;
+using StardewValley.Menus;
+using StardewValley.Quests;
+
+namespace EugeneCha.PelicanPhone.Framework;
+
+/// <summary>마을 게시판의 의뢰를 휴대폰으로 받고 끝낸다. 규칙과 보상은 게임과 같다.</summary>
+internal sealed class Errands
+{
+    /// <summary>게시판에서 받은 의뢰를 끝낼 수 있는 날. 게임과 같다.</summary>
+    private const int DaysToFinish = 2;
+
+    private readonly ITranslationHelper Translation;
+    private readonly ChatLog Chats;
+    private readonly HelpWantedBoard? HelpWanted;
+
+    public Errands(ITranslationHelper translation, ChatLog chats, HelpWantedBoard? helpWanted)
+    {
+        this.Translation = translation;
+        this.Chats = chats;
+        this.HelpWanted = helpWanted;
+    }
+
+    /// <summary>게시판에 붙은 새 의뢰.</summary>
+    public List<Quest> GetNew()
+    {
+        if (this.HelpWanted is not null)
+            return this.HelpWanted.GetQuests();
+        return Game1.CanAcceptDailyQuest() ? new List<Quest> { Game1.questOfTheDay } : new List<Quest>();
+    }
+
+    /// <summary>게시판에서 받은 의뢰. 보상을 받기 전까지 남아 있다.</summary>
+    public List<Quest> GetAccepted()
+    {
+        return Game1.player.questLog.Where(quest => quest.dailyQuest.Value).ToList();
+    }
+
+    /// <summary>앱 아이콘에 보여줄 수: 오늘 아직 보지 않은 의뢰, 끝낼 수 있는 의뢰, 받을 보상.</summary>
+    public int CountNews()
+    {
+        int count = this.GetAccepted().Count(quest => quest.HasMoneyReward() || CanFinish(quest));
+        return this.Chats.LastErrandDay == Game1.Date.TotalDays ? count : count + this.GetNew().Count;
+    }
+
+    /// <summary>게시판의 '받아들이기' 버튼과 같다.</summary>
+    public void Accept(Quest quest)
+    {
+        quest.dayQuestAccepted.Value = Game1.Date.TotalDays;
+        if (this.HelpWanted is not null)
+            this.HelpWanted.Remove(quest); // 기한 같은 나머지 값은 그 모드가 이미 정했다
+        else
+        {
+            quest.dailyQuest.Value = true;
+            quest.accepted.Value = true;
+            quest.canBeCancelled.Value = true;
+            quest.daysLeft.Value = DaysToFinish;
+            Game1.player.acceptedDailyQuest.Value = true;
+        }
+        Game1.player.questLog.Add(quest);
+        Game1.playSound("newArtifact");
+    }
+
+    /// <summary>의뢰한 주민. 마을 사람 모두에게 인사하는 의뢰처럼 없을 수도 있다.</summary>
+    public static NPC? GetClient(Quest quest)
+    {
+        string? name = quest switch
+        {
+            ItemDeliveryQuest delivery => delivery.target.Value,
+            ResourceCollectionQuest collection => collection.target.Value,
+            FishingQuest fishing => fishing.target.Value,
+            SlayMonsterQuest hunt => hunt.target.Value,
+            _ => null
+        };
+        return name is null ? null : Game1.getCharacterFromName(name);
+    }
+
+    /// <summary>휴대폰으로 의뢰를 끝낼 수 있는지.</summary>
+    public static bool CanFinish(Quest quest)
+    {
+        return !quest.completed.Value
+            && GetClient(quest) is { } client
+            && (FindItem(quest, client) is not null || quest.OnNpcSocialized(client, probe: true));
+    }
+
+    /// <summary>물건을 보내거나 다 했다고 알려 의뢰를 끝낸다. 주민의 대답은 대화방에 남는다.</summary>
+    public void Finish(Quest quest)
+    {
+        if (!CanFinish(quest))
+            return;
+
+        NPC client = GetClient(quest)!;
+        IClickableMenu phone = Game1.activeClickableMenu;
+        int dialogueCount = client.CurrentDialogue.Count;
+
+        // 직접 건네거나 말을 건 것처럼 처리해, 다른 모드가 바꾼 규칙도 그대로 따른다
+        if (FindItem(quest, client) is { } item)
+        {
+            this.Chats.AddGift(client.Name, item);
+            quest.OnItemOfferedToNpc(client, item, probe: false);
+        }
+        else
+        {
+            this.Chats.AddMine(client.Name, this.Translation.Get("errands.report"), null);
+            quest.OnNpcSocialized(client, probe: false);
+        }
+
+        // 주민의 대사는 대화창 대신 말풍선으로 보여준다
+        if (client.CurrentDialogue.Count > dialogueCount && ToPlainText(client.CurrentDialogue.Pop()) is { Length: > 0 } answer)
+            this.Chats.AddMessage(client.Name, answer, null);
+        Game1.activeClickableMenu = phone;
+        Game1.dialogueUp = false;
+        Game1.currentSpeaker = null;
+        Game1.player.CanMove = true;
+    }
+
+    /// <summary>일지에서 보상을 누른 것과 같다.</summary>
+    public void TakeReward(Quest quest)
+    {
+        Game1.player.Money += quest.GetMoneyReward();
+        quest.OnMoneyRewardClaimed();
+        Game1.player.questLog.Remove(quest);
+        Game1.playSound("purchaseRepeat");
+    }
+
+    /// <summary>의뢰한 주민에게 보낼 가방 속 물건. 여러 개면 품질이 낮은 것부터 보낸다.</summary>
+    private static Item? FindItem(Quest quest, NPC client)
+    {
+        return Game1.player.Items
+            .Where(item => item is not null && quest.OnItemOfferedToNpc(client, item, probe: true))
+            .OrderBy(item => item.Quality)
+            .FirstOrDefault();
+    }
+
+    /// <summary>게임 대사에 플레이어 이름을 넣고 표정 명령과 쪽 나눔을 없앤다.</summary>
+    private static string ToPlainText(Dialogue dialogue)
+    {
+        string text = dialogue.ReplacePlayerEnteredStrings(string.Join(" ", dialogue.dialogues.Select(line => line.Text)));
+        text = Regex.Replace(text, @"\$[a-zA-Z0-9]+", "");
+        return Regex.Replace(text, @"\s+", " ").Trim();
+    }
+}

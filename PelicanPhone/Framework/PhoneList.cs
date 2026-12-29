@@ -241,7 +241,11 @@ internal sealed class PhoneList
 
     private static string[] Wrap(string text, int width)
     {
-        return Game1.parseText(text, Game1.smallFont, width).Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
+        // 게임의 줄바꿈 계산은 글에 이미 있는 줄바꿈을 세지 않아 한 줄씩 맡긴다
+        return text.Split('\n')
+            .SelectMany(line => Game1.parseText(line, Game1.smallFont, width).Split('\n'))
+            .Select(line => line.TrimEnd('\r'))
+            .ToArray();
     }
 
     /// <summary>한 줄에 들어가지 않는 글의 뒤를 줄인다.</summary>

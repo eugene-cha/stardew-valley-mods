@@ -6,6 +6,7 @@
   "app.messages": "메시지",
   "app.camera": "카메라",
   "app.album": "사진첩",
+  "app.errands": "의뢰",
   "app.wallpapers": "배경화면",
 
   // 배경화면
@@ -66,6 +67,19 @@
 
   // 카메라
   "camera.hint": "사진을 누르면 그곳이 가운데로 와요.",
+
+  // 의뢰
+  "errands.board": "마을 게시판",
+  "errands.no-new": "새로 받을 의뢰가 없어요.",
+  "errands.accept": "의뢰 받기",
+  "errands.accepted": "받은 의뢰",
+  "errands.days-left": "{{days}}일 남음",
+  "errands.done": "완료",
+  "errands.send": "물건 보내기",
+  "errands.no-item": "가방에 아직 없어요",
+  "errands.tell": "다 했다고 알리기",
+  "errands.report": "부탁하신 일, 다 끝냈어요!",
+  "errands.reward": "보상 {{money}}골드 받기",
 
   // 오늘
   "today.today": "오늘",

@@ -78,7 +78,7 @@ internal sealed class ReplyWriter
         if (dialogue is null)
             return null;
 
-        string text = string.Join(" ", dialogue.dialogues.Select(line => line.Text));
+        string text = dialogue.ReplacePlayerEnteredStrings(string.Join(" ", dialogue.dialogues.Select(line => line.Text)));
         text = Regex.Replace(text, @"\$[a-zA-Z0-9]+", ""); // 표정 명령 ($h, $s 등)
         text = Regex.Replace(text.Replace('^', ' '), @"\s+", " ").Trim();
         return text.Length > 0 ? text : null;

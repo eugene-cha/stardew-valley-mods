@@ -46,6 +46,9 @@ public sealed class PhoneState
 
     /// <summary>답이나 사진으로 호감도가 오른 마지막 날.</summary>
     public int LastBonusDay { get; set; }
+
+    /// <summary>의뢰 앱을 마지막으로 열어 본 날.</summary>
+    public int LastErrandDay { get; set; }
 }
 
 /// <summary>주고받은 메시지와 사진을 플레이어의 <c>modData</c>에 보관한다.</summary>
@@ -96,6 +99,16 @@ internal sealed class ChatLog
         set
         {
             this.Load().LastBonusDay = value;
+            this.Save();
+        }
+    }
+
+    public int LastErrandDay
+    {
+        get => this.Load().LastErrandDay;
+        set
+        {
+            this.Load().LastErrandDay = value;
             this.Save();
         }
     }

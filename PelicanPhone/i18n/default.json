@@ -6,6 +6,7 @@
   "app.messages": "Messages",
   "app.camera": "Camera",
   "app.album": "Album",
+  "app.errands": "Errands",
   "app.wallpapers": "Wallpaper",
 
   // wallpapers
@@ -66,6 +67,19 @@
 
   // camera
   "camera.hint": "Click the picture to center it there.",
+
+  // Requests
+  "errands.board": "Town board",
+  "errands.no-new": "No new requests today.",
+  "errands.accept": "Accept",
+  "errands.accepted": "Accepted",
+  "errands.days-left": "{{days}} days left",
+  "errands.done": "Done",
+  "errands.send": "Send the item",
+  "errands.no-item": "Not in your bag yet",
+  "errands.tell": "Say it's done",
+  "errands.report": "I've finished what you asked for!",
+  "errands.reward": "Take {{money}}g",
 
   // today
   "today.today": "Today",

@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
 using StardewModdingAPI;
 using StardewModdingAPI.Utilities;
 using StardewValley;
+using StardewValley.Quests;
 
 namespace EugeneCha.PelicanPhone.Framework;
 
@@ -11,16 +13,18 @@ internal sealed class PhonePages
     private readonly IGiftDeliveryApi? Gifts;
     private readonly ChatLog Chats;
     private readonly Conversation Conversation;
+    private readonly Errands Errands;
 
     /// <summary>선물하기 기능을 쓸 수 있는지 (Gift Delivery가 설치됐는지).</summary>
     public bool HasGifts => this.Gifts is not null;
 
-    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats, Conversation conversation)
+    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats, Conversation conversation, Errands errands)
     {
         this.Translation = translation;
         this.Gifts = gifts;
         this.Chats = chats;
         this.Conversation = conversation;
+        this.Errands = errands;
     }
 
     /// <summary>장소별 할 일.</summary>
@@ -189,6 +193,97 @@ internal sealed class PhonePages
         return rows;
     }
 
+    /// <summary>받은 의뢰와 게시판의 새 의뢰.</summary>
+    /// <param name="onOpen">새 의뢰를 눌렀을 때 할 일.</param>
+    /// <param name="onRewarded">보상을 받은 뒤 할 일.</param>
+    /// <param name="onFinished">의뢰를 끝낸 뒤 할 일. 의뢰한 주민의 이름을 받는다.</param>
+    public List<PhoneRow> GetErrands(Action<Quest> onOpen, Action onRewarded, Action<string> onFinished)
+    {
+        this.Chats.LastErrandDay = Game1.Date.TotalDays;
+
+        // 새 의뢰는 많을 수 있어 받은 의뢰를 먼저 보여준다
+        var rows = new List<PhoneRow>();
+        List<Quest> accepted = this.Errands.GetAccepted();
+        if (accepted.Count > 0)
+            rows.Add(new PhoneRow { Text = this.Translation.Get("errands.accepted"), Style = RowStyle.Header });
+        foreach (Quest quest in accepted)
+            this.AddErrand(rows, quest, onRewarded, onFinished);
+
+        rows.Add(new PhoneRow { Text = this.Translation.Get("errands.board"), Style = RowStyle.Header });
+        List<Quest> offers = this.Errands.GetNew();
+        if (offers.Count == 0)
+            rows.AddRange(this.Message("errands.no-new"));
+        rows.AddRange(offers.Select(offer => new PhoneRow
+        {
+            Text = offer.questTitle,
+            SubText = FormatDescription(offer.questDescription),
+            Npc = Errands.GetClient(offer),
+            OnClick = () => onOpen(offer)
+        }));
+        return rows;
+    }
+
+    /// <summary>게시판에 붙은 의뢰 한 장.</summary>
+    public List<PhoneRow> GetErrand(Quest offer, Action onAccepted)
+    {
+        return new List<PhoneRow>
+        {
+            new() { Text = offer.questTitle, Style = RowStyle.Header, Npc = Errands.GetClient(offer) },
+            new() { Text = FormatDescription(offer.questDescription) },
+            new()
+            {
+                Text = this.Translation.Get("errands.accept"),
+                Style = RowStyle.Button,
+                OnClick = () =>
+                {
+                    this.Errands.Accept(offer);
+                    onAccepted();
+                }
+            }
+        };
+    }
+
+    private void AddErrand(List<PhoneRow> rows, Quest quest, Action onRewarded, Action<string> onFinished)
+    {
+        NPC? client = Errands.GetClient(quest);
+        bool hasReward = quest.HasMoneyReward();
+        bool canFinish = Errands.CanFinish(quest);
+        rows.Add(new PhoneRow
+        {
+            Text = hasReward ? quest.questTitle : quest.currentObjective,
+            SubText = quest is ItemDeliveryQuest && !hasReward && !canFinish ? this.Translation.Get("errands.no-item").ToString() : null,
+            Detail = hasReward ? this.Translation.Get("errands.done") : this.Translation.Get("errands.days-left", new { days = quest.GetDaysLeft() }),
+            Npc = client
+        });
+
+        if (hasReward)
+        {
+            rows.Add(new PhoneRow
+            {
+                Text = this.Translation.Get("errands.reward", new { money = quest.GetMoneyReward() }),
+                Style = RowStyle.Button,
+                OnClick = () =>
+                {
+                    this.Errands.TakeReward(quest);
+                    onRewarded();
+                }
+            });
+        }
+        else if (canFinish)
+        {
+            rows.Add(new PhoneRow
+            {
+                Text = this.Translation.Get(quest is ItemDeliveryQuest ? "errands.send" : "errands.tell"),
+                Style = RowStyle.Button,
+                OnClick = () =>
+                {
+                    this.Errands.Finish(quest);
+                    onFinished(client!.Name);
+                }
+            });
+        }
+    }
+
     /// <summary>받은 사진과 내가 찍은 사진 목록.</summary>
     public List<PhoneRow> GetAlbum(Action<string, ChatMessage> onOpen)
     {
@@ -294,6 +389,13 @@ internal sealed class PhonePages
     private static string FormatDate(int day)
     {
         return SDate.From(WorldDate.ForDaysPlayed(day)).ToLocaleString(withYear: false);
+    }
+
+    /// <summary>게시판 글에서 종이에 맞춘 빈칸과 빈 줄을 없앤다.</summary>
+    private static string FormatDescription(string text)
+    {
+        IEnumerable<string> lines = text.Split('\n').Select(line => Regex.Replace(line, @"\s+", " ").Trim());
+        return string.Join("\n", lines.Where(line => line.Length > 0));
     }
 
     /// <summary>오전과 오후를 붙인 시각.</summary>

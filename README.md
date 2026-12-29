@@ -4,8 +4,8 @@
 
 | 모드 | 설명 | 상태 |
 |---|---|---|
-| [Gift Delivery](GiftDelivery) | 우편함에서 주민에게 소포로 선물 보내기 | 개발 중 (0.3.0) |
-| [Pelican Phone](PelicanPhone) | 할 일, 날씨, 생일을 알려주고 주민과 메시지를 주고받는 휴대폰 | 개발 중 (0.6.0) |
+| [Gift Delivery](GiftDelivery) | 우편함에서 주민에게 소포로 선물 보내기 | 개발 중 (0.3.1) |
+| [Pelican Phone](PelicanPhone) | 할 일, 날씨, 생일을 알려주고 주민과 메시지를 주고받는 휴대폰 | 개발 중 (0.7.0) |
 
 ## 빌드
 
