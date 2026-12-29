@@ -80,20 +80,19 @@ internal static class DayPlanner
         return Game1.getWeatherModificationsForDate(GetDate(1), planned);
     }
 
-    /// <summary>다가오는 축제를 가까운 순서로 구한다. 여러 날 열리는 축제는 한 번만 나온다.</summary>
+    /// <summary>다가오는 축제를 가까운 순서로 구한다. 여러 날 열리거나 매주 열리는 축제는 가장 가까운 날만 나온다.</summary>
     private static List<(string Name, int Days)> GetFestivals()
     {
         Dictionary<string, string> names = DataLoader.Festivals_FestivalDates(Game1.temporaryContent);
         var festivals = new List<(string Name, int Days)>();
-        var passiveIds = new HashSet<string>();
         for (int days = 0; days <= FestivalRange; days++)
         {
             WorldDate date = GetDate(days);
             if (names.TryGetValue($"{date.SeasonKey}{date.DayOfMonth}", out string? name))
                 festivals.Add((name, days));
-            if (Utility.TryGetPassiveFestivalDataForDay(date.DayOfMonth, date.Season, null, out string id, out PassiveFestivalData data)
-                && passiveIds.Add(id)
-                && TokenParser.ParseText(data.DisplayName) is { Length: > 0 } passiveName)
+            if (Utility.TryGetPassiveFestivalDataForDay(date.DayOfMonth, date.Season, null, out _, out PassiveFestivalData data)
+                && TokenParser.ParseText(data.DisplayName) is { Length: > 0 } passiveName
+                && festivals.All(festival => festival.Name != passiveName))
                 festivals.Add((passiveName, days));
         }
         return festivals;

@@ -13,7 +13,7 @@ internal sealed class PhoneList
     private const int DateHeight = 44;
     private const int IconSize = 40;
     private const int BubblePadding = 14;
-    private const int BubbleTextWidth = 310;
+    private const int BubbleTextWidth = 290;
     private const int BubbleGap = 12;
     private const float SmallScale = 0.75f;
 
@@ -87,7 +87,8 @@ internal sealed class PhoneList
             switch (entry.Row.Style)
             {
                 case RowStyle.Date:
-                    PhoneDraw.CenteredText(b, Game1.smallFont, entry.Row.Text, area.Center.X, area.Center.Y, DetailColor, SmallScale);
+                    if (this.IsInside(area.Center.Y))
+                        PhoneDraw.CenteredText(b, Game1.smallFont, entry.Row.Text, area.Center.X, area.Center.Y, DetailColor, SmallScale);
                     break;
                 case RowStyle.Received:
                 case RowStyle.Sent:
@@ -167,7 +168,7 @@ internal sealed class PhoneList
         }
         else if (HasIcon(row))
         {
-            DrawIcon(b, row, textX, area.Center.Y);
+            this.DrawIcon(b, row, textX, area.Center.Y);
             textX += IconSize + Padding;
         }
 
@@ -179,13 +180,14 @@ internal sealed class PhoneList
             lineY += entry.Lines.Length * LineHeight;
             for (int i = 0; i < row.Hearts; i++)
             {
-                PhoneDraw.Sprite(b, Game1.mouseCursors, HeartIcon, new Point(textX + 11, lineY), 21);
+                if (this.IsInside(lineY))
+                    PhoneDraw.Sprite(b, Game1.mouseCursors, HeartIcon, new Point(textX + 11, lineY), 21);
                 textX += 26;
             }
             textX += row.Hearts > 0 ? 6 : 0;
             this.DrawLines(b, new[] { entry.SubText }, textX, lineY, DetailColor, SmallScale);
         }
-        if (row.Detail is not null)
+        if (row.Detail is not null && this.IsInside(area.Center.Y))
             PhoneDraw.Text(b, row.Detail, area.Right - Padding, area.Center.Y, DetailColor, alignRight: true);
     }
 
@@ -199,13 +201,13 @@ internal sealed class PhoneList
         var bubble = new Rectangle(x, area.Y + BubbleGap / 2, width, area.Height - BubbleGap);
 
         if (!isSent && row.Npc is not null)
-            DrawIcon(b, row, area.X + Padding, bubble.Y + IconSize / 2);
+            this.DrawIcon(b, row, area.X + Padding, bubble.Y + IconSize / 2);
         PhoneDraw.FillRounded(b, bubble, isSent ? SentColor : Color.White, this.Bounds);
         if (row.ItemId is not null)
-            DrawIcon(b, row, bubble.X + BubblePadding, bubble.Center.Y);
+            this.DrawIcon(b, row, bubble.X + BubblePadding, bubble.Center.Y);
         this.DrawLines(b, entry.Lines, bubble.X + BubblePadding + iconWidth, bubble.Center.Y - entry.Lines.Length * LineHeight / 2 + LineHeight / 2);
 
-        if (row.Detail is not null)
+        if (row.Detail is not null && this.IsInside(bubble.Bottom - LineHeight / 2))
         {
             int timeX = isSent ? bubble.X - 8 : bubble.Right + 8;
             PhoneDraw.Text(b, row.Detail, timeX, bubble.Bottom - LineHeight / 2, DetailColor, alignRight: isSent, SmallScale);
@@ -216,11 +218,16 @@ internal sealed class PhoneList
     {
         foreach (string line in lines)
         {
-            // 긴 글이 휴대폰 밖으로 나가지 않게 목록 안의 줄만 그린다
-            if (centerY > this.Bounds.Y - LineHeight / 2 && centerY < this.Bounds.Bottom + LineHeight / 2)
+            if (this.IsInside(centerY))
                 PhoneDraw.Text(b, line, x, centerY, color ?? Game1.textColor, scale: scale);
             centerY += LineHeight;
         }
+    }
+
+    /// <summary>글이나 아이콘이 휴대폰 밖으로 삐져나가지 않는 자리인지. 조금 걸친 것은 제목 막대와 홈 버튼이 덮는다.</summary>
+    private bool IsInside(int centerY)
+    {
+        return centerY > this.Bounds.Y - IconSize / 2 && centerY < this.Bounds.Bottom + IconSize / 2;
     }
 
     private static string[] Wrap(string text, int width)
@@ -245,8 +252,11 @@ internal sealed class PhoneList
     }
 
     /// <summary>주민 얼굴이나 물건, 커서 그림을 그린다.</summary>
-    private static void DrawIcon(SpriteBatch b, PhoneRow row, int x, int centerY)
+    private void DrawIcon(SpriteBatch b, PhoneRow row, int x, int centerY)
     {
+        if (!this.IsInside(centerY))
+            return;
+
         Texture2D texture = Game1.mouseCursors;
         Rectangle source = row.CursorIcon ?? default;
         if (row.Npc is not null)

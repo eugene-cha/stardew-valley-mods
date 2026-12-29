@@ -49,6 +49,8 @@
   // messages
   "messages.none": "No messages yet.",
   "messages.sent": "Gift sent: {{item}}",
+  "time.am": "{{time}} am",
+  "time.pm": "{{time}} pm",
   "messages.unread": "{{count}} new",
 
   // album

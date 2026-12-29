@@ -49,6 +49,8 @@
   // 메시지
   "messages.none": "아직 주고받은 메시지가 없어요.",
   "messages.sent": "보낸 선물: {{item}}",
+  "time.am": "오전 {{time}}",
+  "time.pm": "오후 {{time}}",
   "messages.unread": "새 글 {{count}}",
 
   // 사진첩

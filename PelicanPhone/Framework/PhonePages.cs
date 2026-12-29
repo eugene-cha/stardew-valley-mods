@@ -168,7 +168,7 @@ internal sealed class PhonePages
             rows.Add(new PhoneRow
             {
                 Text = message.Text,
-                Detail = Game1.getTimeOfDayString(message.Time),
+                Detail = this.FormatTime(message.Time),
                 ItemId = message.ItemId,
                 Npc = message.FromMe ? null : npc,
                 Style = message.FromMe ? RowStyle.Sent : RowStyle.Received
@@ -226,6 +226,14 @@ internal sealed class PhonePages
     private static string FormatDate(int day)
     {
         return SDate.From(WorldDate.ForDaysPlayed(day)).ToLocaleString(withYear: false);
+    }
+
+    /// <summary>오전과 오후를 붙인 시각.</summary>
+    private string FormatTime(int time)
+    {
+        // 게임의 시각은 새벽에 2400, 2500으로 이어진다
+        string key = time % 2400 < 1200 ? "time.am" : "time.pm";
+        return this.Translation.Get(key, new { time = Game1.getTimeOfDayString(time) });
     }
 
     /// <summary>게임의 선물 기록에 남은 취향. 아직 선물해 본 적이 없으면 <c>null</c>이다.</summary>
