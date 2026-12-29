@@ -126,10 +126,15 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>Esc는 한 단계 뒤로 가고, 홈 화면에서는 휴대폰을 닫는다.</summary>
     public override void receiveKeyPress(Keys key)
     {
-        if (key == Keys.Escape && this.GoBack is not null)
+        if (key == Keys.Escape)
         {
-            Game1.playSound("smallSelect");
-            this.GoBack();
+            if (this.GoBack is not null)
+            {
+                Game1.playSound("smallSelect");
+                this.GoBack();
+            }
+            else
+                this.exitThisMenu();
         }
         else
             base.receiveKeyPress(key);
