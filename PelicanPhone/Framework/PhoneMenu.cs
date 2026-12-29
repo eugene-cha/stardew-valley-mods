@@ -3,7 +3,6 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.ItemTypeDefinitions;
 using StardewValley.Menus;
 
 namespace EugeneCha.PelicanPhone.Framework;
@@ -16,9 +15,8 @@ internal sealed class PhoneMenu : IClickableMenu
     private const int StatusHeight = 44;
     private const int TitleHeight = 60;
     private const int FooterHeight = 40;
-    private const int RowPadding = 16;
-    private const int MinRowHeight = 56;
-    private const int IconSize = 40;
+    private const int Padding = 16;
+    private const int ScrollStep = 112;
     private const int AppSize = 96;
     private const int AppIconSize = 64;
     private const int AppsPerRow = 3;
@@ -30,45 +28,43 @@ internal sealed class PhoneMenu : IClickableMenu
 
     private static readonly Color BodyColor = new(38, 43, 56);
     private static readonly Color ScreenColor = new(250, 244, 228);
-    private static readonly Color HeaderColor = new(62, 116, 143);
-    private static readonly Color HighlightColor = new(255, 222, 205);
     private static readonly Color BadgeColor = new(214, 60, 52);
-    private static readonly Color DetailColor = new(122, 92, 62);
 
     private readonly PhonePages Pages;
+    private readonly ChatLog Chats;
     private readonly ITranslationHelper Translation;
     private readonly List<Wallpaper> Wallpapers;
     private readonly Action<Wallpaper> OnWallpaperChanged;
     private Wallpaper CurrentWallpaper;
     private readonly List<(PhoneApp App, Rectangle Bounds)> Apps = new();
-    private readonly List<(PhoneRow Row, string[] Lines, int Y, int Height)> Rows = new();
+    private readonly PhoneList List = new();
     private Rectangle Screen;
     private Rectangle TitleBar;
-    private Rectangle List;
     private Rectangle Footer;
 
     /// <summary>열려 있는 앱. 홈 화면이면 <c>null</c>.</summary>
     private PhoneApp? CurrentApp;
 
-    private int Scroll;
-    private int ContentHeight;
-    private string? Notice;
+    /// <summary>제목 막대의 글.</summary>
+    private string Title = "";
+
+    /// <summary>배경화면 앱에서 맨 위에 보이는 줄 번호.</summary>
+    private int ThumbnailScroll;
 
     /// <summary>뒤로 갈 때 할 일. 홈 화면이면 <c>null</c>.</summary>
     private Action? GoBack;
 
-    private int MaxScroll => Math.Max(0, this.ContentHeight - this.List.Height);
-
     /// <summary>배경화면 앱에서 한 번에 보이는 줄 수.</summary>
-    private int VisibleThumbnailRows => Math.Max(1, this.List.Height / ThumbnailRowHeight);
+    private int VisibleThumbnailRows => Math.Max(1, this.List.Bounds.Height / ThumbnailRowHeight);
 
     /// <param name="onWallpaperChanged">배경화면을 새로 고르면 저장하도록 호출된다.</param>
-    public PhoneMenu(PhonePages pages, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged)
+    public PhoneMenu(PhonePages pages, ChatLog chats, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged)
     {
         this.Wallpapers = wallpapers;
         this.CurrentWallpaper = currentWallpaper;
         this.OnWallpaperChanged = onWallpaperChanged;
         this.Pages = pages;
+        this.Chats = chats;
         this.Translation = translation;
         this.UpdateLayout();
         this.OpenHome();
@@ -83,7 +79,6 @@ internal sealed class PhoneMenu : IClickableMenu
     public override void gameWindowSizeChanged(Rectangle oldBounds, Rectangle newBounds)
     {
         this.UpdateLayout();
-        this.ShowRows(this.Rows.Select(entry => entry.Row).ToList());
     }
 
     public override void receiveLeftClick(int x, int y, bool playSound = true)
@@ -111,10 +106,11 @@ internal sealed class PhoneMenu : IClickableMenu
         else if (this.CurrentApp == PhoneApp.Wallpapers && this.GetThumbnails().FirstOrDefault(entry => entry.Bounds.Contains(x, y)).Wallpaper is { } wallpaper)
         {
             Game1.playSound("coin");
+            this.Chats.Wallpaper = null;
             this.CurrentWallpaper = wallpaper;
             this.OnWallpaperChanged(wallpaper);
         }
-        else if (this.GetRowAt(x, y)?.OnClick is { } onClick)
+        else if (this.List.GetRowAt(x, y)?.OnClick is { } onClick)
         {
             Game1.playSound("smallSelect");
             onClick();
@@ -142,14 +138,14 @@ internal sealed class PhoneMenu : IClickableMenu
 
     public override void receiveScrollWheelAction(int direction)
     {
-        // 배경화면 앱은 한 줄씩 넘긴다. 이때 Scroll은 맨 위에 보이는 줄 번호다.
+        // 배경화면 앱은 한 줄씩 넘긴다
         if (this.CurrentApp == PhoneApp.Wallpapers)
         {
             int rows = (this.Wallpapers.Count + AppsPerRow - 1) / AppsPerRow;
-            this.Scroll = Math.Clamp(this.Scroll - Math.Sign(direction), 0, Math.Max(0, rows - this.VisibleThumbnailRows));
+            this.ThumbnailScroll = Math.Clamp(this.ThumbnailScroll - Math.Sign(direction), 0, Math.Max(0, rows - this.VisibleThumbnailRows));
         }
         else
-            this.Scroll = Math.Clamp(this.Scroll - Math.Sign(direction) * MinRowHeight * 2, 0, this.MaxScroll);
+            this.List.ScrollBy(-Math.Sign(direction) * ScrollStep);
     }
 
     public override void draw(SpriteBatch b)
@@ -170,81 +166,54 @@ internal sealed class PhoneMenu : IClickableMenu
     {
         this.CurrentApp = null;
         this.GoBack = null;
-        this.Notice = null;
-        this.Rows.Clear();
     }
 
     private void OpenApp(PhoneApp app)
     {
         this.CurrentApp = app;
-        this.GoBack = this.OpenHome;
-        this.Notice = null;
-        this.Scroll = 0;
-        if (app == PhoneApp.Friends)
-            this.ShowRows(this.Pages.GetFriends(this.OpenGiftChoices));
-        else if (app == PhoneApp.Replies)
-            this.ShowRows(this.Pages.GetReplies(this.OpenReply));
-        else if (app == PhoneApp.Wallpapers)
-            this.ShowRows(new List<PhoneRow>());
-        else
-            this.ShowRows(this.Pages.GetTasks());
+        this.ThumbnailScroll = 0;
+        List<PhoneRow> rows = new();
+        if (app == PhoneApp.Tasks)
+            rows = this.Pages.GetTasks();
+        else if (app == PhoneApp.Today)
+            rows = DayPlanner.GetRows(this.Translation);
+        else if (app == PhoneApp.Friends)
+            rows = this.Pages.GetFriends(npc => this.OpenGiftChoices(npc, () => this.OpenApp(app), () => this.OpenApp(app)));
+        else if (app == PhoneApp.Messages)
+            rows = this.Pages.GetChats(npcName => this.OpenChat(npcName, () => this.OpenApp(app)));
+        else if (app == PhoneApp.Album)
+            rows = this.Pages.GetAlbum(this.OpenPhoto);
+        this.Show(this.Translation.Get($"app.{app.Id}"), rows, this.OpenHome);
     }
 
-    private void OpenGiftChoices(NPC npc)
+    /// <param name="goBack">대화방에서 뒤로 갈 때 할 일.</param>
+    private void OpenChat(string npcName, Action goBack)
     {
-        this.GoBack = () => this.OpenApp(PhoneApp.Friends);
-        this.Notice = null;
-        this.Scroll = 0;
-        this.ShowRows(this.Pages.GetGiftChoices(npc, message =>
-        {
-            this.OpenApp(PhoneApp.Friends);
-            this.Notice = message;
-        }));
+        void Reopen() => this.OpenChat(npcName, goBack);
+
+        string name = Game1.getCharacterFromName(npcName)?.displayName ?? npcName;
+        this.Show(name, this.Pages.OpenChat(npcName, npc => this.OpenGiftChoices(npc, Reopen, goBack)), goBack, scrollToEnd: true);
     }
 
-    private void OpenReply(string id)
+    /// <summary>보낼 선물을 고른다. 보내면 대화방으로 간다.</summary>
+    /// <param name="goBackFromChat">그 대화방에서 뒤로 갈 때 할 일.</param>
+    private void OpenGiftChoices(NPC npc, Action goBack, Action goBackFromChat)
     {
-        this.GoBack = () => this.OpenApp(PhoneApp.Replies);
-        this.Scroll = 0;
-        this.ShowRows(this.Pages.OpenReply(id));
+        this.Show(this.Title, this.Pages.GetGiftChoices(npc, () => this.OpenChat(npc.Name, goBackFromChat)), goBack);
     }
 
-    /// <summary>줄바꿈을 계산해 각 줄의 위치를 정한다.</summary>
-    private void ShowRows(List<PhoneRow> rows)
+    private void OpenPhoto(string npcName, ChatMessage message)
     {
-        this.Rows.Clear();
-        int y = 0;
-        foreach (PhoneRow row in rows)
-        {
-            if (row.Photo is not null)
-            {
-                this.Rows.Add((row, Array.Empty<string>(), y, Photo.Height + RowPadding));
-                y += Photo.Height + RowPadding;
-                continue;
-            }
+        void Reopen() => this.OpenPhoto(npcName, message);
 
-            int textWidth = this.List.Width - RowPadding * 2;
-            if (row.ItemId is not null || row.Npc is not null)
-                textWidth -= IconSize + RowPadding;
-            if (row.Detail is not null)
-                textWidth -= (int)Game1.smallFont.MeasureString(row.Detail).X + RowPadding;
-
-            string[] lines = Game1.parseText(row.Text, Game1.smallFont, textWidth).Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
-            int height = Math.Max(MinRowHeight, lines.Length * Game1.smallFont.LineSpacing + RowPadding);
-            this.Rows.Add((row, lines, y, height));
-            y += height;
-        }
-        this.ContentHeight = y;
-        this.Scroll = Math.Clamp(this.Scroll, 0, this.MaxScroll);
+        this.Show(this.Translation.Get("app.album"), this.Pages.GetPhoto(npcName, message, Reopen, () => this.OpenChat(npcName, Reopen)), () => this.OpenApp(PhoneApp.Album));
     }
 
-    private PhoneRow? GetRowAt(int x, int y)
+    private void Show(string title, List<PhoneRow> rows, Action goBack, bool scrollToEnd = false)
     {
-        if (!this.List.Contains(x, y))
-            return null;
-
-        int contentY = y - this.List.Y + this.Scroll;
-        return this.Rows.Find(entry => contentY >= entry.Y && contentY < entry.Y + entry.Height).Row;
+        this.Title = title;
+        this.GoBack = goBack;
+        this.List.SetRows(rows, scrollToEnd);
     }
 
     private void UpdateLayout()
@@ -257,13 +226,10 @@ internal sealed class PhoneMenu : IClickableMenu
         this.Footer = new Rectangle(this.Screen.X, this.Screen.Bottom - FooterHeight, this.Screen.Width, FooterHeight);
         this.TitleBar = new Rectangle(this.Screen.X, this.Screen.Y + StatusHeight, this.Screen.Width, TitleHeight);
         int listY = this.TitleBar.Bottom;
-        this.List = new Rectangle(this.Screen.X, listY, this.Screen.Width, this.Footer.Y - listY);
+        this.List.SetBounds(new Rectangle(this.Screen.X, listY, this.Screen.Width, this.Footer.Y - listY));
 
-        // 답장 앱은 Gift Delivery가 있을 때만 보여준다
         this.Apps.Clear();
-        PhoneApp[] apps = this.Pages.HasGifts
-            ? new[] { PhoneApp.Tasks, PhoneApp.Friends, PhoneApp.Replies, PhoneApp.Wallpapers }
-            : new[] { PhoneApp.Tasks, PhoneApp.Friends, PhoneApp.Wallpapers };
+        PhoneApp[] apps = { PhoneApp.Tasks, PhoneApp.Today, PhoneApp.Friends, PhoneApp.Messages, PhoneApp.Album, PhoneApp.Wallpapers };
         int columnWidth = this.Screen.Width / AppsPerRow;
         for (int i = 0; i < apps.Length; i++)
         {
@@ -276,11 +242,21 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>시계와 앱 아이콘이 있는 첫 화면을 그린다.</summary>
     private void DrawHome(SpriteBatch b)
     {
-        this.CurrentWallpaper.Draw(b, this.Screen);
+        if (this.Chats.Wallpaper is { } photo)
+        {
+            photo.DrawWallpaper(b, this.Screen);
+            // 어떤 사진 위에서도 시계와 앱 이름이 읽히도록 조금 어둡게 한다
+            PhoneDraw.Fill(b, this.Screen, Color.Black * 0.2f);
+            // 사진의 픽셀이 화면 위아래로 조금 넘친 것을 덮는다
+            PhoneDraw.Fill(b, new Rectangle(this.Screen.X, this.Screen.Y - 8, this.Screen.Width, 8), BodyColor);
+            PhoneDraw.Fill(b, new Rectangle(this.Screen.X, this.Screen.Bottom, this.Screen.Width, 8), BodyColor);
+        }
+        else
+            this.CurrentWallpaper.Draw(b, this.Screen);
         PhoneDraw.CenteredText(b, Game1.dialogueFont, Game1.getTimeOfDayString(Game1.timeOfDay), this.Screen.Center.X, this.Screen.Y + 84, Color.White, 1.5f, shadow: true);
         PhoneDraw.CenteredText(b, Game1.smallFont, Utility.getDateString(), this.Screen.Center.X, this.Screen.Y + 150, Color.White, shadow: true);
 
-        int unread = this.Pages.CountUnreadReplies();
+        int unread = this.Chats.CountUnread();
         foreach ((PhoneApp app, Rectangle bounds) in this.Apps)
         {
             bool hovered = bounds.Contains(Game1.getMouseX(), Game1.getMouseY());
@@ -291,7 +267,7 @@ internal sealed class PhoneMenu : IClickableMenu
             PhoneDraw.Sprite(b, texture, source, bounds.Center, AppIconSize);
             PhoneDraw.CenteredText(b, Game1.smallFont, this.Translation.Get($"app.{app.Id}"), bounds.Center.X, bounds.Bottom + 28, Color.White, shadow: true);
 
-            if (app == PhoneApp.Replies && unread > 0)
+            if (app == PhoneApp.Messages && unread > 0)
             {
                 var badge = new Rectangle(bounds.Right - 28, bounds.Y - 12, 40, 40);
                 PhoneDraw.FillRounded(b, badge, BadgeColor);
@@ -306,14 +282,12 @@ internal sealed class PhoneMenu : IClickableMenu
         if (app == PhoneApp.Wallpapers)
             this.DrawThumbnails(b);
         else
-            this.DrawRows(b);
+            this.List.Draw(b);
         this.DrawStatusBar(b);
 
         PhoneDraw.Fill(b, this.TitleBar, app.Color);
-        PhoneDraw.Text(b, "<", this.TitleBar.X + RowPadding, this.TitleBar.Center.Y, Color.White);
-        PhoneDraw.CenteredText(b, Game1.smallFont, this.Translation.Get($"app.{app.Id}"), this.TitleBar.Center.X, this.TitleBar.Center.Y, Color.White);
-
-        this.DrawNotice(b);
+        PhoneDraw.Text(b, "<", this.TitleBar.X + Padding, this.TitleBar.Center.Y, Color.White);
+        PhoneDraw.CenteredText(b, Game1.smallFont, this.Title, this.TitleBar.Center.X, this.TitleBar.Center.Y, Color.White);
 
         // 홈 버튼
         PhoneDraw.Fill(b, this.Footer, BodyColor);
@@ -324,13 +298,13 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>지금 화면에 보이는 배경화면 미리보기와 그 위치.</summary>
     private IEnumerable<(Wallpaper Wallpaper, Rectangle Bounds)> GetThumbnails()
     {
-        int columnWidth = this.List.Width / AppsPerRow;
-        int first = this.Scroll * AppsPerRow;
+        int columnWidth = this.List.Bounds.Width / AppsPerRow;
+        int first = this.ThumbnailScroll * AppsPerRow;
         int last = Math.Min(this.Wallpapers.Count, first + this.VisibleThumbnailRows * AppsPerRow);
         for (int i = first; i < last; i++)
         {
-            int x = this.List.X + columnWidth * (i % AppsPerRow) + (columnWidth - ThumbnailWidth) / 2;
-            int y = this.List.Y + RowPadding + ThumbnailRowHeight * (i / AppsPerRow - this.Scroll);
+            int x = this.List.Bounds.X + columnWidth * (i % AppsPerRow) + (columnWidth - ThumbnailWidth) / 2;
+            int y = this.List.Bounds.Y + Padding + ThumbnailRowHeight * (i / AppsPerRow - this.ThumbnailScroll);
             yield return (this.Wallpapers[i], new Rectangle(x, y, ThumbnailWidth, ThumbnailHeight));
         }
     }
@@ -340,14 +314,14 @@ internal sealed class PhoneMenu : IClickableMenu
         foreach ((Wallpaper wallpaper, Rectangle bounds) in this.GetThumbnails())
         {
             // 고른 배경은 굵은 테두리로 보여준다
-            bool selected = wallpaper == this.CurrentWallpaper;
+            bool selected = wallpaper == this.CurrentWallpaper && this.Chats.Wallpaper is null;
             bool hovered = bounds.Contains(Game1.getMouseX(), Game1.getMouseY());
             int border = selected ? 6 : 3;
             PhoneDraw.Fill(b, new Rectangle(bounds.X - border, bounds.Y - border, bounds.Width + border * 2, bounds.Height + border * 2), selected || hovered ? PhoneApp.Wallpapers.Color : BodyColor * 0.4f);
             wallpaper.Draw(b, bounds);
 
             string name = wallpaper.IsImage ? Path.GetFileNameWithoutExtension(wallpaper.Id) : this.Translation.Get($"wallpaper.{wallpaper.Id}");
-            PhoneDraw.CenteredText(b, Game1.smallFont, name, bounds.Center.X, bounds.Bottom + 24, Game1.textColor, maxWidth: ThumbnailWidth + RowPadding);
+            PhoneDraw.CenteredText(b, Game1.smallFont, name, bounds.Center.X, bounds.Bottom + 24, Game1.textColor, maxWidth: ThumbnailWidth + Padding);
         }
     }
 
@@ -355,91 +329,7 @@ internal sealed class PhoneMenu : IClickableMenu
     {
         var bar = new Rectangle(this.Screen.X, this.Screen.Y, this.Screen.Width, StatusHeight);
         PhoneDraw.Fill(b, bar, BodyColor);
-        PhoneDraw.Text(b, Utility.getDateString(), bar.X + RowPadding, bar.Center.Y, Color.White);
-        PhoneDraw.Text(b, Game1.getTimeOfDayString(Game1.timeOfDay), bar.Right - RowPadding, bar.Center.Y, Color.White, alignRight: true);
-    }
-
-    /// <summary>목록을 그린다. 위아래로 넘친 줄은 제목 막대와 홈 버튼이 덮는다.</summary>
-    private void DrawRows(SpriteBatch b)
-    {
-        PhoneRow? hovered = this.GetRowAt(Game1.getMouseX(), Game1.getMouseY());
-        foreach ((PhoneRow row, string[] lines, int offset, int height) in this.Rows)
-        {
-            int y = this.List.Y + offset - this.Scroll;
-            if (y + height <= this.List.Y || y >= this.List.Bottom)
-                continue;
-
-            var bounds = new Rectangle(this.List.X, y, this.List.Width, height);
-            int top = Math.Max(bounds.Y, this.List.Y);
-            var visible = new Rectangle(bounds.X, top, bounds.Width, Math.Min(bounds.Bottom, this.List.Bottom) - top);
-            if (row.IsHeader)
-                PhoneDraw.Fill(b, visible, Color.Lerp(HeaderColor, Color.White, 0.72f));
-            else if (row.IsHighlighted)
-                PhoneDraw.Fill(b, visible, HighlightColor);
-            if (row.OnClick is not null && row == hovered)
-                PhoneDraw.Fill(b, visible, Color.Wheat * 0.7f);
-
-            row.Photo?.Draw(b, bounds.Center.X - Photo.Width / 2, bounds.Y + RowPadding, this.List);
-
-            int textX = bounds.X + RowPadding;
-            if (DrawIcon(b, row, textX, bounds.Center.Y))
-                textX += IconSize + RowPadding;
-
-            int lineHeight = Game1.smallFont.LineSpacing;
-            int lineY = bounds.Center.Y - lines.Length * lineHeight / 2 + lineHeight / 2;
-            foreach (string line in lines)
-            {
-                // 긴 글이 휴대폰 밖으로 나가지 않게 목록 안의 줄만 그린다
-                if (lineY > this.List.Y - lineHeight / 2 && lineY < this.List.Bottom + lineHeight / 2)
-                    PhoneDraw.Text(b, line, textX, lineY, Game1.textColor);
-                lineY += lineHeight;
-            }
-            if (row.Detail is not null)
-                PhoneDraw.Text(b, row.Detail, bounds.Right - RowPadding, bounds.Center.Y, DetailColor, alignRight: true);
-        }
-
-        // 스크롤 위치
-        if (this.MaxScroll > 0)
-        {
-            int barHeight = Math.Max(32, this.List.Height * this.List.Height / this.ContentHeight);
-            int barY = this.List.Y + (this.List.Height - barHeight) * this.Scroll / this.MaxScroll;
-            PhoneDraw.Fill(b, new Rectangle(this.List.Right - 6, barY, 6, barHeight), HeaderColor * 0.8f);
-        }
-    }
-
-    /// <summary>선물을 보낸 뒤의 안내를 목록 아래쪽에 띄운다.</summary>
-    private void DrawNotice(SpriteBatch b)
-    {
-        if (this.Notice is null)
-            return;
-
-        var bar = new Rectangle(this.List.X, this.List.Bottom - MinRowHeight, this.List.Width, MinRowHeight);
-        PhoneDraw.Fill(b, bar, HeaderColor);
-        PhoneDraw.CenteredText(b, Game1.smallFont, this.Notice, bar.Center.X, bar.Center.Y, Color.White, maxWidth: bar.Width - RowPadding * 2);
-    }
-
-    /// <summary>주민 얼굴이나 물건 그림을 그린다.</summary>
-    /// <returns>아이콘 자리를 썼는지 여부.</returns>
-    private static bool DrawIcon(SpriteBatch b, PhoneRow row, int x, int centerY)
-    {
-        Texture2D texture;
-        Rectangle source;
-        if (row.Npc is not null)
-        {
-            texture = row.Npc.Sprite.Texture;
-            source = row.Npc.getMugShotSourceRect();
-            source.Height = Math.Min(source.Height, source.Width);
-        }
-        else if (row.ItemId is not null)
-        {
-            ParsedItemData data = ItemRegistry.GetDataOrErrorItem(row.ItemId);
-            texture = data.GetTexture();
-            source = data.GetSourceRect();
-        }
-        else
-            return false;
-
-        PhoneDraw.Sprite(b, texture, source, new Point(x + IconSize / 2, centerY), IconSize);
-        return true;
+        PhoneDraw.Text(b, Utility.getDateString(), bar.X + Padding, bar.Center.Y, Color.White);
+        PhoneDraw.Text(b, Game1.getTimeOfDayString(Game1.timeOfDay), bar.Right - Padding, bar.Center.Y, Color.White, alignRight: true);
     }
 }

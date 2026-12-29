@@ -9,8 +9,10 @@ namespace EugeneCha.PelicanPhone.Framework;
 internal sealed class PhoneApp
 {
     public static readonly PhoneApp Tasks = new() { Id = "tasks", Color = new Color(104, 159, 78), IconItemId = "(O)24" }; // 파스닙
+    public static readonly PhoneApp Today = new() { Id = "today", Color = new Color(224, 164, 74), CursorIcon = new Rectangle(341, 421, 12, 8) }; // 맑은 날씨
     public static readonly PhoneApp Friends = new() { Id = "friends", Color = new Color(222, 122, 134), IconItemId = "(O)458" }; // 꽃다발
-    public static readonly PhoneApp Replies = new() { Id = "replies", Color = new Color(78, 134, 176), CursorIcon = new Rectangle(189, 423, 15, 13) }; // 우편함 편지
+    public static readonly PhoneApp Messages = new() { Id = "messages", Color = new Color(78, 134, 176), CursorIcon = new Rectangle(189, 423, 15, 13) }; // 우편함 편지
+    public static readonly PhoneApp Album = new() { Id = "album", Color = new Color(96, 158, 158), IconItemId = "(O)102" }; // 책
     public static readonly PhoneApp Wallpapers = new() { Id = "wallpapers", Color = new Color(150, 112, 176), IconItemId = "(F)1557" }; // 그림
 
     /// <summary>번역 키에 쓰는 이름.</summary>

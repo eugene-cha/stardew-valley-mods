@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
@@ -5,8 +6,8 @@ using StardewValley.ItemTypeDefinitions;
 
 namespace EugeneCha.PelicanPhone.Framework;
 
-/// <summary>답장에 붙은 사진. 게임에 있는 그림을 조합해 그리므로 모드로 추가된 주민도 사진을 보낼 수 있다.</summary>
-internal sealed class Photo
+/// <summary>주민이 보낸 사진. 게임에 있는 그림을 조합해 그리므로 무엇을 찍었는지만 저장한다.</summary>
+public sealed class Photo
 {
     public enum Scene
     {
@@ -20,44 +21,36 @@ internal sealed class Photo
         Gift
     }
 
-    public const int Width = 448;
-    public const int Height = 320;
+    /// <summary>작은 사진의 크기. 큰 사진은 두 배다.</summary>
+    public const int Width = 224;
+    public const int Height = 160;
 
-    private const int Border = 14;
-    private const int PortraitScale = 4;
-    private const int PixelScale = 6;
+    private const int Border = 7;
     private const int WallHeight = 28;
 
     /// <summary>게임의 벽지와 바닥 중 어느 주민의 집에나 어울리는 것.</summary>
     private static readonly int[] Walls = { 0, 7, 8, 11, 18, 52, 97, 98, 99, 100 };
     private static readonly int[] Floors = { 0, 1, 5, 9, 11, 17, 18, 20 };
 
-    private readonly Scene Kind;
-    private readonly NPC Npc;
-    private readonly string ItemId;
-    private readonly bool IsHappy;
-    private readonly Wallpaper Scenery;
-    private readonly int Wall;
-    private readonly int Floor;
+    private NPC? CachedNpc;
 
-    public Photo(Scene kind, NPC npc, string itemId, bool isHappy)
-    {
-        this.Kind = kind;
-        this.Npc = npc;
-        this.ItemId = itemId;
-        this.IsHappy = isHappy;
-        this.Scenery = Wallpaper.GetBuiltIn(GetSceneryId());
+    public Scene Kind { get; set; }
+    public string NpcName { get; set; } = "";
 
-        // 같은 주민의 집은 늘 같은 모습이다
-        var random = new Random(Game1.hash.GetDeterministicHashCode(npc.Name));
-        this.Wall = Walls[random.Next(Walls.Length)];
-        this.Floor = Floors[random.Next(Floors.Length)];
-    }
+    /// <summary>함께 찍은 선물. 셀카에는 없을 수 있다.</summary>
+    public string? ItemId { get; set; }
 
-    /// <summary>답장에 사진이 있으면 만든다. 선물이 마음에 들수록 사진이 자주 온다.</summary>
-    /// <param name="replyId">같은 답장은 언제 봐도 결과가 같다.</param>
+    public bool IsHappy { get; set; }
+
+    /// <summary>찍을 때의 풍경 (기본 배경화면 이름).</summary>
+    public string Scenery { get; set; } = "day";
+
+    [JsonIgnore]
+    public NPC? Npc => this.CachedNpc ??= Game1.getCharacterFromName(this.NpcName);
+
+    /// <summary>선물에 대한 답장에 붙일 사진을 찍는다. 선물이 마음에 들수록 자주 찍는다.</summary>
     /// <param name="mood">선물에 대한 기분 (<see cref="IGiftDeliveryApi.TryGetReplyGift"/>).</param>
-    public static Photo? TryCreate(string replyId, NPC npc, string itemId, string mood)
+    public static Photo? TryTakeWithGift(string npcName, string itemId, string mood)
     {
         int chance = mood switch
         {
@@ -66,49 +59,56 @@ internal sealed class Photo
             "neutral" => 15,
             _ => 0
         };
-        var random = new Random(Game1.hash.GetDeterministicHashCode(replyId));
-        if (random.Next(100) >= chance)
+        if (Game1.random.Next(100) >= chance)
             return null;
 
-        var kind = (Scene)random.Next(3);
+        var kind = (Scene)Game1.random.Next(3);
         if (kind == Scene.Selfie && Game1.isRaining)
             kind = Scene.Home;
-        return new Photo(kind, npc, itemId, isHappy: mood != "neutral");
+        return new Photo { Kind = kind, NpcName = npcName, ItemId = itemId, IsHappy = mood != "neutral", Scenery = GetSceneryNow() };
     }
 
-    /// <param name="clip">이 밖으로는 그리지 않는다. 테두리의 한두 픽셀은 넘칠 수 있다.</param>
-    public void Draw(SpriteBatch b, int x, int y, Rectangle clip)
+    public static Photo TakeSelfie(string npcName)
     {
-        var area = new Rectangle(x + Border, y + Border, Width - Border * 2, Height - Border * 2);
+        return new Photo { Kind = Scene.Selfie, NpcName = npcName, IsHappy = true, Scenery = GetSceneryNow() };
+    }
+
+    /// <summary>같은 모습의 사진인지. 세이브를 불러오면 같은 사진도 다른 객체가 된다.</summary>
+    public bool IsSame(Photo other)
+    {
+        return (this.Kind, this.NpcName, this.ItemId, this.IsHappy, this.Scenery) == (other.Kind, other.NpcName, other.ItemId, other.IsHappy, other.Scenery);
+    }
+
+    /// <summary>흰 테두리가 있는 사진을 그린다.</summary>
+    /// <param name="unit">1이면 작은 사진, 2면 큰 사진.</param>
+    /// <param name="clip">이 밖으로는 그리지 않는다. 테두리의 한두 픽셀은 넘칠 수 있다.</param>
+    public void Draw(SpriteBatch b, int x, int y, int unit, Rectangle clip)
+    {
+        int border = Border * unit;
+        var frame = new Rectangle(x, y, Width * unit, Height * unit);
+        var area = new Rectangle(x + border, y + border, frame.Width - border * 2, frame.Height - border * 2);
         Rectangle visible = Rectangle.Intersect(area, clip);
         if (visible.Height > 0)
-        {
-            switch (this.Kind)
-            {
-                case Scene.Selfie:
-                    this.DrawSelfie(b, area, visible);
-                    break;
-                case Scene.Home:
-                    this.DrawHome(b, area, visible);
-                    break;
-                case Scene.Gift:
-                    this.DrawGift(b, area, visible);
-                    break;
-            }
-        }
+            this.DrawScene(b, area, unit, visible);
 
-        // 흰 테두리를 나중에 그려 사진 밖으로 넘친 그림을 덮는다
+        // 테두리를 나중에 그려 사진 밖으로 넘친 그림을 덮는다
         foreach (Rectangle side in new[]
         {
-            new Rectangle(x, y, Width, Border),
-            new Rectangle(x, area.Bottom, Width, Border),
-            new Rectangle(x, y, Border, Height),
-            new Rectangle(area.Right, y, Border, Height)
+            new Rectangle(x, y, frame.Width, border),
+            new Rectangle(x, area.Bottom, frame.Width, border),
+            new Rectangle(x, y, border, frame.Height),
+            new Rectangle(area.Right, y, border, frame.Height)
         })
             PhoneDraw.Fill(b, Rectangle.Intersect(side, clip), Color.White);
     }
 
-    private static string GetSceneryId()
+    /// <summary>배경화면으로 쓸 수 있게 세로로 긴 화면을 채워 그린다.</summary>
+    public void DrawWallpaper(SpriteBatch b, Rectangle area)
+    {
+        this.DrawScene(b, area, 2, area);
+    }
+
+    private static string GetSceneryNow()
     {
         if (Game1.timeOfDay >= 2000)
             return "night";
@@ -123,58 +123,94 @@ internal sealed class Photo
         };
     }
 
-    private void DrawSelfie(SpriteBatch b, Rectangle area, Rectangle clip)
+    private void DrawScene(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
     {
-        this.Scenery.Draw(b, area, clip);
-        Rectangle face = Game1.getSourceRectForStandardTileSheet(this.Npc.Portrait, this.IsHappy ? 1 : 0, 64, 64);
-        PhoneDraw.Pixels(b, this.Npc.Portrait, face, area.X + 24, area.Bottom - 64 * PortraitScale, PortraitScale, clip);
-        this.DrawItem(b, area.Right - 120, area.Bottom - 108, PixelScale, clip);
+        // 모드가 지워져 주민이 없으면 풍경이나 선물만 보여준다
+        if (this.Kind == Scene.Selfie)
+            this.DrawSelfie(b, area, unit, clip);
+        else if (this.Kind == Scene.Home && this.Npc is not null)
+            this.DrawHome(b, area, unit, clip, this.Npc);
+        else
+            this.DrawGift(b, area, unit, clip);
     }
 
-    private void DrawHome(SpriteBatch b, Rectangle area, Rectangle clip)
+    private void DrawSelfie(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
     {
+        Wallpaper.GetBuiltIn(this.Scenery).Draw(b, area, clip);
+        if (this.Npc is not null)
+        {
+            // 세로 화면에서는 얼굴을 조금 더 크게, 가운데에 둔다. 선물이 없을 때도 가운데가 어울린다.
+            bool isTall = area.Height > area.Width;
+            int scale = isTall ? 5 : 2 * unit;
+            int x = isTall || this.ItemId is null ? area.Center.X - 32 * scale : area.X + 12 * unit;
+            Rectangle face = Game1.getSourceRectForStandardTileSheet(this.Npc.Portrait, this.IsHappy ? 1 : 0, 64, 64);
+            PhoneDraw.Pixels(b, this.Npc.Portrait, face, x, area.Bottom - 64 * scale, scale, clip);
+        }
+        this.DrawItem(b, area.Right - 60 * unit, area.Bottom - 54 * unit, 3 * unit, clip);
+    }
+
+    private void DrawHome(SpriteBatch b, Rectangle area, int unit, Rectangle clip, NPC npc)
+    {
+        // 같은 주민의 집은 늘 같은 모습이다
+        int scale = 3 * unit;
+        int wall = Pick(Walls);
         Texture2D rooms = Game1.content.Load<Texture2D>("Maps/walls_and_floors");
-        int floorY = area.Y + WallHeight * PixelScale;
-        var wall = new Rectangle(this.Wall % 16 * 16, this.Wall / 16 * 48 + 48 - WallHeight, 16, WallHeight);
-        for (int x = area.X; x < area.Right; x += 16 * PixelScale)
-            PhoneDraw.Pixels(b, rooms, wall, x, area.Y, PixelScale, clip);
-        this.DrawFloor(b, rooms, new Rectangle(area.X, floorY, area.Width, area.Bottom - floorY), clip);
+        int floorY = area.Bottom - (area.Height > area.Width ? 62 * unit : area.Height - WallHeight * scale);
+        for (int x = area.X; x < area.Right; x += 16 * scale)
+        {
+            // 벽지 한 장보다 벽이 높으면 위쪽 무늬를 이어 붙인다
+            int y = floorY - 48 * scale;
+            PhoneDraw.Pixels(b, rooms, new Rectangle(wall % 16 * 16, wall / 16 * 48, 16, 48), x, y, scale, clip);
+            for (y -= 16 * scale; y > area.Y - 16 * scale; y -= 16 * scale)
+                PhoneDraw.Pixels(b, rooms, new Rectangle(wall % 16 * 16, wall / 16 * 48, 16, 16), x, y, scale, clip);
+        }
+        this.DrawFloor(b, rooms, new Rectangle(area.X, floorY, area.Width, area.Bottom - floorY), scale, clip);
 
         // 주민과, 선물을 올려둔 탁자
-        var body = new Rectangle(0, 0, this.Npc.Sprite.SpriteWidth, this.Npc.Sprite.SpriteHeight);
-        int feetY = area.Bottom - 40;
-        PhoneDraw.Pixels(b, this.Npc.Sprite.Texture, body, area.X + 84, feetY - body.Height * PixelScale, PixelScale, clip);
+        var body = new Rectangle(0, 0, npc.Sprite.SpriteWidth, npc.Sprite.SpriteHeight);
+        int feetY = area.Bottom - 20 * unit;
+        PhoneDraw.Pixels(b, npc.Sprite.Texture, body, area.Center.X - 63 * unit, feetY - body.Height * scale, scale, clip);
 
         ParsedItemData table = ItemRegistry.GetDataOrErrorItem("(F)1391");
         Rectangle tableSource = table.GetSourceRect();
-        int tableX = area.X + 236;
-        int tableY = feetY - tableSource.Height * PixelScale;
-        PhoneDraw.Pixels(b, table.GetTexture(), tableSource, tableX, tableY, PixelScale, clip);
-        this.DrawItem(b, tableX, tableY - 6 * PixelScale, PixelScale, clip);
+        int tableX = area.Center.X + 13 * unit;
+        int tableY = feetY - tableSource.Height * scale;
+        PhoneDraw.Pixels(b, table.GetTexture(), tableSource, tableX, tableY, scale, clip);
+        this.DrawItem(b, tableX, tableY - 6 * scale, scale, clip);
     }
 
-    private void DrawGift(SpriteBatch b, Rectangle area, Rectangle clip)
+    private void DrawGift(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
     {
-        const int scale = 12;
-        this.DrawFloor(b, Game1.content.Load<Texture2D>("Maps/walls_and_floors"), area, clip);
-        var shadow = new Rectangle(area.Center.X - 72, area.Center.Y + 72, 144, 24);
+        int centerY = area.Height > area.Width ? area.Bottom - 80 * unit : area.Center.Y;
+        this.DrawFloor(b, Game1.content.Load<Texture2D>("Maps/walls_and_floors"), area, 3 * unit, clip);
+        var shadow = new Rectangle(area.Center.X - 36 * unit, centerY + 36 * unit, 72 * unit, 12 * unit);
         PhoneDraw.Fill(b, Rectangle.Intersect(shadow, clip), Color.Black * 0.25f);
-        this.DrawItem(b, area.Center.X - 8 * scale, area.Center.Y - 8 * scale, scale, clip);
+        this.DrawItem(b, area.Center.X - 48 * unit, centerY - 48 * unit, 6 * unit, clip);
     }
 
-    private void DrawFloor(SpriteBatch b, Texture2D rooms, Rectangle area, Rectangle clip)
+    private void DrawFloor(SpriteBatch b, Texture2D rooms, Rectangle area, int scale, Rectangle clip)
     {
-        var floor = new Rectangle(this.Floor % 8 * 32, 336 + this.Floor / 8 * 32, 32, 32);
-        for (int y = area.Y; y < area.Bottom; y += 32 * PixelScale)
+        int floor = Pick(Floors);
+        var source = new Rectangle(floor % 8 * 32, 336 + floor / 8 * 32, 32, 32);
+        for (int y = area.Y; y < area.Bottom; y += 32 * scale)
         {
-            for (int x = area.X; x < area.Right; x += 32 * PixelScale)
-                PhoneDraw.Pixels(b, rooms, floor, x, y, PixelScale, clip);
+            for (int x = area.X; x < area.Right; x += 32 * scale)
+                PhoneDraw.Pixels(b, rooms, source, x, y, scale, clip);
         }
     }
 
     private void DrawItem(SpriteBatch b, int x, int y, int scale, Rectangle clip)
     {
+        if (this.ItemId is null)
+            return;
+
         ParsedItemData data = ItemRegistry.GetDataOrErrorItem(this.ItemId);
         PhoneDraw.Pixels(b, data.GetTexture(), data.GetSourceRect(), x, y, scale, clip);
+    }
+
+    /// <summary>주민마다 늘 같은 것을 고른다.</summary>
+    private int Pick(int[] options)
+    {
+        return options[(uint)Game1.hash.GetDeterministicHashCode(this.NpcName) % options.Length];
     }
 }

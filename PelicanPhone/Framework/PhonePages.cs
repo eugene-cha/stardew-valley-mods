@@ -1,4 +1,5 @@
 using StardewModdingAPI;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
@@ -8,19 +9,16 @@ internal sealed class PhonePages
 {
     private readonly ITranslationHelper Translation;
     private readonly IGiftDeliveryApi? Gifts;
+    private readonly ChatLog Chats;
 
     /// <summary>선물하기 기능을 쓸 수 있는지 (Gift Delivery가 설치됐는지).</summary>
     public bool HasGifts => this.Gifts is not null;
 
-    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts)
+    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats)
     {
         this.Translation = translation;
         this.Gifts = gifts;
-    }
-
-    public int CountUnreadReplies()
-    {
-        return this.Gifts?.GetUnreadReplies().Length ?? 0;
+        this.Chats = chats;
     }
 
     /// <summary>장소별 할 일.</summary>
@@ -33,7 +31,7 @@ internal sealed class PhonePages
         var rows = new List<PhoneRow>();
         foreach (LocationTasks location in locations)
         {
-            rows.Add(new PhoneRow { Text = location.Name, IsHeader = true });
+            rows.Add(new PhoneRow { Text = location.Name, Style = RowStyle.Header });
             foreach (FarmTask task in location.Tasks)
             {
                 string name = task.ItemId is not null
@@ -58,7 +56,7 @@ internal sealed class PhonePages
         if (friends.Count == 0)
             return this.Message("friends.none");
 
-        var rows = new List<PhoneRow> { new() { Text = this.Translation.Get("friends.birthdays"), IsHeader = true } };
+        var rows = new List<PhoneRow> { new() { Text = this.Translation.Get("friends.birthdays"), Style = RowStyle.Header } };
         var birthdays = friends
             .Select(npc => (Npc: npc, Days: Friends.GetDaysToBirthday(npc)))
             .Where(entry => entry.Days is not null)
@@ -81,7 +79,7 @@ internal sealed class PhonePages
         // 선물을 보낼 수 없으면 전체 목록은 쓸모가 없다
         if (this.HasGifts)
         {
-            rows.Add(new PhoneRow { Text = this.Translation.Get("friends.all"), IsHeader = true });
+            rows.Add(new PhoneRow { Text = this.Translation.Get("friends.all"), Style = RowStyle.Header });
             rows.AddRange(friends.Select(npc => new PhoneRow
             {
                 Text = npc.displayName,
@@ -93,11 +91,11 @@ internal sealed class PhonePages
         return rows;
     }
 
-    /// <summary>한 주민에게 보낼 수 있는 가방 속 물건.</summary>
-    /// <param name="onSent">보낸 뒤 보여줄 안내 문장과 함께 호출된다.</param>
-    public List<PhoneRow> GetGiftChoices(NPC npc, Action<string> onSent)
+    /// <summary>한 주민에게 보낼 수 있는 가방 속 물건. 좋아한다고 알려진 것부터 보여준다.</summary>
+    /// <param name="onSent">보낸 뒤 할 일.</param>
+    public List<PhoneRow> GetGiftChoices(NPC npc, Action onSent)
     {
-        var rows = new List<PhoneRow> { new() { Text = this.Translation.Get("gift.title", new { npc = npc.displayName }), IsHeader = true, Npc = npc } };
+        var choices = new List<(int Rank, PhoneRow Row)>();
         string? blockReason = null;
         foreach (Item? item in Game1.player.Items)
         {
@@ -111,71 +109,148 @@ internal sealed class PhonePages
                 continue;
             }
 
-            rows.Add(new PhoneRow
+            (string? taste, int hearts, int rank) = GetKnownTaste(npc, item);
+            choices.Add((rank, new PhoneRow
             {
                 Text = $"{item.DisplayName} x{item.Stack}",
+                SubText = taste is null ? null : this.Translation.Get($"taste.{taste}").ToString(),
+                Hearts = hearts,
                 Detail = this.Translation.Get("gift.send"),
                 ItemId = item.QualifiedItemId,
-                OnClick = () => onSent(this.Send(npc, item))
-            });
+                OnClick = () => this.Send(npc, item, onSent)
+            }));
         }
 
-        if (rows.Count == 1)
+        var rows = new List<PhoneRow> { new() { Text = this.Translation.Get("gift.title", new { npc = npc.displayName }), Style = RowStyle.Header, Npc = npc } };
+        rows.AddRange(choices.OrderBy(choice => choice.Rank).Select(choice => choice.Row));
+        if (choices.Count == 0)
             rows.Add(new PhoneRow { Text = blockReason ?? this.Translation.Get("gift.no-items") });
         return rows;
     }
 
-    /// <summary>읽지 않은 답장 목록.</summary>
-    public List<PhoneRow> GetReplies(Action<string> onOpen)
+    /// <summary>대화방 목록.</summary>
+    public List<PhoneRow> GetChats(Action<string> onOpen)
     {
         var rows = new List<PhoneRow>();
-        foreach (string id in this.Gifts?.GetUnreadReplies() ?? Array.Empty<string>())
+        foreach ((string npcName, List<ChatMessage> messages) in this.Chats.GetChats())
         {
-            if (!this.Gifts!.TryGetReply(id, out string npcName, out _))
-                continue;
-
-            NPC? npc = Game1.getCharacterFromName(npcName);
+            ChatMessage last = messages[^1];
+            int unread = messages.Count(message => message.Unread);
             rows.Add(new PhoneRow
             {
-                Text = npc?.displayName ?? npcName,
-                Detail = this.Translation.Get(this.GetPhoto(id, npc) is null ? "replies.open" : "replies.photo"),
-                Npc = npc,
-                IsHighlighted = true,
-                OnClick = () => onOpen(id)
+                Text = GetDisplayName(npcName),
+                SubText = last.FromMe ? this.Translation.Get("messages.sent", new { item = last.Text }) : last.Text,
+                Detail = unread > 0 ? this.Translation.Get("messages.unread", new { count = unread }) : FormatDate(last.Day),
+                Npc = Game1.getCharacterFromName(npcName),
+                IsHighlighted = unread > 0,
+                OnClick = () => onOpen(npcName)
             });
         }
-        return rows.Count > 0 ? rows : this.Message("replies.none");
+        return rows.Count > 0 ? rows : this.Message("messages.none");
     }
 
-    /// <summary>답장을 열고 읽음 처리한다.</summary>
-    public List<PhoneRow> OpenReply(string id)
+    /// <summary>한 주민과의 대화방을 열고 읽음 처리한다.</summary>
+    public List<PhoneRow> OpenChat(string npcName, Action<NPC> onGift)
     {
-        if (!this.Gifts!.TryGetReply(id, out string npcName, out string text))
-            return this.Message("replies.none");
+        this.Chats.MarkRead(npcName);
 
         NPC? npc = Game1.getCharacterFromName(npcName);
-        var rows = new List<PhoneRow> { new() { Text = npc?.displayName ?? npcName, IsHeader = true, Npc = npc } };
-        if (this.GetPhoto(id, npc) is { } photo)
-            rows.Add(new PhoneRow { Photo = photo });
-        rows.Add(new PhoneRow { Text = text });
+        var rows = new List<PhoneRow>();
+        int? day = null;
+        foreach (ChatMessage message in this.Chats.GetChat(npcName))
+        {
+            if (message.Day != day)
+                rows.Add(new PhoneRow { Text = FormatDate(message.Day), Style = RowStyle.Date });
+            day = message.Day;
 
-        this.Gifts.MarkRead(id);
+            if (message.Photo is not null)
+                rows.Add(new PhoneRow { Photo = message.Photo, Style = RowStyle.Photo });
+            rows.Add(new PhoneRow
+            {
+                Text = message.Text,
+                Detail = Game1.getTimeOfDayString(message.Time),
+                ItemId = message.ItemId,
+                Npc = message.FromMe ? null : npc,
+                Style = message.FromMe ? RowStyle.Sent : RowStyle.Received
+            });
+        }
+        if (this.HasGifts && npc is not null)
+            rows.Add(new PhoneRow { Text = this.Translation.Get("friends.gift"), Style = RowStyle.Button, OnClick = () => onGift(npc) });
         return rows;
     }
 
-    private Photo? GetPhoto(string replyId, NPC? npc)
+    /// <summary>받은 사진 목록.</summary>
+    public List<PhoneRow> GetAlbum(Action<string, ChatMessage> onOpen)
     {
-        return npc is not null && this.Gifts!.TryGetReplyGift(replyId, out string itemId, out string mood)
-            ? Photo.TryCreate(replyId, npc, itemId, mood)
-            : null;
+        List<PhoneRow> rows = this.Chats.GetPhotos()
+            .Select(entry => new PhoneRow
+            {
+                Text = GetDisplayName(entry.NpcName),
+                SubText = FormatDate(entry.Message.Day),
+                Photo = entry.Message.Photo,
+                OnClick = () => onOpen(entry.NpcName, entry.Message)
+            })
+            .ToList();
+        return rows.Count > 0 ? rows : this.Message("album.none");
     }
 
-    private string Send(NPC npc, Item item)
+    /// <summary>사진 한 장과 함께 온 글.</summary>
+    /// <param name="onWallpaperChanged">배경화면으로 정하거나 해제한 뒤 할 일.</param>
+    public List<PhoneRow> GetPhoto(string npcName, ChatMessage message, Action onWallpaperChanged, Action onOpenChat)
     {
-        string itemName = item.DisplayName;
-        return this.Gifts!.TrySend(npc, item, out string? reason)
-            ? this.Translation.Get("gift.sent", new { npc = npc.displayName, item = itemName })
-            : reason ?? "";
+        bool isWallpaper = this.Chats.Wallpaper is { } wallpaper && wallpaper.IsSame(message.Photo!);
+        return new List<PhoneRow>
+        {
+            new() { Text = GetDisplayName(npcName), Detail = FormatDate(message.Day), Style = RowStyle.Header, Npc = Game1.getCharacterFromName(npcName) },
+            new() { Photo = message.Photo, Style = RowStyle.Photo },
+            new() { Text = message.Text },
+            new()
+            {
+                Text = this.Translation.Get(isWallpaper ? "album.unset-wallpaper" : "album.set-wallpaper"),
+                Style = RowStyle.Button,
+                OnClick = () =>
+                {
+                    this.Chats.Wallpaper = isWallpaper ? null : message.Photo;
+                    onWallpaperChanged();
+                }
+            },
+            new() { Text = this.Translation.Get("album.open-chat"), Style = RowStyle.Button, OnClick = onOpenChat }
+        };
+    }
+
+    private static string GetDisplayName(string npcName)
+    {
+        return Game1.getCharacterFromName(npcName)?.displayName ?? npcName;
+    }
+
+    private static string FormatDate(int day)
+    {
+        return SDate.From(WorldDate.ForDaysPlayed(day)).ToLocaleString(withYear: false);
+    }
+
+    /// <summary>게임의 선물 기록에 남은 취향. 아직 선물해 본 적이 없으면 <c>null</c>이다.</summary>
+    private static (string? Taste, int Hearts, int Rank) GetKnownTaste(NPC npc, Item item)
+    {
+        if (!Game1.player.hasGiftTasteBeenRevealed(npc, item.ItemId))
+            return (null, 0, 2);
+
+        return npc.getGiftTasteForThisItem(item) switch
+        {
+            NPC.gift_taste_love or 7 => ("love", 2, 0), // 7: 스타드롭 차
+            NPC.gift_taste_like => ("like", 1, 1),
+            NPC.gift_taste_dislike => ("dislike", 0, 4),
+            NPC.gift_taste_hate => ("hate", 0, 5),
+            _ => ("neutral", 0, 3)
+        };
+    }
+
+    private void Send(NPC npc, Item item, Action onSent)
+    {
+        // 하나 남은 물건은 보내면 사라지므로 먼저 복사해 둔다
+        Item gift = item.getOne();
+        if (this.Gifts!.TrySend(npc, item, out _))
+            this.Chats.AddGift(npc.Name, gift);
+        onSent();
     }
 
     private List<PhoneRow> Message(string key)

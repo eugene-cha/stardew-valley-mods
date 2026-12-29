@@ -13,12 +13,17 @@ internal static class PhoneDraw
     }
 
     /// <summary>모서리를 픽셀 모양으로 깎은 사각형을 채운다.</summary>
-    public static void FillRounded(SpriteBatch b, Rectangle area, Color color)
+    /// <param name="clip">이 밖으로는 그리지 않는다.</param>
+    public static void FillRounded(SpriteBatch b, Rectangle area, Color color, Rectangle? clip = null)
     {
         const int corner = 8;
-        Fill(b, new Rectangle(area.X + corner, area.Y, area.Width - corner * 2, corner), color);
-        Fill(b, new Rectangle(area.X, area.Y + corner, area.Width, area.Height - corner * 2), color);
-        Fill(b, new Rectangle(area.X + corner, area.Bottom - corner, area.Width - corner * 2, corner), color);
+        foreach (Rectangle part in new[]
+        {
+            new Rectangle(area.X + corner, area.Y, area.Width - corner * 2, corner),
+            new Rectangle(area.X, area.Y + corner, area.Width, area.Height - corner * 2),
+            new Rectangle(area.X + corner, area.Bottom - corner, area.Width - corner * 2, corner)
+        })
+            Fill(b, Rectangle.Intersect(part, clip ?? area), color);
     }
 
     /// <summary>그림을 정사각형 크기에 맞춰 가운데에 그린다.</summary>
@@ -44,11 +49,11 @@ internal static class PhoneDraw
         b.Draw(texture, new Rectangle(x + left * scale, y + top * scale, part.Width * scale, part.Height * scale), part, Color.White);
     }
 
-    public static void Text(SpriteBatch b, string text, int x, int centerY, Color color, bool alignRight = false)
+    public static void Text(SpriteBatch b, string text, int x, int centerY, Color color, bool alignRight = false, float scale = 1f)
     {
-        Vector2 size = Game1.smallFont.MeasureString(text);
+        Vector2 size = Game1.smallFont.MeasureString(text) * scale;
         var position = new Vector2(alignRight ? x - size.X : x, centerY - size.Y / 2);
-        b.DrawString(Game1.smallFont, text, position, color, 0f, Vector2.Zero, 1f, SpriteEffects.None, 1f);
+        b.DrawString(Game1.smallFont, text, position, color, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
     }
 
     /// <param name="maxWidth">글이 이보다 넓으면 줄여서 그린다.</param>

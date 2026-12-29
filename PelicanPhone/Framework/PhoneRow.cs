@@ -1,25 +1,56 @@
+using Microsoft.Xna.Framework;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
 
+internal enum RowStyle
+{
+    Normal,
+
+    /// <summary>장소 이름 같은 제목.</summary>
+    Header,
+
+    /// <summary>대화방의 날짜.</summary>
+    Date,
+
+    /// <summary>주민이 보낸 말풍선.</summary>
+    Received,
+
+    /// <summary>내가 보낸 말풍선.</summary>
+    Sent,
+
+    /// <summary>폭을 가득 채운 사진.</summary>
+    Photo,
+
+    /// <summary>누르는 버튼.</summary>
+    Button
+}
+
 /// <summary>휴대폰 화면의 한 줄.</summary>
 internal sealed class PhoneRow
 {
+    public RowStyle Style { get; init; }
     public string Text { get; init; } = "";
 
-    /// <summary>오른쪽에 흐리게 보여줄 말.</summary>
+    /// <summary>아래에 한 줄로 흐리게 보여줄 말. 길면 줄인다.</summary>
+    public string? SubText { get; init; }
+
+    /// <summary>오른쪽에 흐리게 보여줄 말. 말풍선에서는 옆에 붙는 시각이다.</summary>
     public string? Detail { get; init; }
 
-    /// <summary>장소 이름 같은 제목 줄인지.</summary>
-    public bool IsHeader { get; init; }
-
-    /// <summary>눈에 띄게 보여줄 줄인지 (오늘 생일 등).</summary>
+    /// <summary>눈에 띄게 보여줄 줄인지 (오늘 생일, 새 메시지 등).</summary>
     public bool IsHighlighted { get; init; }
+
+    /// <summary><see cref="SubText"/> 앞에 그릴 하트 수.</summary>
+    public int Hearts { get; init; }
 
     public string? ItemId { get; init; }
     public NPC? Npc { get; init; }
 
-    /// <summary>답장에 붙은 사진. 있으면 글 대신 사진을 보여준다.</summary>
+    /// <summary>아이콘으로 쓸 게임 커서 그림 안의 위치.</summary>
+    public Rectangle? CursorIcon { get; init; }
+
+    /// <summary>사진. <see cref="RowStyle.Photo"/>가 아니면 왼쪽에 작게 보여준다.</summary>
     public Photo? Photo { get; init; }
 
     /// <summary>줄을 누르면 할 일. 없으면 누를 수 없다.</summary>

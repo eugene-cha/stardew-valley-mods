@@ -1,8 +1,10 @@
 {
   // apps
   "app.tasks": "Tasks",
+  "app.today": "Today",
   "app.friends": "Friends",
-  "app.replies": "Replies",
+  "app.messages": "Messages",
+  "app.album": "Album",
   "app.wallpapers": "Wallpaper",
 
   // wallpapers
@@ -36,14 +38,67 @@
   "gift.title": "A gift for {{npc}}",
   "gift.send": "Send",
   "gift.no-items": "You have nothing to gift in your bag.",
-  "gift.sent": "Sent {{item}} to {{npc}}.",
 
-  // replies
-  "replies.none": "No new replies.",
-  "replies.open": "Read",
-  "replies.photo": "Photo",
+  // gift tastes, shown only for items which were gifted before
+  "taste.love": "Loves it",
+  "taste.like": "Likes it",
+  "taste.neutral": "Neutral",
+  "taste.dislike": "Dislikes it",
+  "taste.hate": "Hates it",
+
+  // messages
+  "messages.none": "No messages yet.",
+  "messages.sent": "Gift sent: {{item}}",
+  "messages.unread": "{{count}} new",
+
+  // album
+  "album.none": "No photos yet.",
+  "album.set-wallpaper": "Use as wallpaper",
+  "album.unset-wallpaper": "Remove wallpaper",
+  "album.open-chat": "Open chat",
+
+  // today
+  "today.today": "Today",
+  "today.tomorrow": "Tomorrow",
+  "today.island": "Island, tomorrow",
+  "today.weather": "Weather",
+  "today.luck": "Today's luck",
+  "today.festivals": "Upcoming festivals",
+  "today.no-festivals": "No festivals in the next two weeks.",
+  "today.merchant": "Traveling merchant",
+  "today.merchant-place": "In Cindersap Forest",
+  "weather.Sun": "Sunny",
+  "weather.Rain": "Rain",
+  "weather.Storm": "Storm",
+  "weather.Snow": "Snow",
+  "weather.Wind": "Windy",
+  "weather.GreenRain": "Green rain",
+  "weather.Festival": "Festival, sunny",
+  "weather.Wedding": "Wedding, sunny",
+  "luck.best": "The best day! Try anything.",
+  "luck.very-good": "You're very lucky.",
+  "luck.good": "You're a bit lucky.",
+  "luck.neutral": "An ordinary day.",
+  "luck.bad": "You're a bit unlucky.",
+  "luck.very-bad": "You're unlucky. Be careful.",
+  "luck.worst": "The worst day. Maybe stay home?",
 
   // HUD messages
   "hud.birthday": "It's {{names}}'s birthday today. ({{key}}: phone)",
-  "hud.reply": "{{npc}} replied. ({{key}}: phone)"
+  "hud.message": "New message from {{npc}}. ({{key}}: phone)",
+
+  // messages from villagers
+
+  "text.hello.1": "How have you been? I was just thinking of you.",
+  "text.hello.2": "Hang in there today! See you around.",
+  "text.rain.1": "It's raining. Don't forget your umbrella.",
+  "text.rain.2": "I was listening to the rain and thought of you.",
+  "text.snow.1": "It's snowing! Dress warmly.",
+  "text.snow.2": "Everything is white today. Watch your step.",
+  "text.festival.1": "See you at the festival today!",
+  "text.festival.2": "It's festival day. You're coming, right?",
+  "text.eve.1": "Tomorrow is my birthday. I just wanted to tell someone!",
+  "text.eve.2": "Actually, tomorrow is my birthday.",
+  "text.birthday.1": "Happy birthday, @! Have a wonderful day!",
+  "text.birthday.2": "@, happy birthday! I wish you all the best."
 }
