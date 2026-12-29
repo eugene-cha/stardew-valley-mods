@@ -10,10 +10,15 @@ internal sealed class ModEntry : Mod
 {
     private const string GiftDeliveryId = "EugeneCha.GiftDelivery";
 
+    /// <summary>할 일 알림 한 줄에 넣을 종류의 수.</summary>
+    private const int MaxReminderKinds = 3;
+
     private ModConfig Config = null!;
     private ChatLog Chats = null!;
     private Greeter Greeter = null!;
+    private Conversation Conversation = null!;
     private PhonePages Pages = null!;
+    private readonly Camera Camera = new();
     private IGiftDeliveryApi? Gifts;
     private List<Wallpaper> Wallpapers = null!;
 
@@ -21,11 +26,15 @@ internal sealed class ModEntry : Mod
     {
         this.Config = helper.ReadConfig<ModConfig>();
         this.Chats = new ChatLog(this.ModManifest.UniqueID, this.Monitor);
-        this.Greeter = new Greeter(helper.Translation, this.Chats, this.Config.Birthday);
+        var lines = new VillagerLines(helper.Translation, this.Chats);
+        this.Greeter = new Greeter(lines, this.Chats, this.Config.Birthday);
+        this.Conversation = new Conversation(helper.Translation, this.Chats, lines);
+        PhotoFiles.Initialize(helper.DirectoryPath, this.Monitor);
 
         helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
         helper.Events.GameLoop.TimeChanged += this.OnTimeChanged;
+        helper.Events.Display.RenderedWorld += (_, e) => this.Camera.OnWorldDrawn(e.SpriteBatch);
         helper.Events.Input.ButtonsChanged += this.OnButtonsChanged;
     }
 
@@ -35,7 +44,7 @@ internal sealed class ModEntry : Mod
         this.Gifts = this.Helper.ModRegistry.GetApi<IGiftDeliveryApi>(GiftDeliveryId);
         if (this.Gifts is not null)
             this.Gifts.ReplyReceived += this.OnReplyReceived;
-        this.Pages = new PhonePages(this.Helper.Translation, this.Gifts, this.Chats);
+        this.Pages = new PhonePages(this.Helper.Translation, this.Gifts, this.Chats, this.Conversation);
         this.Wallpapers = Wallpaper.LoadAll(this.Helper, this.Monitor);
     }
 
@@ -46,6 +55,7 @@ internal sealed class ModEntry : Mod
         foreach (string id in this.Gifts?.GetUnreadReplies() ?? Array.Empty<string>())
             this.TakeReply(id);
         this.Greeter.PlanDay();
+        PhotoFiles.DeleteUnused(this.Chats.GetPhotoFiles());
 
         string[] names = Friends.GetAll()
             .Where(npc => Friends.GetDaysToBirthday(npc) == 0)
@@ -59,6 +69,22 @@ internal sealed class ModEntry : Mod
     {
         foreach (NPC npc in this.Greeter.Send())
             this.NotifyMessage(npc.Name);
+        if (e.NewTime == this.Config.ReminderTime)
+            this.NotifyTasks();
+    }
+
+    /// <summary>아직 남은 할 일을 종류별로 세어 알린다.</summary>
+    private void NotifyTasks()
+    {
+        string[] tasks = TaskScanner.Scan()
+            .SelectMany(location => location.Tasks)
+            .GroupBy(task => task.Kind)
+            .OrderBy(group => group.Key)
+            .Take(MaxReminderKinds)
+            .Select(group => $"{this.Helper.Translation.Get($"kind.{group.Key}")} {group.Sum(task => task.Count)}")
+            .ToArray();
+        if (tasks.Length > 0)
+            this.Notify("hud.tasks", new { tasks = string.Join(", ", tasks), key = this.Config.OpenPhone });
     }
 
     private void OnReplyReceived(string id)
@@ -104,7 +130,7 @@ internal sealed class ModEntry : Mod
     {
         // 고른 그림 파일이 없어졌으면 기본 배경을 쓴다
         Wallpaper current = this.Wallpapers.Find(wallpaper => wallpaper.Id == this.Config.Wallpaper) ?? this.Wallpapers[0];
-        Game1.activeClickableMenu = new PhoneMenu(this.Pages, this.Chats, this.Helper.Translation, this.Wallpapers, current, wallpaper =>
+        Game1.activeClickableMenu = new PhoneMenu(this.Pages, this.Chats, this.Camera, this.Helper.Translation, this.Wallpapers, current, wallpaper =>
         {
             this.Config.Wallpaper = wallpaper.Id;
             this.Helper.WriteConfig(this.Config);

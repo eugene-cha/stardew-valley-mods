@@ -13,7 +13,7 @@ internal sealed class PhoneList
     private const int DateHeight = 44;
     private const int IconSize = 40;
     private const int BubblePadding = 14;
-    private const int BubbleTextWidth = 290;
+    private const int BubbleTextWidth = 265;
     private const int BubbleGap = 12;
     private const float SmallScale = 0.75f;
 
@@ -98,9 +98,10 @@ internal sealed class PhoneList
                     entry.Row.Photo?.Draw(b, area.Center.X - Photo.Width, area.Y + Padding, 2, this.Bounds);
                     break;
                 case RowStyle.Button:
-                    var button = new Rectangle(area.X + Padding, area.Y + Padding / 2, area.Width - Padding * 2, area.Height - Padding);
-                    PhoneDraw.FillRounded(b, button, entry.Row == hovered ? Color.Lerp(HeaderColor, Color.White, 0.2f) : HeaderColor, this.Bounds);
-                    PhoneDraw.CenteredText(b, Game1.smallFont, entry.Row.Text, button.Center.X, button.Center.Y, Color.White);
+                    this.DrawButton(b, entry.Row, area, HeaderColor, Color.White, entry.Row == hovered);
+                    break;
+                case RowStyle.Choice:
+                    this.DrawButton(b, entry.Row, area, SentColor, Game1.textColor, entry.Row == hovered);
                     break;
                 default:
                     this.DrawRow(b, entry, area, entry.Row == hovered);
@@ -125,7 +126,7 @@ internal sealed class PhoneList
                 return new Entry(row, Array.Empty<string>(), "", y, DateHeight);
             case RowStyle.Photo:
                 return new Entry(row, Array.Empty<string>(), "", y, Photo.Height * 2 + Padding);
-            case RowStyle.Button:
+            case RowStyle.Button or RowStyle.Choice:
                 return new Entry(row, Array.Empty<string>(), "", y, MinRowHeight + Padding);
             case RowStyle.Received or RowStyle.Sent:
                 string[] bubbleLines = Wrap(row.Text, BubbleTextWidth);
@@ -189,6 +190,14 @@ internal sealed class PhoneList
         }
         if (row.Detail is not null && this.IsInside(area.Center.Y))
             PhoneDraw.Text(b, row.Detail, area.Right - Padding, area.Center.Y, DetailColor, alignRight: true);
+    }
+
+    private void DrawButton(SpriteBatch b, PhoneRow row, Rectangle area, Color color, Color textColor, bool isHovered)
+    {
+        var button = new Rectangle(area.X + Padding, area.Y + Padding / 2, area.Width - Padding * 2, area.Height - Padding);
+        PhoneDraw.FillRounded(b, button, isHovered ? Color.Lerp(color, Color.White, 0.25f) : color, this.Bounds);
+        if (this.IsInside(button.Center.Y))
+            PhoneDraw.CenteredText(b, Game1.smallFont, row.Text, button.Center.X, button.Center.Y, textColor, maxWidth: button.Width - Padding);
     }
 
     private void DrawBubble(SpriteBatch b, Entry entry, Rectangle area)

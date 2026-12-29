@@ -10,15 +10,17 @@ internal sealed class PhonePages
     private readonly ITranslationHelper Translation;
     private readonly IGiftDeliveryApi? Gifts;
     private readonly ChatLog Chats;
+    private readonly Conversation Conversation;
 
     /// <summary>선물하기 기능을 쓸 수 있는지 (Gift Delivery가 설치됐는지).</summary>
     public bool HasGifts => this.Gifts is not null;
 
-    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats)
+    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats, Conversation conversation)
     {
         this.Translation = translation;
         this.Gifts = gifts;
         this.Chats = chats;
+        this.Conversation = conversation;
     }
 
     /// <summary>장소별 할 일.</summary>
@@ -139,7 +141,7 @@ internal sealed class PhonePages
             rows.Add(new PhoneRow
             {
                 Text = GetDisplayName(npcName),
-                SubText = last.FromMe ? this.Translation.Get("messages.sent", new { item = last.Text }) : last.Text,
+                SubText = this.Summarize(last),
                 Detail = unread > 0 ? this.Translation.Get("messages.unread", new { count = unread }) : FormatDate(last.Day),
                 Npc = Game1.getCharacterFromName(npcName),
                 IsHighlighted = unread > 0,
@@ -150,7 +152,8 @@ internal sealed class PhonePages
     }
 
     /// <summary>한 주민과의 대화방을 열고 읽음 처리한다.</summary>
-    public List<PhoneRow> OpenChat(string npcName, Action<NPC> onGift)
+    /// <param name="onAnswered">답을 보낸 뒤 할 일.</param>
+    public List<PhoneRow> OpenChat(string npcName, Action<NPC> onGift, Action onAnswered)
     {
         this.Chats.MarkRead(npcName);
 
@@ -165,6 +168,8 @@ internal sealed class PhonePages
 
             if (message.Photo is not null)
                 rows.Add(new PhoneRow { Photo = message.Photo, Style = RowStyle.Photo });
+            if (message.Text == "")
+                continue;
             rows.Add(new PhoneRow
             {
                 Text = message.Text,
@@ -174,18 +179,23 @@ internal sealed class PhonePages
                 Style = message.FromMe ? RowStyle.Sent : RowStyle.Received
             });
         }
+        if (npc is not null)
+        {
+            foreach ((string text, Action send) in this.Conversation.GetChoices(npc))
+                rows.Add(new PhoneRow { Text = text, Style = RowStyle.Choice, OnClick = () => { send(); onAnswered(); } });
+        }
         if (this.HasGifts && npc is not null)
             rows.Add(new PhoneRow { Text = this.Translation.Get("friends.gift"), Style = RowStyle.Button, OnClick = () => onGift(npc) });
         return rows;
     }
 
-    /// <summary>받은 사진 목록.</summary>
+    /// <summary>받은 사진과 내가 찍은 사진 목록.</summary>
     public List<PhoneRow> GetAlbum(Action<string, ChatMessage> onOpen)
     {
         List<PhoneRow> rows = this.Chats.GetPhotos()
             .Select(entry => new PhoneRow
             {
-                Text = GetDisplayName(entry.NpcName),
+                Text = entry.Message.FromMe ? entry.Message.Text : GetDisplayName(entry.NpcName),
                 SubText = FormatDate(entry.Message.Day),
                 Photo = entry.Message.Photo,
                 OnClick = () => onOpen(entry.NpcName, entry.Message)
@@ -198,24 +208,82 @@ internal sealed class PhonePages
     /// <param name="onWallpaperChanged">배경화면으로 정하거나 해제한 뒤 할 일.</param>
     public List<PhoneRow> GetPhoto(string npcName, ChatMessage message, Action onWallpaperChanged, Action onOpenChat)
     {
-        bool isWallpaper = this.Chats.Wallpaper is { } wallpaper && wallpaper.IsSame(message.Photo!);
         return new List<PhoneRow>
         {
             new() { Text = GetDisplayName(npcName), Detail = FormatDate(message.Day), Style = RowStyle.Header, Npc = Game1.getCharacterFromName(npcName) },
             new() { Photo = message.Photo, Style = RowStyle.Photo },
             new() { Text = message.Text },
-            new()
-            {
-                Text = this.Translation.Get(isWallpaper ? "album.unset-wallpaper" : "album.set-wallpaper"),
-                Style = RowStyle.Button,
-                OnClick = () =>
-                {
-                    this.Chats.Wallpaper = isWallpaper ? null : message.Photo;
-                    onWallpaperChanged();
-                }
-            },
+            this.GetWallpaperButton(message.Photo!, onWallpaperChanged),
             new() { Text = this.Translation.Get("album.open-chat"), Style = RowStyle.Button, OnClick = onOpenChat }
         };
+    }
+
+    /// <summary>카메라로 찍은 사진 한 장.</summary>
+    /// <param name="onWallpaperChanged">배경화면으로 정하거나 해제한 뒤 할 일.</param>
+    public List<PhoneRow> GetMyPhoto(ChatMessage entry, Action onWallpaperChanged, Action onSend, Action onDeleted)
+    {
+        var rows = new List<PhoneRow>
+        {
+            new() { Text = entry.Text, Detail = FormatDate(entry.Day), Style = RowStyle.Header },
+            new() { Photo = entry.Photo, Style = RowStyle.Photo }
+        };
+        if (entry.Photo!.People.Count > 0)
+            rows.Add(new PhoneRow { Text = this.Translation.Get("album.people", new { names = string.Join(", ", entry.Photo.People.Select(GetDisplayName)) }) });
+        rows.Add(new PhoneRow { Text = this.Translation.Get("album.send"), Style = RowStyle.Button, OnClick = onSend });
+        rows.Add(this.GetWallpaperButton(entry.Photo, onWallpaperChanged));
+        rows.Add(new PhoneRow
+        {
+            Text = this.Translation.Get("album.delete"),
+            Style = RowStyle.Button,
+            OnClick = () =>
+            {
+                this.Chats.RemoveMyPhoto(entry);
+                onDeleted();
+            }
+        });
+        return rows;
+    }
+
+    /// <summary>사진을 받을 친구 목록.</summary>
+    public List<PhoneRow> GetPhotoReceivers(Photo photo, Action<string> onSent)
+    {
+        List<PhoneRow> rows = Friends.GetAll()
+            .Select(npc => new PhoneRow
+            {
+                Text = npc.displayName,
+                Detail = this.Translation.Get("gift.send"),
+                Npc = npc,
+                OnClick = () =>
+                {
+                    this.Conversation.SendPhoto(npc, photo);
+                    onSent(npc.Name);
+                }
+            })
+            .ToList();
+        return rows.Count > 0 ? rows : this.Message("friends.none");
+    }
+
+    private PhoneRow GetWallpaperButton(Photo photo, Action onChanged)
+    {
+        bool isWallpaper = this.Chats.Wallpaper?.IsSame(photo) == true;
+        return new PhoneRow
+        {
+            Text = this.Translation.Get(isWallpaper ? "album.unset-wallpaper" : "album.set-wallpaper"),
+            Style = RowStyle.Button,
+            OnClick = () =>
+            {
+                this.Chats.Wallpaper = isWallpaper ? null : photo;
+                onChanged();
+            }
+        };
+    }
+
+    /// <summary>대화방 목록에 보여줄 마지막 말풍선.</summary>
+    private string Summarize(ChatMessage message)
+    {
+        if (message.ItemId is not null)
+            return this.Translation.Get("messages.sent", new { item = message.Text });
+        return message.Text == "" ? this.Translation.Get("messages.photo") : message.Text;
     }
 
     private static string GetDisplayName(string npcName)

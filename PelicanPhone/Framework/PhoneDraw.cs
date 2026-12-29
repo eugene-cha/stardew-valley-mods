@@ -34,19 +34,19 @@ internal static class PhoneDraw
         b.Draw(texture, position, source, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
     }
 
-    /// <summary>픽셀 그림을 정수배로 키워 그리되 <paramref name="clip"/>에 걸치는 픽셀만 남긴다.</summary>
-    public static void Pixels(SpriteBatch b, Texture2D texture, Rectangle source, int x, int y, int scale, Rectangle clip)
+    /// <summary>픽셀 그림을 키워 그리되 <paramref name="clip"/>에 걸치는 픽셀만 남긴다.</summary>
+    public static void Pixels(SpriteBatch b, Texture2D texture, Rectangle source, int x, int y, float scale, Rectangle clip)
     {
-        Rectangle visible = Rectangle.Intersect(new Rectangle(x, y, source.Width * scale, source.Height * scale), clip);
+        Rectangle visible = Rectangle.Intersect(new Rectangle(x, y, (int)(source.Width * scale), (int)(source.Height * scale)), clip);
         if (visible.Width <= 0 || visible.Height <= 0)
             return;
 
-        int left = (visible.X - x) / scale;
-        int top = (visible.Y - y) / scale;
-        int right = (visible.Right - x + scale - 1) / scale;
-        int bottom = (visible.Bottom - y + scale - 1) / scale;
+        int left = (int)((visible.X - x) / scale);
+        int top = (int)((visible.Y - y) / scale);
+        int right = Math.Min(source.Width, (int)Math.Ceiling((visible.Right - x) / scale));
+        int bottom = Math.Min(source.Height, (int)Math.Ceiling((visible.Bottom - y) / scale));
         var part = new Rectangle(source.X + left, source.Y + top, right - left, bottom - top);
-        b.Draw(texture, new Rectangle(x + left * scale, y + top * scale, part.Width * scale, part.Height * scale), part, Color.White);
+        b.Draw(texture, new Rectangle(x + (int)(left * scale), y + (int)(top * scale), (int)(part.Width * scale), (int)(part.Height * scale)), part, Color.White);
     }
 
     public static void Text(SpriteBatch b, string text, int x, int centerY, Color color, bool alignRight = false, float scale = 1f)

@@ -23,7 +23,10 @@ internal enum RowStyle
     Photo,
 
     /// <summary>누르는 버튼.</summary>
-    Button
+    Button,
+
+    /// <summary>골라서 보낼 답.</summary>
+    Choice
 }
 
 /// <summary>휴대폰 화면의 한 줄.</summary>

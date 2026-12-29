@@ -1,10 +1,8 @@
-using StardewModdingAPI;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
 
 /// <summary>친한 주민이 먼저 보내는 연락. 하루에 한 통까지 오고, 플레이어의 생일에만 여러 통이 온다.</summary>
-/// <remarks>글은 주민 전용(번역 키 <c>text.주민.종류.번호</c>)이 없으면 공통(<c>text.종류.번호</c>)을 쓴다.</remarks>
 internal sealed class Greeter
 {
     /// <summary>먼저 연락할 만큼 친한 호감도 (하트 4개).</summary>
@@ -13,15 +11,15 @@ internal sealed class Greeter
     private const int MaxBirthdayGreetings = 3;
     private const int SelfieChance = 25;
 
-    private readonly ITranslationHelper Translation;
+    private readonly VillagerLines Lines;
     private readonly ChatLog Chats;
     private readonly string Birthday;
     private readonly List<(int Time, NPC Npc, string Kind)> Plans = new();
 
     /// <param name="birthday">플레이어의 생일 (예: <c>spring 14</c>). 없으면 빈 글.</param>
-    public Greeter(ITranslationHelper translation, ChatLog chats, string birthday)
+    public Greeter(VillagerLines lines, ChatLog chats, string birthday)
     {
-        this.Translation = translation;
+        this.Lines = lines;
         this.Chats = chats;
         this.Birthday = birthday.Trim();
     }
@@ -72,27 +70,12 @@ internal sealed class Greeter
         {
             this.Plans.Remove(plan);
             bool hasSelfie = plan.Kind == "birthday" || (plan.Kind == "hello" && Game1.random.Next(100) < SelfieChance);
-            this.Chats.AddMessage(plan.Npc.Name, this.Write(plan.Npc, plan.Kind), hasSelfie ? Photo.TakeSelfie(plan.Npc.Name) : null);
+            string text = this.Lines.Pick(plan.Npc, "text", plan.Kind, plan.Kind == "hello" && IsPartner(plan.Npc) ? "partner" : null);
+            this.Chats.AddMessage(plan.Npc.Name, text, hasSelfie ? Photo.TakeSelfie(plan.Npc.Name) : null, plan.Kind);
             this.Chats.LastGreetingDay = Game1.Date.TotalDays;
             senders.Add(plan.Npc);
         }
         return senders;
-    }
-
-    public string Write(NPC npc, string kind)
-    {
-        List<string> choices = this.GetVariants($"text.{npc.Name}.{kind}");
-        if (kind == "hello" && IsPartner(npc))
-            choices.AddRange(this.GetVariants($"text.{npc.Name}.partner"));
-        if (choices.Count == 0)
-            choices = this.GetVariants($"text.{kind}");
-
-        // 대화방에 남아 있는 말은 되도록 피한다
-        choices = choices.Select(text => text.Replace("@", Game1.player.Name)).ToList();
-        List<string> fresh = choices.Where(text => this.Chats.GetChat(npc.Name).All(message => message.Text != text)).ToList();
-        if (fresh.Count > 0)
-            choices = fresh;
-        return choices[Game1.random.Next(choices.Count)];
     }
 
     /// <summary>정해진 시각 사이의 10분 단위 시각을 고른다.</summary>
@@ -105,14 +88,5 @@ internal sealed class Greeter
     {
         Friendship friendship = Game1.player.friendshipData[npc.Name];
         return friendship.IsDating() || friendship.IsEngaged() || friendship.IsMarried();
-    }
-
-    /// <summary>1번부터 이어지는 번역을 모두 가져온다.</summary>
-    private List<string> GetVariants(string key)
-    {
-        var variants = new List<string>();
-        for (int i = 1; this.Translation.Get($"{key}.{i}") is var text && text.HasValue(); i++)
-            variants.Add(text);
-        return variants;
     }
 }

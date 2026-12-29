@@ -4,6 +4,7 @@
   "app.today": "Today",
   "app.friends": "Friends",
   "app.messages": "Messages",
+  "app.camera": "Camera",
   "app.album": "Album",
   "app.wallpapers": "Wallpaper",
 
@@ -48,16 +49,23 @@
 
   // messages
   "messages.none": "No messages yet.",
+  "messages.photo": "Photo sent",
   "messages.sent": "Gift sent: {{item}}",
   "time.am": "{{time}} am",
   "time.pm": "{{time}} pm",
   "messages.unread": "{{count}} new",
 
   // album
-  "album.none": "No photos yet.",
+  "album.none": "No photos yet. Try the camera!",
   "album.set-wallpaper": "Use as wallpaper",
   "album.unset-wallpaper": "Remove wallpaper",
+  "album.people": "With {{names}}",
+  "album.send": "Send to a friend",
+  "album.delete": "Delete",
   "album.open-chat": "Open chat",
+
+  // camera
+  "camera.hint": "Click the picture to center it there.",
 
   // today
   "today.today": "Today",
@@ -87,6 +95,7 @@
 
   // HUD messages
   "hud.birthday": "It's {{names}}'s birthday today. ({{key}}: phone)",
+  "hud.tasks": "Still to do: {{tasks}} ({{key}}: phone)",
   "hud.message": "New message from {{npc}}. ({{key}}: phone)",
 
   // messages from villagers
@@ -102,5 +111,33 @@
   "text.eve.1": "Tomorrow is my birthday. I just wanted to tell someone!",
   "text.eve.2": "Actually, tomorrow is my birthday.",
   "text.birthday.1": "Happy birthday, @! Have a wonderful day!",
-  "text.birthday.2": "@, happy birthday! I wish you all the best."
+  "text.birthday.2": "@, happy birthday! I wish you all the best.",
+
+  // answers to messages from villagers
+  "choice.hello.1": "Thanks for writing! I'm doing well.",
+  "choice.hello.2": "I'm a bit busy right now.",
+  "choice.rain.1": "Thanks, I'll stay dry!",
+  "choice.rain.2": "I don't like rainy days.",
+  "choice.snow.1": "The snow is so pretty!",
+  "choice.snow.2": "Too cold. I'm staying in.",
+  "choice.festival.1": "Great, see you there!",
+  "choice.festival.2": "I don't think I can make it.",
+  "choice.eve.1": "Happy early birthday!",
+  "choice.eve.2": "I won't forget it tomorrow!",
+  "choice.birthday.1": "Thank you! Best gift ever.",
+  "choice.birthday.2": "You remembered! I'm touched.",
+
+  // what villagers say to answers and photos
+  "answer.warm.1": "Thanks for the reply! That made my day.",
+  "answer.warm.2": "Great! I'll write again.",
+  "answer.cool.1": "No problem. Don't overdo it!",
+  "answer.cool.2": "I see. Talk to you later.",
+  "answer.eve.1": "Thank you! Now I can't wait for tomorrow.",
+  "answer.eve.2": "It means a lot that you'll remember.",
+  "answer.birthday.1": "You're welcome! Have a great day.",
+  "answer.birthday.2": "Glad to hear it. Get some rest today!",
+  "photo.any.1": "Thanks for the photo! Nicely done.",
+  "photo.any.2": "Wow, lovely! I want to go there too.",
+  "photo.me.1": "Oh, I'm in it! Thank you.",
+  "photo.me.2": "So that's how I look. I'll keep it!"
 }

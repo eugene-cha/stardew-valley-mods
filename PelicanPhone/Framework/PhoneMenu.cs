@@ -21,6 +21,7 @@ internal sealed class PhoneMenu : IClickableMenu
     private const int AppIconSize = 64;
     private const int AppsPerRow = 3;
     private const int AppRowHeight = 160;
+    private const int MinAppRowHeight = 136;
     private const int ClockHeight = 220;
     private const int ThumbnailWidth = 120;
     private const int ThumbnailHeight = 172;
@@ -32,6 +33,7 @@ internal sealed class PhoneMenu : IClickableMenu
 
     private readonly PhonePages Pages;
     private readonly ChatLog Chats;
+    private readonly Camera Camera;
     private readonly ITranslationHelper Translation;
     private readonly List<Wallpaper> Wallpapers;
     private readonly Action<Wallpaper> OnWallpaperChanged;
@@ -42,6 +44,10 @@ internal sealed class PhoneMenu : IClickableMenu
     private Rectangle TitleBar;
     private Rectangle Footer;
 
+    /// <summary>카메라 앱의 미리보기와 찍기 버튼.</summary>
+    private Rectangle Preview;
+    private Rectangle Shutter;
+
     /// <summary>열려 있는 앱. 홈 화면이면 <c>null</c>.</summary>
     private PhoneApp? CurrentApp;
 
@@ -51,6 +57,9 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>배경화면 앱에서 맨 위에 보이는 줄 번호.</summary>
     private int ThumbnailScroll;
 
+    /// <summary>카메라 앱에서 찍기 전 화면인지.</summary>
+    private bool IsShooting;
+
     /// <summary>뒤로 갈 때 할 일. 홈 화면이면 <c>null</c>.</summary>
     private Action? GoBack;
 
@@ -58,13 +67,14 @@ internal sealed class PhoneMenu : IClickableMenu
     private int VisibleThumbnailRows => Math.Max(1, this.List.Bounds.Height / ThumbnailRowHeight);
 
     /// <param name="onWallpaperChanged">배경화면을 새로 고르면 저장하도록 호출된다.</param>
-    public PhoneMenu(PhonePages pages, ChatLog chats, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged)
+    public PhoneMenu(PhonePages pages, ChatLog chats, Camera camera, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged)
     {
         this.Wallpapers = wallpapers;
         this.CurrentWallpaper = currentWallpaper;
         this.OnWallpaperChanged = onWallpaperChanged;
         this.Pages = pages;
         this.Chats = chats;
+        this.Camera = camera;
         this.Translation = translation;
         this.UpdateLayout();
         this.OpenHome();
@@ -109,6 +119,20 @@ internal sealed class PhoneMenu : IClickableMenu
             this.Chats.Wallpaper = null;
             this.CurrentWallpaper = wallpaper;
             this.OnWallpaperChanged(wallpaper);
+        }
+        else if (this.CurrentApp == PhoneApp.Camera && this.IsShooting)
+        {
+            if (!this.Camera.IsReady)
+                return;
+
+            // 창이 낮으면 찍기 버튼이 미리보기 위에 겹치므로 버튼을 먼저 확인한다
+            if (this.Shutter.Contains(x, y))
+            {
+                Game1.playSound("cameraNoise");
+                this.OpenMyPhoto(this.Chats.AddMyPhoto(Game1.currentLocation.DisplayName ?? Game1.currentLocation.Name, this.Camera.Take()), () => this.OpenApp(PhoneApp.Camera));
+            }
+            else if (this.Preview.Contains(x, y))
+                this.Camera.MoveFocus((x - this.Preview.Center.X) / 3, (y - this.Preview.Center.Y) / 3);
         }
         else if (this.List.GetRowAt(x, y)?.OnClick is { } onClick)
         {
@@ -183,7 +207,10 @@ internal sealed class PhoneMenu : IClickableMenu
             rows = this.Pages.GetChats(npcName => this.OpenChat(npcName, () => this.OpenApp(app)));
         else if (app == PhoneApp.Album)
             rows = this.Pages.GetAlbum(this.OpenPhoto);
+        else if (app == PhoneApp.Camera)
+            this.Camera.Start();
         this.Show(this.Translation.Get($"app.{app.Id}"), rows, this.OpenHome);
+        this.IsShooting = app == PhoneApp.Camera;
     }
 
     /// <param name="goBack">대화방에서 뒤로 갈 때 할 일.</param>
@@ -192,7 +219,7 @@ internal sealed class PhoneMenu : IClickableMenu
         void Reopen() => this.OpenChat(npcName, goBack);
 
         string name = Game1.getCharacterFromName(npcName)?.displayName ?? npcName;
-        this.Show(name, this.Pages.OpenChat(npcName, npc => this.OpenGiftChoices(npc, Reopen, goBack)), goBack, scrollToEnd: true);
+        this.Show(name, this.Pages.OpenChat(npcName, npc => this.OpenGiftChoices(npc, Reopen, goBack), Reopen), goBack, scrollToEnd: true);
     }
 
     /// <summary>보낼 선물을 고른다. 보내면 대화방으로 간다.</summary>
@@ -204,15 +231,30 @@ internal sealed class PhoneMenu : IClickableMenu
 
     private void OpenPhoto(string npcName, ChatMessage message)
     {
+        if (message.FromMe)
+        {
+            this.OpenMyPhoto(message, () => this.OpenApp(PhoneApp.Album));
+            return;
+        }
+
         void Reopen() => this.OpenPhoto(npcName, message);
 
         this.Show(this.Translation.Get("app.album"), this.Pages.GetPhoto(npcName, message, Reopen, () => this.OpenChat(npcName, Reopen)), () => this.OpenApp(PhoneApp.Album));
+    }
+
+    private void OpenMyPhoto(ChatMessage entry, Action goBack)
+    {
+        void Reopen() => this.OpenMyPhoto(entry, goBack);
+        void ChooseReceiver() => this.Show(this.Translation.Get("album.send"), this.Pages.GetPhotoReceivers(entry.Photo!, npcName => this.OpenChat(npcName, Reopen)), Reopen);
+
+        this.Show(this.Translation.Get($"app.{this.CurrentApp!.Id}"), this.Pages.GetMyPhoto(entry, Reopen, ChooseReceiver, goBack), goBack);
     }
 
     private void Show(string title, List<PhoneRow> rows, Action goBack, bool scrollToEnd = false)
     {
         this.Title = title;
         this.GoBack = goBack;
+        this.IsShooting = false;
         this.List.SetRows(rows, scrollToEnd);
     }
 
@@ -228,13 +270,20 @@ internal sealed class PhoneMenu : IClickableMenu
         int listY = this.TitleBar.Bottom;
         this.List.SetBounds(new Rectangle(this.Screen.X, listY, this.Screen.Width, this.Footer.Y - listY));
 
+        this.Preview = new Rectangle(this.Screen.Center.X - 210, listY + Padding * 2, 420, 292);
+        this.Shutter = new Rectangle(this.Screen.Center.X - 40, Math.Min(this.Preview.Bottom + 72, this.Footer.Y - 88), 80, 80);
+
         this.Apps.Clear();
-        PhoneApp[] apps = { PhoneApp.Tasks, PhoneApp.Today, PhoneApp.Friends, PhoneApp.Messages, PhoneApp.Album, PhoneApp.Wallpapers };
+        PhoneApp[] apps = { PhoneApp.Tasks, PhoneApp.Today, PhoneApp.Friends, PhoneApp.Messages, PhoneApp.Camera, PhoneApp.Album, PhoneApp.Wallpapers };
+        int rowCount = (apps.Length + AppsPerRow - 1) / AppsPerRow;
+        // 창이 낮으면 시계 자리와 줄 간격을 줄인다
+        int top = Math.Clamp(this.Screen.Height - rowCount * MinAppRowHeight, 100, ClockHeight);
+        int rowHeight = Math.Min(AppRowHeight, (this.Screen.Height - top) / rowCount);
         int columnWidth = this.Screen.Width / AppsPerRow;
         for (int i = 0; i < apps.Length; i++)
         {
             int x = this.Screen.X + columnWidth * (i % AppsPerRow) + (columnWidth - AppSize) / 2;
-            int y = this.Screen.Y + ClockHeight + AppRowHeight * (i / AppsPerRow);
+            int y = this.Screen.Y + top + rowHeight * (i / AppsPerRow);
             this.Apps.Add((apps[i], new Rectangle(x, y, AppSize, AppSize)));
         }
     }
@@ -253,8 +302,9 @@ internal sealed class PhoneMenu : IClickableMenu
         }
         else
             this.CurrentWallpaper.Draw(b, this.Screen);
-        PhoneDraw.CenteredText(b, Game1.dialogueFont, Game1.getTimeOfDayString(Game1.timeOfDay), this.Screen.Center.X, this.Screen.Y + 84, Color.White, 1.5f, shadow: true);
-        PhoneDraw.CenteredText(b, Game1.smallFont, Utility.getDateString(), this.Screen.Center.X, this.Screen.Y + 150, Color.White, shadow: true);
+        PhoneDraw.CenteredText(b, Game1.dialogueFont, Game1.getTimeOfDayString(Game1.timeOfDay), this.Screen.Center.X, Math.Min(this.Screen.Y + 84, this.Apps[0].Bounds.Y - 36), Color.White, 1.5f, shadow: true);
+        if (this.Apps[0].Bounds.Y >= this.Screen.Y + 180)
+            PhoneDraw.CenteredText(b, Game1.smallFont, Utility.getDateString(), this.Screen.Center.X, this.Screen.Y + 150, Color.White, shadow: true);
 
         int unread = this.Chats.CountUnread();
         foreach ((PhoneApp app, Rectangle bounds) in this.Apps)
@@ -263,8 +313,7 @@ internal sealed class PhoneMenu : IClickableMenu
             PhoneDraw.FillRounded(b, new Rectangle(bounds.X, bounds.Y + 6, bounds.Width, bounds.Height), Color.Black * 0.25f);
             PhoneDraw.FillRounded(b, bounds, hovered ? Color.Lerp(app.Color, Color.White, 0.25f) : app.Color);
 
-            (Texture2D texture, Rectangle source) = app.GetIcon();
-            PhoneDraw.Sprite(b, texture, source, bounds.Center, AppIconSize);
+            app.DrawIcon(b, bounds.Center, AppIconSize);
             PhoneDraw.CenteredText(b, Game1.smallFont, this.Translation.Get($"app.{app.Id}"), bounds.Center.X, bounds.Bottom + 28, Color.White, shadow: true);
 
             if (app == PhoneApp.Messages && unread > 0)
@@ -281,6 +330,8 @@ internal sealed class PhoneMenu : IClickableMenu
         PhoneDraw.Fill(b, this.Screen, ScreenColor);
         if (app == PhoneApp.Wallpapers)
             this.DrawThumbnails(b);
+        else if (this.IsShooting)
+            this.DrawCamera(b);
         else
             this.List.Draw(b);
         this.DrawStatusBar(b);
@@ -323,6 +374,19 @@ internal sealed class PhoneMenu : IClickableMenu
             string name = wallpaper.IsImage ? Path.GetFileNameWithoutExtension(wallpaper.Id) : this.Translation.Get($"wallpaper.{wallpaper.Id}");
             PhoneDraw.CenteredText(b, Game1.smallFont, name, bounds.Center.X, bounds.Bottom + 24, Game1.textColor, maxWidth: ThumbnailWidth + Padding);
         }
+    }
+
+    private void DrawCamera(SpriteBatch b)
+    {
+        // 사진이 넘친 만큼은 나중에 그리는 테두리가 덮는다
+        PhoneDraw.Fill(b, this.List.Bounds, BodyColor);
+        this.Camera.DrawPreview(b, this.Preview);
+        PhoneDraw.Fill(b, new Rectangle(this.Preview.X, this.Preview.Bottom, this.Preview.Width, 3), BodyColor);
+        PhoneDraw.CenteredText(b, Game1.smallFont, this.Translation.Get("camera.hint"), this.Screen.Center.X, this.Preview.Bottom + 32, Color.White, scale: 0.8f, maxWidth: this.Screen.Width - Padding);
+
+        bool hovered = this.Shutter.Contains(Game1.getMouseX(), Game1.getMouseY());
+        PhoneDraw.FillRounded(b, this.Shutter, Color.White * 0.5f);
+        PhoneDraw.FillRounded(b, new Rectangle(this.Shutter.X + 8, this.Shutter.Y + 8, this.Shutter.Width - 16, this.Shutter.Height - 16), hovered ? Color.Wheat : Color.White);
     }
 
     private void DrawStatusBar(SpriteBatch b)

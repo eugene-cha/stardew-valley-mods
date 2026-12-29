@@ -18,7 +18,10 @@ public sealed class Photo
         Home,
 
         /// <summary>선물만 가까이 찍은 사진.</summary>
-        Gift
+        Gift,
+
+        /// <summary>플레이어가 카메라로 찍은 게임 화면.</summary>
+        Camera
     }
 
     /// <summary>작은 사진의 크기. 큰 사진은 두 배다.</summary>
@@ -27,6 +30,10 @@ public sealed class Photo
 
     private const int Border = 7;
     private const int WallHeight = 28;
+
+    /// <summary>카메라 사진에서 보여줄 범위 (게임 그림의 픽셀 단위).</summary>
+    private const int FrameWidth = 140;
+    private const int FrameHeight = 98;
 
     /// <summary>게임의 벽지와 바닥 중 어느 주민의 집에나 어울리는 것.</summary>
     private static readonly int[] Walls = { 0, 7, 8, 11, 18, 52, 97, 98, 99, 100 };
@@ -44,6 +51,16 @@ public sealed class Photo
 
     /// <summary>찍을 때의 풍경 (기본 배경화면 이름).</summary>
     public string Scenery { get; set; } = "day";
+
+    /// <summary>카메라로 찍은 그림의 파일 이름 (<see cref="PhotoFiles"/>).</summary>
+    public string? File { get; set; }
+
+    /// <summary>카메라로 찍은 그림에서 가운데에 둘 곳.</summary>
+    public int FocusX { get; set; }
+    public int FocusY { get; set; }
+
+    /// <summary>카메라에 찍힌 주민.</summary>
+    public List<string> People { get; set; } = new();
 
     [JsonIgnore]
     public NPC? Npc => this.CachedNpc ??= Game1.getCharacterFromName(this.NpcName);
@@ -76,7 +93,7 @@ public sealed class Photo
     /// <summary>같은 모습의 사진인지. 세이브를 불러오면 같은 사진도 다른 객체가 된다.</summary>
     public bool IsSame(Photo other)
     {
-        return (this.Kind, this.NpcName, this.ItemId, this.IsHappy, this.Scenery) == (other.Kind, other.NpcName, other.ItemId, other.IsHappy, other.Scenery);
+        return (this.Kind, this.NpcName, this.ItemId, this.IsHappy, this.Scenery, this.File) == (other.Kind, other.NpcName, other.ItemId, other.IsHappy, other.Scenery, other.File);
     }
 
     /// <summary>흰 테두리가 있는 사진을 그린다.</summary>
@@ -125,6 +142,12 @@ public sealed class Photo
 
     private void DrawScene(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
     {
+        if (this.Kind == Scene.Camera)
+        {
+            this.DrawCamera(b, area, unit, clip);
+            return;
+        }
+
         // 모드가 지워져 주민이 없으면 풍경이나 선물만 보여준다
         if (this.Kind == Scene.Selfie)
             this.DrawSelfie(b, area, unit, clip);
@@ -132,6 +155,36 @@ public sealed class Photo
             this.DrawHome(b, area, unit, clip, this.Npc);
         else
             this.DrawGift(b, area, unit, clip);
+    }
+
+    /// <summary>그림 안에서 한 곳을 가운데로 하는 사진 범위. 그림 밖으로 나가지 않게 옮긴다.</summary>
+    public static Rectangle GetFrame(Point focus, Point imageSize)
+    {
+        int width = Math.Min(FrameWidth, imageSize.X);
+        int height = Math.Min(FrameHeight, imageSize.Y);
+        int x = Math.Clamp(focus.X - width / 2, 0, imageSize.X - width);
+        int y = Math.Clamp(focus.Y - height / 2, 0, imageSize.Y - height);
+        return new Rectangle(x, y, width, height);
+    }
+
+    private void DrawCamera(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
+    {
+        Texture2D? image = this.File is null ? null : PhotoFiles.Load(this.File);
+        if (image is null)
+        {
+            Wallpaper.GetBuiltIn("day").Draw(b, area, clip);
+            return;
+        }
+
+        if (area.Height > area.Width)
+        {
+            // 화면을 빈틈없이 채우도록 키우고, 찍은 대상이 가로로 가운데에 오게 한다
+            int scale = (int)Math.Ceiling(Math.Max((area.Width - 2f) / image.Width, (area.Height - 2f) / image.Height));
+            int x = Math.Clamp(area.Center.X - this.FocusX * scale, area.Right - image.Width * scale, area.X);
+            PhoneDraw.Pixels(b, image, image.Bounds, x, area.Y, scale, clip);
+        }
+        else
+            PhoneDraw.Pixels(b, image, GetFrame(new Point(this.FocusX, this.FocusY), new Point(image.Width, image.Height)), area.X, area.Y, 1.5f * unit, clip);
     }
 
     private void DrawSelfie(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
