@@ -96,6 +96,7 @@ internal sealed class PhoneMenu : IClickableMenu
         this.Camera = camera;
         this.Extensions = extensions;
         this.Translation = translation;
+        PhoneDraw.ResetFaces();
         this.Home = new HomeScreen(translation, chats, extensions);
         this.UpdateLayout();
         this.OpenHome();

@@ -28,6 +28,9 @@ internal static class PhoneDraw
     /// <summary>둥근 모서리의 그림. 반지름마다 한 번만 만든다.</summary>
     private static readonly Dictionary<(int Radius, bool IsMask), Texture2D> Circles = new();
 
+    /// <summary>주민의 그림에서 찾은 얼굴 자리.</summary>
+    private static readonly Dictionary<Texture2D, Rectangle> FaceSources = new();
+
     private static PhoneTheme Theme => PhoneTheme.Current;
 
     /// <summary>설정 앱에서 고른 글자 크기. 휴대폰의 모든 글에 곱한다.</summary>
@@ -124,14 +127,34 @@ internal static class PhoneDraw
         b.Draw(texture, position, source, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
     }
 
+    /// <summary>찾아 둔 얼굴 자리를 잊는다. 계절이 바뀌면 같은 그림의 내용이 달라질 수 있어 휴대폰을 열 때마다 부른다.</summary>
+    public static void ResetFaces()
+    {
+        FaceSources.Clear();
+    }
+
+    /// <summary>주민의 그림에서 얼굴을 찾는다. 키와 모자에 따라 머리가 시작하는 높이가 달라서, 그림이 있는 첫 줄부터 정사각형으로 자른다.</summary>
+    private static Rectangle GetFaceSource(NPC npc)
+    {
+        Texture2D texture = npc.Sprite.Texture;
+        if (FaceSources.TryGetValue(texture, out Rectangle source))
+            return source;
+
+        source = npc.getMugShotSourceRect();
+        int size = source.Width;
+        var frame = new Rectangle(source.X, 0, size, Math.Min(npc.Sprite.SpriteHeight, texture.Height));
+        var pixels = new Color[frame.Width * frame.Height];
+        texture.GetData(0, frame, pixels, 0, pixels.Length);
+        int top = Math.Max(0, Array.FindIndex(pixels, pixel => pixel.A > 0) / size - 1);
+        return FaceSources[texture] = new Rectangle(source.X, Math.Clamp(top, 0, Math.Max(0, frame.Height - size)), size, size);
+    }
+
     /// <summary>주민의 작은 얼굴. 둥근 모양에서는 뒤에 옅은 원을 깐다.</summary>
     public static void Face(SpriteBatch b, NPC npc, Rectangle area, Rectangle? clip = null, Color? background = null)
     {
         if (!Theme.IsPixel)
             Panel(b, area, background ?? Theme.FaceColor, area.Width / 2, clip);
-        Rectangle source = npc.getMugShotSourceRect();
-        source.Height = Math.Min(source.Height, source.Width);
-        Sprite(b, npc.Sprite.Texture, source, area.Center, Theme.IsPixel ? 48 : area.Width * 3 / 4);
+        Sprite(b, npc.Sprite.Texture, GetFaceSource(npc), area.Center, Theme.IsPixel ? 48 : area.Width * 3 / 4);
     }
 
     /// <summary>앞뒤로 넘기는 화살표. 게임 글꼴의 부등호와 모양이 달라 네모로 그린다.</summary>
