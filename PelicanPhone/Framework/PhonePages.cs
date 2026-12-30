@@ -162,7 +162,7 @@ internal sealed class PhonePages
     }
 
     /// <summary>한 주민과의 대화방을 열고 읽음 처리한다.</summary>
-    /// <param name="onAnswered">답을 보낸 뒤 할 일.</param>
+    /// <param name="onAnswered">답을 보내거나 보상을 받은 뒤 할 일.</param>
     public List<PhoneRow> OpenChat(string npcName, Action<NPC> onGift, Action onAnswered)
     {
         this.Chats.MarkRead(npcName);
@@ -183,7 +183,8 @@ internal sealed class PhonePages
             rows.Add(new PhoneRow
             {
                 Text = message.Text,
-                Detail = this.FormatTime(message.Time),
+                // 보상은 아이콘 때문에 말풍선이 넓어 시각을 붙일 자리가 없다
+                Detail = !message.FromMe && message.ItemId is not null ? null : this.FormatTime(message.Time),
                 ItemId = message.ItemId,
                 Npc = message.FromMe ? null : npc,
                 Style = message.FromMe ? RowStyle.Sent : RowStyle.Received
@@ -191,6 +192,8 @@ internal sealed class PhonePages
         }
         if (npc is not null)
         {
+            foreach (Quest quest in this.Errands.GetAccepted().Where(quest => quest.HasMoneyReward() && Errands.GetClient(quest) == npc))
+                rows.Add(this.GetRewardButton(quest, onAnswered));
             foreach ((string text, Action send) in this.Conversation.GetChoices(npc))
                 rows.Add(new PhoneRow { Text = text, Style = RowStyle.Choice, OnClick = () => { send(); onAnswered(); } });
         }
@@ -201,8 +204,8 @@ internal sealed class PhonePages
 
     /// <summary>받은 의뢰와 게시판의 새 의뢰.</summary>
     /// <param name="onOpen">새 의뢰를 눌렀을 때 할 일.</param>
-    /// <param name="onRewarded">보상을 받은 뒤 할 일.</param>
-    /// <param name="onFinished">의뢰를 끝낸 뒤 할 일. 의뢰한 주민의 이름을 받는다.</param>
+    /// <param name="onRewarded">주민이 없는 의뢰의 보상을 받은 뒤 할 일.</param>
+    /// <param name="onFinished">의뢰를 끝내거나 보상을 받은 뒤 할 일. 의뢰한 주민의 이름을 받는다.</param>
     public List<PhoneRow> GetErrands(Action<Quest> onOpen, Action onRewarded, Action<string> onFinished)
     {
         this.Chats.LastErrandDay = Game1.Date.TotalDays;
@@ -284,18 +287,7 @@ internal sealed class PhonePages
             rows.Add(new PhoneRow { Text = place, IsHighlighted = true });
 
         if (hasReward)
-        {
-            rows.Add(new PhoneRow
-            {
-                Text = this.Translation.Get("errands.reward", new { money = quest.GetMoneyReward() }),
-                Style = RowStyle.Button,
-                OnClick = () =>
-                {
-                    this.Errands.TakeReward(quest);
-                    onRewarded();
-                }
-            });
-        }
+            rows.Add(this.GetRewardButton(quest, client is null ? onRewarded : () => onFinished(client.Name)));
         else if (canFinish)
         {
             rows.Add(new PhoneRow
@@ -309,6 +301,20 @@ internal sealed class PhonePages
                 }
             });
         }
+    }
+
+    private PhoneRow GetRewardButton(Quest quest, Action onRewarded)
+    {
+        return new PhoneRow
+        {
+            Text = this.Translation.Get("errands.reward", new { money = quest.GetMoneyReward() }),
+            Style = RowStyle.Button,
+            OnClick = () =>
+            {
+                this.Errands.TakeReward(quest);
+                onRewarded();
+            }
+        };
     }
 
     /// <summary>마을 소식. 최근 글부터 보여준다.</summary>
@@ -466,7 +472,7 @@ internal sealed class PhonePages
     /// <summary>대화방 목록에 보여줄 마지막 말풍선.</summary>
     private string Summarize(ChatMessage message)
     {
-        if (message.ItemId is not null)
+        if (message.FromMe && message.ItemId is not null)
             return this.Translation.Get("messages.sent", new { item = message.Text });
         return message.Text == "" ? this.Translation.Get("messages.photo") : message.Text;
     }

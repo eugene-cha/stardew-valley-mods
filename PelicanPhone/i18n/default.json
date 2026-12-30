@@ -92,6 +92,8 @@
   "errands.tell": "Say it's done",
   "errands.report": "I've finished what you asked for!",
   "errands.reward": "Take {{money}}g",
+  "errands.got-money": "Reward: {{money}}g",
+  "errands.got-item": "Reward: {{item}}",
 
   "storage.house": "Home",
   "storage.chest": "In a chest: {{place}}",
@@ -147,7 +149,7 @@
   // HUD messages
   "hud.birthday": "It's {{names}}'s birthday today. ({{key}}: phone)",
   "hud.comment": "New comment on your photo: {{names}} ({{key}}: phone)",
-  "hud.tasks": "Still to do: {{tasks}} ({{key}}: phone)",
+  "hud.tasks": "There still seems to be something left to do today...",
   "hud.last-day": "Requests due today: {{names}} ({{key}}: phone)",
   "hud.message": "New message from {{npc}}. ({{key}}: phone)",
 

@@ -18,7 +18,7 @@ public sealed class ChatMessage
 
     public string Text { get; set; } = "";
 
-    /// <summary>보낸 선물 (플레이어가 보낸 것만).</summary>
+    /// <summary>보낸 선물이나 의뢰의 보상.</summary>
     public string? ItemId { get; set; }
 
     public Photo? Photo { get; set; }
@@ -134,6 +134,12 @@ internal sealed class ChatLog
         if (topic is not null)
             this.ClearTopic(npcName);
         this.Add(npcName, new ChatMessage { Text = text, Photo = photo, Topic = topic, Unread = true });
+    }
+
+    /// <summary>의뢰를 끝내고 받은 골드나 물건.</summary>
+    public void AddReward(string npcName, string text, string itemId)
+    {
+        this.Add(npcName, new ChatMessage { Text = text, ItemId = itemId, Unread = true });
     }
 
     /// <summary>플레이어가 보낸 글이나 사진.</summary>

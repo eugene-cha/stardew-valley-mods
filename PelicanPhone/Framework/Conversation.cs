@@ -31,7 +31,7 @@ internal sealed class Conversation
         {
             // 생일 이야기는 두 답이 모두 반갑고, 나머지는 두 번째가 시큰둥한 답이다
             string mood = topic is "eve" or "birthday" ? topic : i == 1 ? "warm" : "cool";
-            string text = this.Translation.Get($"choice.{topic}.{i}");
+            string text = Tone.Get(this.Translation, npc, $"choice.{topic}.{i}");
             choices.Add((text, () => this.Answer(npc, text, mood)));
         }
         return choices;

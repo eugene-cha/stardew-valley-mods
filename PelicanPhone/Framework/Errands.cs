@@ -12,6 +12,9 @@ internal sealed class Errands
     /// <summary>게시판에서 받은 의뢰를 끝낼 수 있는 날. 게임과 같다.</summary>
     private const int DaysToFinish = 2;
 
+    /// <summary>골드 보상의 아이콘으로 쓸 금화.</summary>
+    private const string CoinId = "(O)GoldCoin";
+
     private readonly ITranslationHelper Translation;
     private readonly ChatLog Chats;
     private readonly HelpWantedBoard? HelpWanted;
@@ -104,6 +107,7 @@ internal sealed class Errands
         NPC client = GetClient(quest)!;
         IClickableMenu phone = Game1.activeClickableMenu;
         int dialogueCount = client.CurrentDialogue.Count;
+        Dictionary<string, int> bag = CountItems();
 
         // 직접 건네거나 말을 건 것처럼 처리해, 다른 모드가 바꾼 규칙도 그대로 따른다
         if (FindItem(quest, client) is { } item)
@@ -113,26 +117,58 @@ internal sealed class Errands
         }
         else
         {
-            this.Chats.AddMine(client.Name, this.Translation.Get("errands.report"), null);
+            this.Chats.AddMine(client.Name, Tone.Get(this.Translation, client, "errands.report"), null);
             quest.OnNpcSocialized(client, probe: false);
         }
 
         // 주민의 대사는 대화창 대신 말풍선으로 보여준다
         if (client.CurrentDialogue.Count > dialogueCount && ToPlainText(client.CurrentDialogue.Pop()) is { Length: > 0 } answer)
             this.Chats.AddMessage(client.Name, answer, null);
+        this.ReportItems(client, bag);
         Game1.activeClickableMenu = phone;
         Game1.dialogueUp = false;
         Game1.currentSpeaker = null;
         Game1.player.CanMove = true;
     }
 
-    /// <summary>일지에서 보상을 누른 것과 같다.</summary>
+    /// <summary>일지에서 보상을 누른 것과 같다. 받은 것은 대화방에 남는다.</summary>
     public void TakeReward(Quest quest)
     {
-        Game1.player.Money += quest.GetMoneyReward();
+        int money = quest.GetMoneyReward();
+        Dictionary<string, int> bag = CountItems();
+        Game1.player.Money += money;
         quest.OnMoneyRewardClaimed();
+        if (GetClient(quest) is { } client)
+        {
+            this.Chats.AddReward(client.Name, this.Translation.Get("errands.got-money", new { money }), CoinId);
+            this.ReportItems(client, bag);
+        }
         Game1.player.questLog.Remove(quest);
         Game1.playSound("purchaseRepeat");
+    }
+
+    /// <summary>의뢰 세 번마다 주는 경품 티켓처럼 새로 받은 물건을 대화방에 남긴다.</summary>
+    /// <param name="before">받기 전의 가방.</param>
+    private void ReportItems(NPC client, Dictionary<string, int> before)
+    {
+        foreach ((string itemId, int count) in CountItems())
+        {
+            int gained = count - before.GetValueOrDefault(itemId);
+            if (gained <= 0)
+                continue;
+            string name = ItemRegistry.GetDataOrErrorItem(itemId).DisplayName;
+            this.Chats.AddReward(client.Name, this.Translation.Get("errands.got-item", new { item = gained == 1 ? name : $"{name} x{gained}" }), itemId);
+        }
+    }
+
+    /// <summary>가방과, 가방이 차서 발밑에 떨어진 물건의 수.</summary>
+    private static Dictionary<string, int> CountItems()
+    {
+        return Game1.player.Items
+            .Concat(Game1.currentLocation.debris.Select(debris => debris.item))
+            .Where(item => item is not null)
+            .GroupBy(item => item.QualifiedItemId)
+            .ToDictionary(group => group.Key, group => group.Sum(item => item.Stack));
     }
 
     /// <summary>배달할 물건이 어디 있는지 찾는다.</summary>

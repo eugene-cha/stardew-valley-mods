@@ -91,7 +91,10 @@
   "errands.no-item": "가방에도 상자에도 없어요",
   "errands.tell": "다 했다고 알리기",
   "errands.report": "부탁하신 일, 다 끝냈어요!",
+  "errands.report.casual": "부탁한 일, 다 끝냈어!",
   "errands.reward": "보상 {{money}}골드 받기",
+  "errands.got-money": "보상 {{money}}골드",
+  "errands.got-item": "보상 {{item}}",
 
   // 상자
   "storage.house": "집",
@@ -148,7 +151,7 @@
   // 화면 알림
   "hud.birthday": "오늘은 {{names}}의 생일이에요. ({{key}}: 휴대폰)",
   "hud.comment": "내 사진에 {{names}}의 답글이 달렸어요. ({{key}}: 휴대폰)",
-  "hud.tasks": "남은 할 일: {{tasks}} ({{key}}: 휴대폰)",
+  "hud.tasks": "아직 오늘 할 일이 남아 있는 것 같습니다...",
   "hud.last-day": "오늘까지인 의뢰: {{names}} ({{key}}: 휴대폰)",
   "hud.message": "{{npc}}의 메시지가 왔어요. ({{key}}: 휴대폰)",
 
@@ -454,17 +457,29 @@
 
   // 주민의 연락에 고를 수 있는 답. 1은 반가운 답, 2는 시큰둥한 답 (eve와 birthday는 둘 다 반가운 답)
   "choice.hello.1": "연락 줘서 고마워요! 잘 지내요.",
+  "choice.hello.1.casual": "연락 줘서 고마워! 잘 지내.",
   "choice.hello.2": "지금은 좀 바빠요.",
+  "choice.hello.2.casual": "지금은 좀 바빠.",
   "choice.rain.1": "고마워요, 비 조심할게요!",
+  "choice.rain.1.casual": "고마워, 비 조심할게!",
   "choice.rain.2": "비 와도 할 일이 많아 바빠요.",
+  "choice.rain.2.casual": "비 와도 할 일이 많아 바빠.",
   "choice.snow.1": "눈이 정말 예쁘네요!",
+  "choice.snow.1.casual": "눈이 정말 예쁘네!",
   "choice.snow.2": "눈 와도 할 일이 많아 바빠요.",
+  "choice.snow.2.casual": "눈 와도 할 일이 많아 바빠.",
   "choice.festival.1": "좋아요, 거기서 만나요!",
+  "choice.festival.1.casual": "좋아, 거기서 만나!",
   "choice.festival.2": "오늘은 바빠서 못 가요.",
+  "choice.festival.2.casual": "오늘은 바빠서 못 가.",
   "choice.eve.1": "미리 생일 축하해요!",
+  "choice.eve.1.casual": "미리 생일 축하해!",
   "choice.eve.2": "내일 꼭 챙길게요!",
+  "choice.eve.2.casual": "내일 꼭 챙길게!",
   "choice.birthday.1": "고마워요! 최고의 선물이에요.",
+  "choice.birthday.1.casual": "고마워! 최고의 선물이야.",
   "choice.birthday.2": "기억해 줘서 감동이에요.",
+  "choice.birthday.2.casual": "기억해 줘서 감동이야.",
 
   // 답이나 사진을 받은 주민의 말. 전용 글이 없는 주민은 공통 글을 쓴다
   // warm: 반가운 답에, cool: 시큰둥한 답에, eve와 birthday: 생일 답에, any: 사진에, me: 자기가 나온 사진에

@@ -213,7 +213,7 @@ internal sealed class PhoneList
             this.DrawIcon(b, row, area.X + Padding, bubble.Y + IconSize / 2);
         PhoneDraw.FillRounded(b, bubble, isSent ? SentColor : Color.White, this.Bounds);
         if (row.ItemId is not null)
-            this.DrawIcon(b, row, bubble.X + BubblePadding, bubble.Center.Y);
+            this.DrawItem(b, row.ItemId, bubble.X + BubblePadding, bubble.Center.Y);
         this.DrawLines(b, entry.Lines, bubble.X + BubblePadding + iconWidth, bubble.Center.Y - entry.Lines.Length * LineHeight / 2 + LineHeight / 2);
 
         if (row.Detail is not null && this.IsInside(bubble.Bottom - LineHeight / 2))
@@ -267,6 +267,11 @@ internal sealed class PhoneList
     /// <summary>주민 얼굴이나 물건, 커서 그림을 그린다.</summary>
     private void DrawIcon(SpriteBatch b, PhoneRow row, int x, int centerY)
     {
+        if (row.Npc is null && row.ItemId is not null)
+        {
+            this.DrawItem(b, row.ItemId, x, centerY);
+            return;
+        }
         if (!this.IsInside(centerY))
             return;
 
@@ -278,12 +283,15 @@ internal sealed class PhoneList
             source = row.Npc.getMugShotSourceRect();
             source.Height = Math.Min(source.Height, source.Width);
         }
-        else if (row.ItemId is not null)
-        {
-            ParsedItemData data = ItemRegistry.GetDataOrErrorItem(row.ItemId);
-            texture = data.GetTexture();
-            source = data.GetSourceRect();
-        }
         PhoneDraw.Sprite(b, texture, source, new Point(x + IconSize / 2, centerY), IconSize);
+    }
+
+    private void DrawItem(SpriteBatch b, string itemId, int x, int centerY)
+    {
+        if (!this.IsInside(centerY))
+            return;
+
+        ParsedItemData data = ItemRegistry.GetDataOrErrorItem(itemId);
+        PhoneDraw.Sprite(b, data.GetTexture(), data.GetSourceRect(), new Point(x + IconSize / 2, centerY), IconSize);
     }
 }

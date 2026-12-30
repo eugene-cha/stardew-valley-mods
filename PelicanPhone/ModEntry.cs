@@ -10,9 +10,6 @@ internal sealed class ModEntry : Mod
 {
     private const string GiftDeliveryId = "EugeneCha.GiftDelivery";
 
-    /// <summary>할 일 알림 한 줄에 넣을 종류의 수.</summary>
-    private const int MaxReminderKinds = 3;
-
     private ModConfig Config = null!;
     private ChatLog Chats = null!;
     private Greeter Greeter = null!;
@@ -85,18 +82,11 @@ internal sealed class ModEntry : Mod
         }
     }
 
-    /// <summary>아직 남은 할 일을 종류별로 세어 알린다.</summary>
+    /// <summary>할 일이 남았다고만 넌지시 알린다. 자세한 것은 할 일 앱에 있다.</summary>
     private void NotifyTasks()
     {
-        string[] tasks = TaskScanner.Scan()
-            .SelectMany(location => location.Tasks)
-            .GroupBy(task => task.Kind)
-            .OrderBy(group => group.Key)
-            .Take(MaxReminderKinds)
-            .Select(group => $"{this.Helper.Translation.Get($"kind.{group.Key}")} {group.Sum(task => task.Count)}")
-            .ToArray();
-        if (tasks.Length > 0)
-            this.Notify("hud.tasks", new { tasks = string.Join(", ", tasks), key = this.Config.OpenPhone });
+        if (TaskScanner.Scan().Count > 0)
+            this.Notify("hud.tasks", new { });
     }
 
     /// <summary>오늘이 마지막인 의뢰를 알린다.</summary>
