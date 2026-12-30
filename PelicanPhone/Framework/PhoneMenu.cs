@@ -38,6 +38,7 @@ internal sealed class PhoneMenu : IClickableMenu
     private readonly ITranslationHelper Translation;
     private readonly List<Wallpaper> Wallpapers;
     private readonly Action<Wallpaper> OnWallpaperChanged;
+    private readonly Action<float> OnTextScaleChanged;
     private Wallpaper CurrentWallpaper;
     private readonly List<(PhoneApp App, Rectangle Bounds)> Apps = new();
     private readonly PhoneList List = new();
@@ -71,8 +72,10 @@ internal sealed class PhoneMenu : IClickableMenu
     private int VisibleThumbnailRows => Math.Max(1, this.List.Bounds.Height / ThumbnailRowHeight);
 
     /// <param name="onWallpaperChanged">배경화면을 새로 고르면 저장하도록 호출된다.</param>
-    public PhoneMenu(PhonePages pages, ChatLog chats, Camera camera, Extensions extensions, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged)
+    /// <param name="onTextScaleChanged">글자 크기를 바꾸면 저장하도록 호출된다.</param>
+    public PhoneMenu(PhonePages pages, ChatLog chats, Camera camera, Extensions extensions, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged, Action<float> onTextScaleChanged)
     {
+        this.OnTextScaleChanged = onTextScaleChanged;
         this.Wallpapers = wallpapers;
         this.CurrentWallpaper = currentWallpaper;
         this.OnWallpaperChanged = onWallpaperChanged;
@@ -227,10 +230,19 @@ internal sealed class PhoneMenu : IClickableMenu
             rows = this.Pages.GetAlbum(this.OpenPhoto);
         else if (app == PhoneApp.Camera)
             this.Camera.Start();
+        else if (app == PhoneApp.Settings)
+            rows = this.Pages.GetSettings(this.SetTextScale, () => this.OpenApp(PhoneApp.Wallpapers));
         else if (app.Extension is not null)
             rows = this.BuildRows(() => this.OpenApp(app), app.Extension.Build);
-        this.Show(this.GetName(app), rows, this.OpenHome);
+        this.Show(this.GetName(app), rows, app == PhoneApp.Wallpapers ? () => this.OpenApp(PhoneApp.Settings) : this.OpenHome);
         this.IsShooting = app == PhoneApp.Camera;
+    }
+
+    private void SetTextScale(float scale)
+    {
+        PhoneDraw.TextScale = scale;
+        this.OnTextScaleChanged(scale);
+        this.OpenApp(PhoneApp.Settings);
     }
 
     /// <param name="goBack">대화방에서 뒤로 갈 때 할 일.</param>
@@ -325,7 +337,7 @@ internal sealed class PhoneMenu : IClickableMenu
         this.Apps.Clear();
         PhoneApp[] apps = new[] { PhoneApp.Tasks, PhoneApp.Today, PhoneApp.Friends, PhoneApp.Messages, PhoneApp.Camera, PhoneApp.Album }
             .Concat(this.Extensions.Apps)
-            .Append(PhoneApp.Wallpapers)
+            .Append(PhoneApp.Settings)
             .ToArray();
         int rowCount = (apps.Length + AppsPerRow - 1) / AppsPerRow;
         // 창이 낮으면 시계 자리와 줄 간격을 줄인다
@@ -365,7 +377,7 @@ internal sealed class PhoneMenu : IClickableMenu
             PhoneDraw.FillRounded(b, bounds, hovered ? Color.Lerp(app.Color, Color.White, 0.25f) : app.Color);
 
             app.DrawIcon(b, bounds.Center, AppIconSize);
-            PhoneDraw.CenteredText(b, Game1.smallFont, this.GetName(app), bounds.Center.X, bounds.Bottom + 28, Color.White, shadow: true);
+            PhoneDraw.CenteredText(b, Game1.smallFont, this.GetName(app), bounds.Center.X, bounds.Bottom + 28, Color.White, maxWidth: this.Screen.Width / AppsPerRow - 8, shadow: true);
 
             if (this.Badges.TryGetValue(app, out int count) && count > 0)
             {
@@ -444,7 +456,9 @@ internal sealed class PhoneMenu : IClickableMenu
     {
         var bar = new Rectangle(this.Screen.X, this.Screen.Y, this.Screen.Width, StatusHeight);
         PhoneDraw.Fill(b, bar, BodyColor);
-        PhoneDraw.Text(b, Utility.getDateString(), bar.X + Padding, bar.Center.Y, Color.White);
-        PhoneDraw.Text(b, Game1.getTimeOfDayString(Game1.timeOfDay), bar.Right - Padding, bar.Center.Y, Color.White, alignRight: true);
+        // 날짜와 시각이 겹치지 않을 만큼만 키운다
+        float scale = Math.Min(1f, 1.15f / PhoneDraw.TextScale);
+        PhoneDraw.Text(b, Utility.getDateString(), bar.X + Padding, bar.Center.Y, Color.White, scale: scale);
+        PhoneDraw.Text(b, Game1.getTimeOfDayString(Game1.timeOfDay), bar.Right - Padding, bar.Center.Y, Color.White, alignRight: true, scale);
     }
 }

@@ -16,10 +16,11 @@ internal sealed class PhoneList
     private const int BubbleTextWidth = 240;
     private const int BubbleGap = 12;
     private const float SmallScale = 0.75f;
-    private const int IconRowHeight = 72;
+    private const float BodyScale = 0.85f;
+    private const int IconRowHeight = 84;
     private const int IconButtonWidth = 72;
-    private const int IconButtonHeight = 56;
-    private const int IconLabelHeight = 28;
+    private const int IconButtonHeight = 52;
+    private const int IconLabelHeight = 36;
 
     private static readonly Color HeaderColor = new(62, 116, 143);
     private static readonly Color HighlightColor = new(255, 222, 205);
@@ -38,7 +39,10 @@ internal sealed class PhoneList
 
     private int MaxScroll => Math.Max(0, this.ContentHeight - this.Bounds.Height);
 
-    private static int LineHeight => Game1.smallFont.LineSpacing;
+    private static int LineHeight => PhoneDraw.GetLineHeight();
+
+    /// <summary>버튼과 한 줄짜리 항목의 높이. 글자가 크면 함께 커진다.</summary>
+    private static int RowHeight => Math.Max(MinRowHeight, LineHeight + Padding);
 
     /// <summary>자리를 옮기고 줄을 다시 배치한다.</summary>
     public void SetBounds(Rectangle bounds)
@@ -130,15 +134,17 @@ internal sealed class PhoneList
         switch (row.Style)
         {
             case RowStyle.Date:
-                return new Entry(row, Array.Empty<string>(), "", y, DateHeight);
+                return new Entry(row, Array.Empty<string>(), "", y, Math.Max(DateHeight, LineHeight));
             case RowStyle.Photo:
                 return new Entry(row, Array.Empty<string>(), "", y, Photo.Height * 2 + Padding);
             case RowStyle.Button or RowStyle.Choice:
-                return new Entry(row, Array.Empty<string>(), "", y, MinRowHeight + Padding);
+                return new Entry(row, Array.Empty<string>(), "", y, RowHeight + Padding);
             case RowStyle.IconButton:
                 return new Entry(row, Array.Empty<string>(), "", y, IconButtonHeight + IconLabelHeight + Padding);
             case RowStyle.Received or RowStyle.Sent:
-                string[] bubbleLines = Wrap(row.Text, BubbleTextWidth);
+                // 글자가 크면 옆에 붙는 시각의 자리를 더 남긴다
+                int bubbleTextWidth = BubbleTextWidth - Math.Max(0, (int)(BubbleTextWidth * 0.6f * (PhoneDraw.TextScale - 1f)));
+                string[] bubbleLines = Wrap(row.Text, bubbleTextWidth);
                 int textHeight = Math.Max(row.ItemId is null ? 0 : IconSize, bubbleLines.Length * LineHeight);
                 return new Entry(row, bubbleLines, "", y, textHeight + BubblePadding * 2 + BubbleGap);
         }
@@ -151,14 +157,14 @@ internal sealed class PhoneList
         if (row.Detail is not null)
             width -= GetDetailWidth(row) + Padding;
 
-        string[] lines = Wrap(row.Text, width);
-        int lineCount = lines.Length + (row.SubText is null ? 0 : 1);
-        int height = Math.Max(MinRowHeight, lineCount * LineHeight + Padding);
+        float scale = GetScale(row);
+        string[] lines = Wrap(row.Text, width, scale);
+        int height = Math.Max(MinRowHeight, lines.Length * PhoneDraw.GetLineHeight(scale) + (row.SubText is null ? 0 : LineHeight) + Padding);
         if (row.Photo is not null)
             height = Math.Max(height, Photo.Height + Padding);
         if (row.DetailIcon is not null)
-            height = Math.Max(height, IconRowHeight);
-        return new Entry(row, lines, Shorten(row.SubText ?? "", (int)(width / SmallScale)), y, height);
+            height = Math.Max(height, IconRowHeight + LineHeight - Game1.smallFont.LineSpacing);
+        return new Entry(row, lines, Shorten(row.SubText ?? "", width), y, height);
     }
 
     private void DrawRow(SpriteBatch b, Entry entry, Rectangle area, bool isHovered)
@@ -184,12 +190,14 @@ internal sealed class PhoneList
             textX += IconSize + Padding;
         }
 
-        int lineCount = entry.Lines.Length + (row.SubText is null ? 0 : 1);
-        int lineY = area.Center.Y - lineCount * LineHeight / 2 + LineHeight / 2;
-        this.DrawLines(b, entry.Lines, textX, lineY);
+        float scale = GetScale(row);
+        int lineHeight = PhoneDraw.GetLineHeight(scale);
+        int textHeight = entry.Lines.Length * lineHeight + (row.SubText is null ? 0 : LineHeight);
+        int lineY = area.Center.Y - textHeight / 2 + lineHeight / 2;
+        this.DrawLines(b, entry.Lines, textX, lineY, scale: scale);
         if (row.SubText is not null)
         {
-            lineY += entry.Lines.Length * LineHeight;
+            lineY = area.Center.Y + textHeight / 2 - LineHeight / 2;
             for (int i = 0; i < row.Hearts; i++)
             {
                 if (this.IsInside(lineY))
@@ -202,7 +210,7 @@ internal sealed class PhoneList
         if (row.Detail is null || !this.IsInside(area.Center.Y))
             return;
         if (row.DetailIcon is { } icon)
-            DrawLabeledIcon(b, icon, row.Detail, area.Right - Padding - GetDetailWidth(row) / 2, area.Center.Y - 12, area.Center.Y + 20, 32);
+            DrawLabeledIcon(b, icon, row.Detail, area.Right - Padding - GetDetailWidth(row) / 2, area.Center.Y - 18, area.Center.Y + 22, 32);
         else
             PhoneDraw.Text(b, row.Detail, area.Right - Padding, area.Center.Y, DetailColor, alignRight: true);
     }
@@ -210,7 +218,7 @@ internal sealed class PhoneList
     /// <summary>오른쪽에 보여줄 말의 폭.</summary>
     private static int GetDetailWidth(PhoneRow row)
     {
-        return (int)(Game1.smallFont.MeasureString(row.Detail).X * (row.DetailIcon is null ? 1f : SmallScale));
+        return (int)PhoneDraw.GetTextWidth(row.Detail!, row.DetailIcon is null ? 1f : SmallScale);
     }
 
     private static void DrawLabeledIcon(SpriteBatch b, Rectangle icon, string label, int centerX, int iconY, int labelY, int size)
@@ -222,9 +230,10 @@ internal sealed class PhoneList
     private void DrawIconButton(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)
     {
         var button = new Rectangle(area.Center.X - IconButtonWidth / 2, area.Y + Padding / 2, IconButtonWidth, IconButtonHeight);
-        PhoneDraw.FillRounded(b, button, isHovered && row.OnClick is not null ? Color.Wheat : Color.White, this.Bounds);
+        // 배경이 없으니 가리키면 아이콘을 키워 누를 수 있음을 알린다
+        int size = isHovered && row.OnClick is not null ? IconSize + 8 : IconSize;
         if (this.IsInside(button.Center.Y))
-            DrawLabeledIcon(b, row.CursorIcon!.Value, row.Text, button.Center.X, button.Center.Y, button.Bottom + IconLabelHeight / 2, IconSize);
+            DrawLabeledIcon(b, row.CursorIcon!.Value, row.Text, button.Center.X, button.Center.Y, button.Bottom + IconLabelHeight / 2, size);
     }
 
     private void DrawButton(SpriteBatch b, PhoneRow row, Rectangle area, Color color, Color textColor, bool isHovered)
@@ -240,7 +249,7 @@ internal sealed class PhoneList
         PhoneRow row = entry.Row;
         bool isSent = row.Style == RowStyle.Sent;
         int iconWidth = row.ItemId is null ? 0 : IconSize + BubblePadding;
-        int width = (int)entry.Lines.Max(line => Game1.smallFont.MeasureString(line).X) + iconWidth + BubblePadding * 2;
+        int width = (int)entry.Lines.Max(line => PhoneDraw.GetTextWidth(line)) + iconWidth + BubblePadding * 2;
         int x = isSent ? area.Right - Padding - width : area.X + Padding + IconSize + BubbleGap;
         var bubble = new Rectangle(x, area.Y + BubbleGap / 2, width, area.Height - BubbleGap);
 
@@ -264,7 +273,7 @@ internal sealed class PhoneList
         {
             if (this.IsInside(centerY))
                 PhoneDraw.Text(b, line, x, centerY, color ?? Game1.textColor, scale: scale);
-            centerY += LineHeight;
+            centerY += PhoneDraw.GetLineHeight(scale);
         }
     }
 
@@ -274,8 +283,14 @@ internal sealed class PhoneList
         return centerY > this.Bounds.Y - IconSize / 2 && centerY < this.Bounds.Bottom + IconSize / 2;
     }
 
-    private static string[] Wrap(string text, int width)
+    private static float GetScale(PhoneRow row)
     {
+        return row.IsSmall ? BodyScale : 1f;
+    }
+
+    private static string[] Wrap(string text, int width, float scale = 1f)
+    {
+        width = (int)(width / (scale * PhoneDraw.TextScale));
         // 게임의 줄바꿈 계산은 글에 이미 있는 줄바꿈을 세지 않아 한 줄씩 맡긴다
         return text.Split('\n')
             .SelectMany(line => Game1.parseText(line, Game1.smallFont, width).Split('\n'))
@@ -287,9 +302,9 @@ internal sealed class PhoneList
     private static string Shorten(string text, int width)
     {
         text = text.Replace('\n', ' ');
-        if (Game1.smallFont.MeasureString(text).X <= width)
+        if (PhoneDraw.GetTextWidth(text, SmallScale) <= width)
             return text;
-        while (text.Length > 0 && Game1.smallFont.MeasureString(text + "...").X > width)
+        while (text.Length > 0 && PhoneDraw.GetTextWidth(text + "...", SmallScale) > width)
             text = text[..^1];
         return text + "...";
     }

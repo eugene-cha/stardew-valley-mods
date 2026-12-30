@@ -7,6 +7,14 @@
   "app.camera": "카메라",
   "app.album": "사진첩",
   "app.wallpapers": "배경화면",
+  "app.settings": "설정",
+  "settings.text-size": "글자 크기",
+  "settings.text-size.small": "작게",
+  "settings.text-size.normal": "보통",
+  "settings.text-size.large": "크게",
+  "settings.text-size.huge": "아주 크게",
+  "settings.selected": "사용 중",
+  "settings.wallpapers": "배경화면 고르기",
 
   // 배경화면
   "wallpaper.day": "한낮",

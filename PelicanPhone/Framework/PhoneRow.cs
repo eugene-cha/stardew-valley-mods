@@ -47,6 +47,9 @@ internal sealed class PhoneRow
     /// <summary><see cref="Detail"/> 위에 그릴 커서 그림. 있으면 글씨는 작게 쓴다.</summary>
     public Rectangle? DetailIcon { get; init; }
 
+    /// <summary>글을 조금 작게 쓸지. 긴 본문에 쓴다.</summary>
+    public bool IsSmall { get; init; }
+
     /// <summary>눈에 띄게 보여줄 줄인지 (오늘 생일, 새 메시지 등).</summary>
     public bool IsHighlighted { get; init; }
 

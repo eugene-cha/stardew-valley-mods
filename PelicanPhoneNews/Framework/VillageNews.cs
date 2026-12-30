@@ -179,7 +179,8 @@ internal sealed class VillageNews
 
             (string author, List<Line> lines) = candidates[random.Next(candidates.Count)];
             recentAuthors.Add(author);
-            this.AddLine(lines[random.Next(lines.Count)], author, today, PickTime(random, 9, 22), null, random, names);
+            Line line = lines[random.Next(lines.Count)];
+            this.AddLine(line, author, today, PickTime(random, line), null, random, names);
         }
         this.Log.Save();
     }
@@ -190,6 +191,7 @@ internal sealed class VillageNews
         string owner = this.Lines.Exists(line => line.Author == npcName) ? npcName : "any";
         return this.Lines
             .Where(line => line.Author == owner && (line.Kind == Game1.Date.SeasonKey || line.Kind.StartsWith("daily")) && !this.State.RecentLines.Contains(line.Key))
+            .Where(line => CanTakePhoto(line.PhotoTag))
             .ToList();
     }
 
@@ -219,7 +221,7 @@ internal sealed class VillageNews
         this.Log.Save();
     }
 
-    /// <summary>번역에서 글과 답글을 모은다. 글 뒤의 <c>| 사진</c>은 selfie, home, any 또는 물건 ID이고, 뒤에 장소를 붙일 수 있다.</summary>
+    /// <summary>번역에서 글과 답글을 모은다. 글 뒤의 <c>| 사진</c>은 selfie, home, any 또는 물건 ID이고, 뒤에 장소와 시간대(day, evening, night)를 붙일 수 있다. <c>@</c>로 시작하는 장소는 하늘이나 먼 풍경이라 맑은 날에만 올린다.</summary>
     private void LoadLines()
     {
         this.Lines.Clear();
@@ -291,6 +293,27 @@ internal sealed class VillageNews
     private static string InsertName(string text)
     {
         return text.Replace("@", Game1.player.Name);
+    }
+
+    /// <summary>하늘과 풍경은 맑은 날에만, 푸른 산은 봄과 여름에만 찍는다.</summary>
+    private static bool CanTakePhoto(string? tag)
+    {
+        if (tag?.Contains('@') != true)
+            return true;
+        bool isGreen = tag.Contains("@hills") || tag.Contains("@mountains") || tag.Contains("@valley");
+        return !Game1.isRaining && !Game1.isSnowing && (!isGreen || Game1.season is Season.Spring or Season.Summer);
+    }
+
+    /// <summary>하늘 이야기는 정해진 시간대에, 나머지는 낮이나 저녁에 올린다.</summary>
+    private static int PickTime(Random random, Line line)
+    {
+        return line.PhotoTag?.Split(' ')[^1] switch
+        {
+            "day" => PickTime(random, 9, 17),
+            "evening" => PickTime(random, 18, 20),
+            "night" => PickTime(random, 20, 24),
+            _ => PickTime(random, 9, 22)
+        };
     }
 
     private static int PickTime(Random random, int firstHour, int lastHour)

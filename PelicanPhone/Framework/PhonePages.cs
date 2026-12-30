@@ -16,6 +16,9 @@ internal sealed class PhonePages
     private readonly Conversation Conversation;
     private readonly PhoneText Text;
 
+    /// <summary>고를 수 있는 글자 크기.</summary>
+    private static readonly (string Name, float Scale)[] TextScales = { ("small", 0.85f), ("normal", 1f), ("large", 1.15f), ("huge", 1.3f) };
+
     /// <summary>선물하기 기능을 쓸 수 있는지 (Gift Delivery가 설치됐는지).</summary>
     public bool HasGifts => this.Gifts is not null;
 
@@ -276,6 +279,26 @@ internal sealed class PhonePages
             })
             .ToList();
         return rows.Count > 0 ? rows : this.Message("friends.none");
+    }
+
+    /// <summary>글자 크기와 배경화면을 바꾸는 화면.</summary>
+    public List<PhoneRow> GetSettings(Action<float> onTextScaleChanged, Action onOpenWallpapers)
+    {
+        var rows = new List<PhoneRow> { new() { Text = this.Translation.Get("settings.text-size"), Style = RowStyle.Header } };
+        foreach ((string name, float scale) in TextScales)
+        {
+            bool isSelected = PhoneDraw.TextScale == scale;
+            rows.Add(new PhoneRow
+            {
+                Text = this.Translation.Get($"settings.text-size.{name}"),
+                Detail = isSelected ? this.Translation.Get("settings.selected").ToString() : null,
+                IsHighlighted = isSelected,
+                OnClick = isSelected ? null : () => onTextScaleChanged(scale)
+            });
+        }
+        rows.Add(new PhoneRow { Text = this.Translation.Get("app.wallpapers"), Style = RowStyle.Header });
+        rows.Add(new PhoneRow { Text = this.Translation.Get("settings.wallpapers"), Detail = ">", OnClick = onOpenWallpapers });
+        return rows;
     }
 
     private PhoneRow GetWallpaperButton(Photo photo, Action onChanged)

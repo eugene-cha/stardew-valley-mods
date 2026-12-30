@@ -51,7 +51,7 @@ public interface IPelicanPhoneApi
     /// <summary>주민이 있는 곳에서 사진을 찍는다. 같은 종류라도 장소와 구도가 그때그때 다르다.</summary>
     /// <param name="kind"><c>selfie</c>(셀카나 전신사진), <c>home</c>(집), <c>item</c>(물건 자랑), <c>any</c>(풍경까지 아무거나).</param>
     /// <param name="time">찍는 시각. 주민의 일정과 하늘이 달라진다.</param>
-    /// <param name="locationName">찍을 장소. 없으면 그 시각에 주민이 있을 곳이다.</param>
+    /// <param name="locationName">찍을 장소. 없으면 그 시각에 주민이 있을 곳이다. <c>@stars</c>처럼 <c>@</c>를 붙이면 하늘이나 먼 풍경이다.</param>
     /// <param name="friendName">함께 찍을 주민.</param>
     string TakePhoto(string npcName, string kind, int time, string? itemId = null, string? locationName = null, string? friendName = null);
 
@@ -71,7 +71,8 @@ public interface IPhoneScreen
 
     /// <param name="subText">아래에 한 줄로 흐리게 보여줄 말.</param>
     /// <param name="detail">오른쪽에 흐리게 보여줄 말.</param>
-    void AddRow(string text, string? subText = null, string? detail = null, string? npcName = null, bool isHighlighted = false, Action? onClick = null);
+    /// <param name="isSmall">글을 조금 작게 쓸지. 긴 본문에 쓴다.</param>
+    void AddRow(string text, string? subText = null, string? detail = null, string? npcName = null, bool isHighlighted = false, Action? onClick = null, bool isSmall = false);
 
     void AddButton(string text, Action onClick);
 

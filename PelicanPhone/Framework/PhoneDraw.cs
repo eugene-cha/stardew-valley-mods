@@ -7,6 +7,20 @@ namespace EugeneCha.PelicanPhone.Framework;
 /// <summary>휴대폰 화면을 그릴 때 함께 쓰는 도구.</summary>
 internal static class PhoneDraw
 {
+    /// <summary>설정 앱에서 고른 글자 크기. 휴대폰의 모든 글에 곱한다.</summary>
+    public static float TextScale { get; set; } = 1f;
+
+    /// <summary>글 한 줄의 높이.</summary>
+    public static int GetLineHeight(float scale = 1f)
+    {
+        return (int)(Game1.smallFont.LineSpacing * scale * TextScale);
+    }
+
+    public static float GetTextWidth(string text, float scale = 1f)
+    {
+        return Game1.smallFont.MeasureString(text).X * scale * TextScale;
+    }
+
     public static void Fill(SpriteBatch b, Rectangle area, Color color)
     {
         b.Draw(Game1.staminaRect, area, color);
@@ -53,6 +67,7 @@ internal static class PhoneDraw
 
     public static void Text(SpriteBatch b, string text, int x, int centerY, Color color, bool alignRight = false, float scale = 1f)
     {
+        scale *= TextScale;
         Vector2 size = Game1.smallFont.MeasureString(text) * scale;
         var position = new Vector2(alignRight ? x - size.X : x, centerY - size.Y / 2);
         b.DrawString(Game1.smallFont, text, position, color, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
@@ -62,7 +77,7 @@ internal static class PhoneDraw
     /// <param name="shadow">배경 그림 위에서도 읽히도록 그림자를 넣는다.</param>
     public static void CenteredText(SpriteBatch b, SpriteFont font, string text, int centerX, int centerY, Color color, float scale = 1f, int maxWidth = int.MaxValue, bool shadow = false)
     {
-        scale = Math.Min(scale, maxWidth / Math.Max(1f, font.MeasureString(text).X));
+        scale = Math.Min(scale * TextScale, maxWidth / Math.Max(1f, font.MeasureString(text).X));
         Vector2 size = font.MeasureString(text) * scale;
         var position = new Vector2(centerX - size.X / 2, centerY - size.Y / 2);
         if (shadow)

@@ -23,9 +23,9 @@ public sealed class PhoneScreen : IPhoneScreen
         this.Rows.Add(new PhoneRow { Text = text, SubText = subText, Detail = detail, Npc = GetNpc(npcName), Hearts = hearts, Style = RowStyle.Header, OnClick = onClick });
     }
 
-    public void AddRow(string text, string? subText = null, string? detail = null, string? npcName = null, bool isHighlighted = false, Action? onClick = null)
+    public void AddRow(string text, string? subText = null, string? detail = null, string? npcName = null, bool isHighlighted = false, Action? onClick = null, bool isSmall = false)
     {
-        this.Rows.Add(new PhoneRow { Text = text, SubText = subText, Detail = detail, Npc = GetNpc(npcName), IsHighlighted = isHighlighted, OnClick = onClick });
+        this.Rows.Add(new PhoneRow { Text = text, SubText = subText, Detail = detail, Npc = GetNpc(npcName), IsHighlighted = isHighlighted, IsSmall = isSmall, OnClick = onClick });
     }
 
     public void AddButton(string text, Action onClick)

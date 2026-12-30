@@ -18,7 +18,10 @@ public sealed class PhotoPlace
 
     public string Location { get; set; } = "";
 
-    /// <summary>사진 가운데의 칸. 주민이 여기에 선다.</summary>
+    /// <summary>지도 대신 쓰는 먼 풍경 (<see cref="PhotoView"/>).</summary>
+    public string? View { get; set; }
+
+    /// <summary>사진 가운데의 칸. 주민이 여기에 선다. 먼 풍경이면 가운데에 둘 그림의 픽셀이다.</summary>
     public int X { get; set; }
     public int Y { get; set; }
 
@@ -30,13 +33,21 @@ public sealed class PhotoPlace
     /// <summary>지도가 있는지. 장소를 더한 모드가 지워지면 없다.</summary>
     public bool Exists()
     {
+        if (this.View is not null)
+            return PhotoView.Get(this.View) is { } view && HasTexture(view.Texture);
         return Game1.getLocationFromName(this.Location)?.Map is not null;
     }
 
     /// <param name="scale">지도 그림의 픽셀 하나를 그릴 크기.</param>
-    /// <param name="drawPeople">서 있는 칸의 위치를 받아 주민을 그린다. 앞쪽의 물건에는 가려진다.</param>
-    public void Draw(SpriteBatch b, Rectangle area, float scale, Rectangle clip, Action<Point>? drawPeople = null)
+    /// <param name="drawPeople">서 있는 칸의 위치를 배율과 함께 받아 주민을 그린다. 앞쪽의 물건에는 가려진다.</param>
+    public void Draw(SpriteBatch b, Rectangle area, float scale, Rectangle clip, Action<Point, float>? drawPeople = null)
     {
+        if (this.View is not null)
+        {
+            this.DrawView(b, area, scale / 1.5f, clip, PhotoView.Get(this.View)!, drawPeople);
+            return;
+        }
+
         GameLocation location = Game1.getLocationFromName(this.Location);
         var layers = location.Map.Layers.OrderBy(GetOrder).ToList();
         int size = (int)(TileSize * scale);
@@ -78,22 +89,51 @@ public sealed class PhotoPlace
         PhoneDraw.Fill(b, clip, Color.Black);
         DrawRows(name => Ground.Contains(name), 0, int.MaxValue);
         DrawRows(name => name == "Front", 0, this.Y - 1);
-        drawPeople?.Invoke(new Point(left + this.X * size, top + this.Y * size));
+        drawPeople?.Invoke(new Point(left + this.X * size, top + this.Y * size), scale);
         DrawRows(name => name == "Front", this.Y, int.MaxValue);
         DrawRows(name => name == "AlwaysFront", 0, int.MaxValue);
         if (location.IsOutdoors)
             this.DrawWeather(b, area, scale, clip);
     }
 
+    /// <summary>먼 풍경을 사진에 빈틈없이 채운다. 그림이 사진보다 작으면 망원경으로 본 것처럼 둘레가 검다.</summary>
+    /// <param name="scale">큰 사진이면 2.</param>
+    private void DrawView(SpriteBatch b, Rectangle area, float scale, Rectangle clip, PhotoView view, Action<Point, float>? drawPeople)
+    {
+        scale *= view.Zoom;
+        // 세로로 긴 배경화면에서는 그림을 더 키운다
+        if (area.Height > area.Width)
+            scale = Math.Max(scale, (float)area.Height / view.Area.Height);
+        int Place(int focus, int first, int length, int start, int areaLength)
+        {
+            int position = (int)(start + areaLength / 2 - (focus - first) * scale);
+            int end = (int)(start + areaLength - length * scale);
+            return end >= start ? (start + end) / 2 : Math.Clamp(position, end, start);
+        }
+        Point focus = view.Spot ?? new Point(this.X, this.Y);
+        int left = Place(focus.X, view.Area.X, view.Area.Width, area.X, area.Width);
+        int top = Place(focus.Y, view.Area.Y, view.Area.Height, area.Y, area.Height);
+
+        PhoneDraw.Fill(b, clip, Color.Black);
+        PhoneDraw.Pixels(b, Game1.content.Load<Texture2D>(view.Texture), view.Area, left, top, scale, clip);
+        if (view.Spot is { } spot)
+            drawPeople?.Invoke(new Point(left + (int)((spot.X - view.Area.X) * scale), top + (int)((spot.Y - view.Area.Y) * scale)), scale);
+        if (this.Time is >= 1800 and < 2000)
+            PhoneDraw.Fill(b, clip, new Color(255, 96, 40) * 0.38f);
+    }
+
     private void DrawWeather(SpriteBatch b, Rectangle area, float scale, Rectangle clip)
     {
+        // 눈은 겨울에만, 비는 겨울이 아닐 때만 내린다
+        bool isSnowing = this.IsSnowing && this.Season == Season.Winter;
+        bool isRaining = this.IsRaining && this.Season != Season.Winter;
         if (this.Time >= 2000)
             PhoneDraw.Fill(b, clip, new Color(12, 14, 62) * 0.5f);
         else if (this.Time >= 1800)
             PhoneDraw.Fill(b, clip, new Color(236, 108, 40) * 0.2f);
-        else if (this.IsRaining)
+        else if (isRaining)
             PhoneDraw.Fill(b, clip, new Color(24, 44, 92) * 0.3f);
-        if (!this.IsRaining && !this.IsSnowing)
+        if (!isRaining && !isSnowing)
             return;
 
         int pixel = (int)Math.Max(1, scale);
@@ -102,8 +142,8 @@ public sealed class PhotoPlace
         {
             int x = area.X + random.Next(area.Width);
             int y = area.Y + random.Next(area.Height);
-            var drop = this.IsRaining ? new Rectangle(x, y, pixel, pixel * 6) : new Rectangle(x, y, pixel * 2, pixel * 2);
-            PhoneDraw.Fill(b, Rectangle.Intersect(drop, clip), this.IsRaining ? new Color(170, 205, 240) * 0.6f : Color.White * 0.9f);
+            var drop = isRaining ? new Rectangle(x, y, pixel, pixel * 6) : new Rectangle(x, y, pixel * 2, pixel * 2);
+            PhoneDraw.Fill(b, Rectangle.Intersect(drop, clip), isRaining ? new Color(170, 205, 240) * 0.6f : Color.White * 0.9f);
         }
     }
 

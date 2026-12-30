@@ -14,7 +14,10 @@ internal sealed class PhoneApp
     public static readonly PhoneApp Messages = new() { Id = "messages", Color = new Color(78, 134, 176), CursorIcon = new Rectangle(189, 423, 15, 13) }; // 우편함 편지
     public static readonly PhoneApp Camera = new() { Id = "camera", Color = new Color(92, 104, 128) };
     public static readonly PhoneApp Album = new() { Id = "album", Color = new Color(96, 158, 158), IconItemId = "(O)102" }; // 책
-    public static readonly PhoneApp Wallpapers = new() { Id = "wallpapers", Color = new Color(150, 112, 176), IconItemId = "(F)1557" }; // 그림
+    public static readonly PhoneApp Settings = new() { Id = "settings", Color = new Color(128, 132, 142) };
+
+    /// <summary>설정 앱에서 여는 배경화면 화면.</summary>
+    public static readonly PhoneApp Wallpapers = new() { Id = "wallpapers", Color = new Color(150, 112, 176) };
 
     /// <summary>번역 키에 쓰는 이름.</summary>
     public string Id { get; init; } = "";
@@ -32,10 +35,24 @@ internal sealed class PhoneApp
 
     public void DrawIcon(SpriteBatch b, Point center, int size)
     {
-        if (this == Camera)
+        // 게임에 카메라와 톱니바퀴 그림이 없어 네모로 그린다
+        void Block(int x, int y, int width, int height, Color color) => PhoneDraw.Fill(b, new Rectangle(center.X + x * 4, center.Y + y * 4, width * 4, height * 4), color);
+
+        if (this == Settings)
         {
-            // 게임에 카메라 그림이 없어 네모로 그린다
-            void Block(int x, int y, int width, int height, Color color) => PhoneDraw.Fill(b, new Rectangle(center.X + x * 4, center.Y + y * 4, width * 4, height * 4), color);
+            var metal = new Color(238, 241, 246);
+            Block(-2, -8, 4, 16, metal);
+            Block(-8, -2, 16, 4, metal);
+            Block(-6, -6, 3, 3, metal);
+            Block(3, -6, 3, 3, metal);
+            Block(-6, 3, 3, 3, metal);
+            Block(3, 3, 3, 3, metal);
+            Block(-5, -4, 10, 8, metal);
+            Block(-4, -5, 8, 10, metal);
+            Block(-2, -2, 4, 4, new Color(84, 88, 100));
+        }
+        else if (this == Camera)
+        {
             Block(-3, -6, 6, 2, new Color(214, 220, 230));
             Block(-8, -4, 16, 10, new Color(238, 241, 246));
             Block(-4, -3, 8, 8, new Color(52, 60, 78));

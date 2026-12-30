@@ -26,6 +26,7 @@ internal sealed class ModEntry : Mod
     public override void Entry(IModHelper helper)
     {
         this.Config = helper.ReadConfig<ModConfig>();
+        PhoneDraw.TextScale = Math.Clamp(this.Config.TextScale, 0.7f, 1.5f);
         this.Chats = new ChatLog(this.ModManifest.UniqueID, this.Monitor);
         var lines = new VillagerLines(helper.Translation, this.Chats);
         this.Greeter = new Greeter(lines, this.Chats, this.Config.Birthday);
@@ -146,6 +147,10 @@ internal sealed class ModEntry : Mod
         Game1.activeClickableMenu = new PhoneMenu(this.Pages, this.Chats, this.Camera.Value, this.Extensions, this.Helper.Translation, this.Wallpapers, current, wallpaper =>
         {
             this.Config.Wallpaper = wallpaper.Id;
+            this.Helper.WriteConfig(this.Config);
+        }, scale =>
+        {
+            this.Config.TextScale = scale;
             this.Helper.WriteConfig(this.Config);
         });
     }

@@ -7,6 +7,14 @@
   "app.camera": "Camera",
   "app.album": "Album",
   "app.wallpapers": "Wallpaper",
+  "app.settings": "Settings",
+  "settings.text-size": "Text size",
+  "settings.text-size.small": "Small",
+  "settings.text-size.normal": "Normal",
+  "settings.text-size.large": "Large",
+  "settings.text-size.huge": "Extra large",
+  "settings.selected": "Selected",
+  "settings.wallpapers": "Choose a wallpaper",
 
   // wallpapers
   "wallpaper.day": "Day",

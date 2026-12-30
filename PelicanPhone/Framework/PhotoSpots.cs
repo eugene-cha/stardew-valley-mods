@@ -80,7 +80,7 @@ internal static class PhotoSpots
             Time = time,
             Season = location.GetSeason(),
             IsRaining = location.IsRainingHere(),
-            IsSnowing = location.IsSnowingHere()
+            IsSnowing = location.IsSnowingHere() && location.GetSeason() == Season.Winter
         };
     }
 

@@ -59,7 +59,7 @@ internal sealed class NewsPages
         screen.AddHeader(this.Translation.Get("news.comments"));
         List<NewsComment> comments = VillageNews.GetComments(post);
         foreach (NewsComment comment in comments)
-            screen.AddRow(comment.Text, $"{GetDisplayName(comment.NpcName)}, {this.Phone.FormatTime(comment.Time)}", npcName: comment.NpcName);
+            screen.AddRow(comment.Text, $"{GetDisplayName(comment.NpcName)}, {this.Phone.FormatTime(comment.Time)}", npcName: comment.NpcName, isSmall: true);
         if (comments.Count == 0)
             screen.AddRow(this.Translation.Get("news.no-comments"));
     }
@@ -77,6 +77,6 @@ internal sealed class NewsPages
             onClick);
         if (post.Photo is not null)
             screen.AddPhoto(post.Photo, onClick);
-        screen.AddRow(post.Text, onClick: onClick);
+        screen.AddRow(post.Text, onClick: onClick, isSmall: true);
     }
 }

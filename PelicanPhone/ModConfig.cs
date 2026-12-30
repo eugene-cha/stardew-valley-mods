@@ -15,6 +15,9 @@ public sealed class ModConfig
     /// <summary>남은 할 일을 알려줄 시각 (예: 1800은 오후 6시). 0이면 알리지 않는다.</summary>
     public int ReminderTime { get; set; } = 1800;
 
-    /// <summary>고른 배경화면. 휴대폰의 배경화면 앱에서 바꾼다.</summary>
+    /// <summary>글자 크기의 배율. 휴대폰의 설정 앱에서 바꾼다.</summary>
+    public float TextScale { get; set; } = 1f;
+
+    /// <summary>고른 배경화면. 휴대폰의 설정 앱에서 바꾼다.</summary>
     public string Wallpaper { get; set; } = "day";
 }

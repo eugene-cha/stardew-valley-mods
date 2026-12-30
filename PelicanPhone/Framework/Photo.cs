@@ -114,14 +114,17 @@ public sealed class Photo
         var photo = new Photo { NpcName = npcName, ItemId = itemId, FriendName = friendName, IsHappy = isHappy, Scenery = GetScenery(time) };
         if (photo.Npc is { } npc)
         {
-            photo.Place = locationName is not null ? PhotoSpots.FindIn(locationName, time) ?? PhotoSpots.Find(npc, time)
+            photo.Place = locationName?.StartsWith('@') == true ? PhotoView.Find(npcName, time, locationName[1..]) ?? PhotoSpots.Find(npc, time)
+                : locationName is not null ? PhotoSpots.FindIn(locationName, time) ?? PhotoSpots.Find(npc, time)
                 : kind == "home" ? PhotoSpots.FindHome(npc, time)
-                : PhotoSpots.Find(npc, time);
+                : (Game1.random.Next(100) < GetViewChance(kind, friendName) ? PhotoView.Find(npcName, time) : null) ?? PhotoSpots.Find(npc, time);
         }
 
         int roll = Game1.random.Next(100);
         if (photo.Place is null)
             photo.Kind = kind == "home" || Game1.isRaining ? Scene.Home : kind == "item" && roll < 50 ? Scene.Gift : Scene.Selfie;
+        else if (PhotoView.Get(photo.Place.View) is { } view)
+            photo.Kind = view.Spot is not null && friendName is null ? Scene.Snapshot : kind == "any" && roll < 65 ? Scene.View : Scene.Selfie;
         else
         {
             photo.Kind = kind switch
@@ -140,8 +143,22 @@ public sealed class Photo
         {
             photo.Pose = friendName is not null ? 4 : itemId is not null ? 0 : new[] { 0, 0, 0, 4, 8, 12 }[Game1.random.Next(6)];
             photo.IsClose = Game1.random.Next(2) == 0;
+            // 먼 풍경 앞에서는 뒤돌아 서서 그쪽을 본다
+            if (photo.Place!.View is not null)
+                (photo.Pose, photo.IsClose) = (8, false);
         }
         return photo;
+    }
+
+    /// <summary>주민이 있는 곳 대신 하늘이나 먼 풍경을 찍을 확률.</summary>
+    private static int GetViewChance(string kind, string? friendName)
+    {
+        return kind switch
+        {
+            "any" when friendName is null => 35,
+            "selfie" when friendName is null => 15,
+            _ => 0
+        };
     }
 
     /// <summary>다른 모드에 넘겨줄 글로 바꾼다.</summary>
@@ -262,10 +279,16 @@ public sealed class Photo
         else
             Wallpaper.GetBuiltIn(this.Scenery).Draw(b, area, clip);
 
-        // 세로 화면에서는 얼굴을 조금 더 크게 둔다. 함께 찍은 주민은 뒤쪽 옆에, 선물은 오른쪽에 있다.
+        // 세로 화면에서는 얼굴을 조금 더 크게 둔다. 함께 찍은 주민과 선물은 오른쪽에 있다.
         bool isTall = area.Height > area.Width;
-        int scale = isTall ? 5 : 2 * unit;
-        int shift = this.Friend is not null ? 15 * scale : this.ItemId is not null && !isTall ? 18 * scale : 0;
+        float scale = isTall ? 5 : 2 * unit;
+        int shift = this.ItemId is not null && !isTall ? (int)(18 * scale) : 0;
+        if (this.Friend is not null)
+        {
+            // 둘이면 얼굴이 겹치지 않게 줄여서 나란히 둔다
+            scale = isTall ? 3.5f : 1.5f * unit;
+            shift = (int)(33 * scale);
+        }
         if (this.Friend is not null)
             this.DrawFace(b, this.Friend, area.Center.X + shift, area.Bottom, scale, clip);
         if (this.Npc is not null)
@@ -273,16 +296,15 @@ public sealed class Photo
         this.DrawItem(b, area.Right - 60 * unit, area.Bottom - 54 * unit, 3 * unit, clip);
     }
 
-    private void DrawFace(SpriteBatch b, NPC npc, int centerX, int bottom, int scale, Rectangle clip)
+    private void DrawFace(SpriteBatch b, NPC npc, int centerX, int bottom, float scale, Rectangle clip)
     {
         Rectangle face = Game1.getSourceRectForStandardTileSheet(npc.Portrait, this.IsHappy ? 1 : 0, 64, 64);
-        PhoneDraw.Pixels(b, npc.Portrait, face, centerX - 32 * scale, bottom - 64 * scale, scale, clip);
+        PhoneDraw.Pixels(b, npc.Portrait, face, centerX - (int)(32 * scale), bottom - (int)(64 * scale), scale, clip);
     }
 
     private void DrawSnapshot(SpriteBatch b, Rectangle area, int unit, Rectangle clip, PhotoPlace place)
     {
-        float scale = (this.IsClose ? 2 : 1.5f) * unit;
-        place.Draw(b, area, scale, clip, tile =>
+        place.Draw(b, area, (this.IsClose ? 2 : 1.5f) * unit, clip, (tile, scale) =>
         {
             if (this.Kind == Scene.View || this.Npc is null)
                 return;
