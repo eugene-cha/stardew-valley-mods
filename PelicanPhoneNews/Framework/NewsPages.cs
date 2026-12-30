@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 
@@ -6,6 +7,9 @@ namespace EugeneCha.PelicanPhoneNews.Framework;
 /// <summary>소식 앱의 화면을 채운다.</summary>
 internal sealed class NewsPages
 {
+    private static readonly Rectangle FullHeart = new(211, 428, 7, 6);
+    private static readonly Rectangle EmptyHeart = new(218, 428, 7, 6);
+
     private readonly ITranslationHelper Translation;
     private readonly IPelicanPhoneApi Phone;
     private readonly VillageNews News;
@@ -43,9 +47,9 @@ internal sealed class NewsPages
     private void BuildPost(IPhoneScreen screen, NewsPost post)
     {
         this.AddPost(screen, post, null);
-        if (post.NpcName != "" && !post.Liked)
+        if (post.NpcName != "")
         {
-            screen.AddButton(this.Translation.Get("news.like"), () =>
+            screen.AddIconButton(this.Translation.Get("news.like"), post.Liked ? FullHeart : EmptyHeart, post.Liked ? null : () =>
             {
                 this.News.Like(post);
                 screen.Refresh();

@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
@@ -30,6 +31,11 @@ public sealed class PhoneScreen : IPhoneScreen
     public void AddButton(string text, Action onClick)
     {
         this.Rows.Add(new PhoneRow { Text = text, Style = RowStyle.Button, OnClick = onClick });
+    }
+
+    public void AddIconButton(string text, Rectangle icon, Action? onClick = null)
+    {
+        this.Rows.Add(new PhoneRow { Text = text, CursorIcon = icon, Style = RowStyle.IconButton, OnClick = onClick });
     }
 
     public void AddPhoto(string photo, Action? onClick = null)

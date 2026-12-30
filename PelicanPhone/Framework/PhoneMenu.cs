@@ -52,7 +52,7 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>열려 있는 앱. 홈 화면이면 <c>null</c>.</summary>
     private PhoneApp? CurrentApp;
 
-    /// <summary>앱 아이콘에 붙일 수. 홈 화면을 열 때 센다.</summary>
+    /// <summary>앱 아이콘에 붙일 수. 그릴 때마다 세지 않고 모아 둔다.</summary>
     private Dictionary<PhoneApp, int> Badges = new();
 
     /// <summary>제목 막대의 글.</summary>
@@ -195,6 +195,12 @@ internal sealed class PhoneMenu : IClickableMenu
     {
         this.CurrentApp = null;
         this.GoBack = null;
+        this.UpdateBadges();
+    }
+
+    /// <summary>앱 아이콘에 붙일 수를 다시 센다.</summary>
+    public void UpdateBadges()
+    {
         this.Badges = this.Extensions.Apps.ToDictionary(app => app, app => app.Extension!.GetBadge());
         this.Badges[PhoneApp.Messages] = this.Chats.CountUnread();
     }

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using StardewModdingAPI;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
@@ -65,8 +66,9 @@ internal sealed class ChatLog
 
     private readonly string Key;
     private readonly IMonitor Monitor;
-    private string? CachedJson;
-    private PhoneState CachedState = new();
+
+    /// <summary>마지막으로 읽은 글과 내용. 분할 화면에서는 플레이어마다 다르다.</summary>
+    private readonly PerScreen<(string? Json, PhoneState State)> Cache = new(() => (null, new PhoneState()));
 
     public ChatLog(string modId, IMonitor monitor)
     {
@@ -230,28 +232,30 @@ internal sealed class ChatLog
     private PhoneState Load()
     {
         Game1.player.modData.TryGetValue(this.Key, out string? json);
-        if (json == this.CachedJson)
-            return this.CachedState;
+        if (json == this.Cache.Value.Json)
+            return this.Cache.Value.State;
 
-        this.CachedJson = json;
-        this.CachedState = new PhoneState();
+        var state = new PhoneState();
         if (json is not null)
         {
             try
             {
-                this.CachedState = JsonSerializer.Deserialize<PhoneState>(json, JsonOptions) ?? new PhoneState();
+                state = JsonSerializer.Deserialize<PhoneState>(json, JsonOptions) ?? state;
             }
             catch (JsonException ex)
             {
                 this.Monitor.Log($"Can't read the phone data for {Game1.player.Name}, so it was reset.\n{ex}", LogLevel.Error);
             }
         }
-        return this.CachedState;
+        this.Cache.Value = (json, state);
+        return state;
     }
 
     private void Save()
     {
-        this.CachedJson = JsonSerializer.Serialize(this.CachedState, JsonOptions);
-        Game1.player.modData[this.Key] = this.CachedJson;
+        PhoneState state = this.Cache.Value.State;
+        string json = JsonSerializer.Serialize(state, JsonOptions);
+        this.Cache.Value = (json, state);
+        Game1.player.modData[this.Key] = json;
     }
 }

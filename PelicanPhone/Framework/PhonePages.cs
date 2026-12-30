@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 
@@ -6,6 +7,9 @@ namespace EugeneCha.PelicanPhone.Framework;
 /// <summary>휴대폰의 각 화면에 보여줄 내용을 만든다.</summary>
 internal sealed class PhonePages
 {
+    /// <summary>게임의 친목 메뉴에 나오는 선물상자.</summary>
+    private static readonly Rectangle GiftIcon = new(229, 410, 14, 14);
+
     private readonly ITranslationHelper Translation;
     private readonly IGiftDeliveryApi? Gifts;
     private readonly ChatLog Chats;
@@ -88,6 +92,7 @@ internal sealed class PhonePages
             {
                 Text = npc.displayName,
                 Detail = this.Translation.Get("friends.gift"),
+                DetailIcon = GiftIcon,
                 Npc = npc,
                 OnClick = () => onGift(npc)
             }));
@@ -190,7 +195,7 @@ internal sealed class PhonePages
                 rows.Add(new PhoneRow { Text = text, Style = RowStyle.Choice, OnClick = () => { send(); onAnswered(); } });
         }
         if (this.HasGifts && npc is not null)
-            rows.Add(new PhoneRow { Text = this.Translation.Get("friends.gift"), Style = RowStyle.Button, OnClick = () => onGift(npc) });
+            rows.Add(new PhoneRow { Text = this.Translation.Get("friends.gift"), CursorIcon = GiftIcon, Style = RowStyle.IconButton, OnClick = () => onGift(npc) });
         return rows;
     }
 

@@ -73,13 +73,14 @@ internal sealed class VillageNews
         this.Log.Save();
     }
 
-    /// <summary>방금 내 글에 답글을 단 주민들.</summary>
-    public List<string> GetNewCommenters()
+    /// <summary>그 뒤로 오늘 내 글에 답글을 단 주민들.</summary>
+    /// <param name="since">지난번에 확인한 시각. 멀티플레이에서는 10분보다 길게 건너뛰기도 한다.</param>
+    public List<string> GetNewCommenters(int since)
     {
         return this.State.Posts
             .Where(post => post.NpcName == "")
             .SelectMany(post => post.Comments)
-            .Where(comment => comment.Day == Game1.Date.TotalDays && comment.Time == Game1.timeOfDay)
+            .Where(comment => comment.Day == Game1.Date.TotalDays && comment.Time > since && comment.Time <= Game1.timeOfDay)
             .Select(comment => comment.NpcName)
             .Distinct()
             .ToList();

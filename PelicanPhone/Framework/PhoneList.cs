@@ -16,6 +16,10 @@ internal sealed class PhoneList
     private const int BubbleTextWidth = 240;
     private const int BubbleGap = 12;
     private const float SmallScale = 0.75f;
+    private const int IconRowHeight = 72;
+    private const int IconButtonWidth = 72;
+    private const int IconButtonHeight = 56;
+    private const int IconLabelHeight = 28;
 
     private static readonly Color HeaderColor = new(62, 116, 143);
     private static readonly Color HighlightColor = new(255, 222, 205);
@@ -100,6 +104,9 @@ internal sealed class PhoneList
                 case RowStyle.Button:
                     this.DrawButton(b, entry.Row, area, HeaderColor, Color.White, entry.Row == hovered);
                     break;
+                case RowStyle.IconButton:
+                    this.DrawIconButton(b, entry.Row, area, entry.Row == hovered);
+                    break;
                 case RowStyle.Choice:
                     this.DrawButton(b, entry.Row, area, SentColor, Game1.textColor, entry.Row == hovered);
                     break;
@@ -128,6 +135,8 @@ internal sealed class PhoneList
                 return new Entry(row, Array.Empty<string>(), "", y, Photo.Height * 2 + Padding);
             case RowStyle.Button or RowStyle.Choice:
                 return new Entry(row, Array.Empty<string>(), "", y, MinRowHeight + Padding);
+            case RowStyle.IconButton:
+                return new Entry(row, Array.Empty<string>(), "", y, IconButtonHeight + IconLabelHeight + Padding);
             case RowStyle.Received or RowStyle.Sent:
                 string[] bubbleLines = Wrap(row.Text, BubbleTextWidth);
                 int textHeight = Math.Max(row.ItemId is null ? 0 : IconSize, bubbleLines.Length * LineHeight);
@@ -140,13 +149,15 @@ internal sealed class PhoneList
         else if (HasIcon(row))
             width -= IconSize + Padding;
         if (row.Detail is not null)
-            width -= (int)Game1.smallFont.MeasureString(row.Detail).X + Padding;
+            width -= GetDetailWidth(row) + Padding;
 
         string[] lines = Wrap(row.Text, width);
         int lineCount = lines.Length + (row.SubText is null ? 0 : 1);
         int height = Math.Max(MinRowHeight, lineCount * LineHeight + Padding);
         if (row.Photo is not null)
             height = Math.Max(height, Photo.Height + Padding);
+        if (row.DetailIcon is not null)
+            height = Math.Max(height, IconRowHeight);
         return new Entry(row, lines, Shorten(row.SubText ?? "", (int)(width / SmallScale)), y, height);
     }
 
@@ -188,8 +199,32 @@ internal sealed class PhoneList
             textX += row.Hearts > 0 ? 6 : 0;
             this.DrawLines(b, new[] { entry.SubText }, textX, lineY, DetailColor, SmallScale);
         }
-        if (row.Detail is not null && this.IsInside(area.Center.Y))
+        if (row.Detail is null || !this.IsInside(area.Center.Y))
+            return;
+        if (row.DetailIcon is { } icon)
+            DrawLabeledIcon(b, icon, row.Detail, area.Right - Padding - GetDetailWidth(row) / 2, area.Center.Y - 12, area.Center.Y + 20, 32);
+        else
             PhoneDraw.Text(b, row.Detail, area.Right - Padding, area.Center.Y, DetailColor, alignRight: true);
+    }
+
+    /// <summary>오른쪽에 보여줄 말의 폭.</summary>
+    private static int GetDetailWidth(PhoneRow row)
+    {
+        return (int)(Game1.smallFont.MeasureString(row.Detail).X * (row.DetailIcon is null ? 1f : SmallScale));
+    }
+
+    private static void DrawLabeledIcon(SpriteBatch b, Rectangle icon, string label, int centerX, int iconY, int labelY, int size)
+    {
+        PhoneDraw.Sprite(b, Game1.mouseCursors, icon, new Point(centerX, iconY), size);
+        PhoneDraw.CenteredText(b, Game1.smallFont, label, centerX, labelY, DetailColor, SmallScale);
+    }
+
+    private void DrawIconButton(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)
+    {
+        var button = new Rectangle(area.Center.X - IconButtonWidth / 2, area.Y + Padding / 2, IconButtonWidth, IconButtonHeight);
+        PhoneDraw.FillRounded(b, button, isHovered && row.OnClick is not null ? Color.Wheat : Color.White, this.Bounds);
+        if (this.IsInside(button.Center.Y))
+            DrawLabeledIcon(b, row.CursorIcon!.Value, row.Text, button.Center.X, button.Center.Y, button.Bottom + IconLabelHeight / 2, IconSize);
     }
 
     private void DrawButton(SpriteBatch b, PhoneRow row, Rectangle area, Color color, Color textColor, bool isHovered)

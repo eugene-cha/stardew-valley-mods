@@ -25,6 +25,9 @@ internal enum RowStyle
     /// <summary>누르는 버튼.</summary>
     Button,
 
+    /// <summary>아래에 작은 글씨가 붙은 아이콘 버튼.</summary>
+    IconButton,
+
     /// <summary>골라서 보낼 답.</summary>
     Choice
 }
@@ -40,6 +43,9 @@ internal sealed class PhoneRow
 
     /// <summary>오른쪽에 흐리게 보여줄 말. 말풍선에서는 옆에 붙는 시각이다.</summary>
     public string? Detail { get; init; }
+
+    /// <summary><see cref="Detail"/> 위에 그릴 커서 그림. 있으면 글씨는 작게 쓴다.</summary>
+    public Rectangle? DetailIcon { get; init; }
 
     /// <summary>눈에 띄게 보여줄 줄인지 (오늘 생일, 새 메시지 등).</summary>
     public bool IsHighlighted { get; init; }

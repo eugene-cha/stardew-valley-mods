@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using StardewModdingAPI;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhoneNews.Framework;
@@ -16,8 +17,9 @@ internal sealed class NewsLog
 
     private readonly string Key;
     private readonly IMonitor Monitor;
-    private string? CachedJson;
-    private NewsState CachedState = new();
+
+    /// <summary>마지막으로 읽은 글과 내용. 분할 화면에서는 플레이어마다 다르다.</summary>
+    private readonly PerScreen<(string? Json, NewsState State)> Cache = new(() => (null, new NewsState()));
 
     public NewsLog(string modId, IMonitor monitor)
     {
@@ -32,21 +34,23 @@ internal sealed class NewsLog
         get
         {
             Game1.player.modData.TryGetValue(this.Key, out string? json);
-            if (json == this.CachedJson)
-                return this.CachedState;
+            if (json == this.Cache.Value.Json)
+                return this.Cache.Value.State;
 
-            this.CachedJson = json;
-            this.CachedState = new NewsState();
+            var state = new NewsState();
             if (json is not null)
-                this.TryRead("the village news", () => this.CachedState = JsonSerializer.Deserialize<NewsState>(json, JsonOptions) ?? new NewsState());
-            return this.CachedState;
+                this.TryRead("the village news", () => state = JsonSerializer.Deserialize<NewsState>(json, JsonOptions) ?? state);
+            this.Cache.Value = (json, state);
+            return state;
         }
     }
 
     public void Save()
     {
-        this.CachedJson = JsonSerializer.Serialize(this.CachedState, JsonOptions);
-        Game1.player.modData[this.Key] = this.CachedJson;
+        NewsState state = this.Cache.Value.State;
+        string json = JsonSerializer.Serialize(state, JsonOptions);
+        this.Cache.Value = (json, state);
+        Game1.player.modData[this.Key] = json;
     }
 
     /// <summary>휴대폰 모드에 남아 있는 옛 소식을 가져온다. 가져온 뒤에는 그쪽에서 지운다.</summary>

@@ -39,7 +39,7 @@ internal sealed class ModEntry : Mod
     /// <summary>방금 내 사진에 달린 답글을 알린다.</summary>
     private void OnTimeChanged(object? sender, TimeChangedEventArgs e)
     {
-        string[] names = this.News.GetNewCommenters().Select(NewsPages.GetDisplayName).ToArray();
+        string[] names = this.News.GetNewCommenters(e.OldTime).Select(NewsPages.GetDisplayName).ToArray();
         if (names.Length > 0)
             this.Phone.Notify(this.Helper.Translation.Get("hud.comment", new { names = string.Join(", ", names) }));
     }

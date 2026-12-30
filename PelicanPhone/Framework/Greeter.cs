@@ -1,3 +1,4 @@
+using StardewModdingAPI.Utilities;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
@@ -14,7 +15,10 @@ internal sealed class Greeter
     private readonly VillagerLines Lines;
     private readonly ChatLog Chats;
     private readonly string Birthday;
-    private readonly List<(int Time, NPC Npc, string Kind)> Plans = new();
+    /// <summary>오늘 올 연락. 분할 화면에서는 플레이어마다 다르다.</summary>
+    private readonly PerScreen<List<(int Time, NPC Npc, string Kind)>> PlansByScreen = new(() => new());
+
+    private List<(int Time, NPC Npc, string Kind)> Plans => this.PlansByScreen.Value;
 
     /// <param name="birthday">플레이어의 생일 (예: <c>spring 14</c>). 없으면 빈 글.</param>
     public Greeter(VillagerLines lines, ChatLog chats, string birthday)

@@ -1,6 +1,7 @@
 using EugeneCha.PelicanPhone.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhone;
@@ -18,7 +19,7 @@ internal sealed class ModEntry : Mod
     private PelicanPhoneApi Api = null!;
     private PhoneText Text = null!;
     private PhonePages Pages = null!;
-    private readonly Camera Camera = new();
+    private readonly PerScreen<Camera> Camera = new(() => new Camera());
     private IGiftDeliveryApi? Gifts;
     private List<Wallpaper> Wallpapers = null!;
 
@@ -36,7 +37,7 @@ internal sealed class ModEntry : Mod
         helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
         helper.Events.GameLoop.TimeChanged += this.OnTimeChanged;
-        helper.Events.Display.RenderedWorld += (_, e) => this.Camera.OnWorldDrawn(e.SpriteBatch);
+        helper.Events.Display.RenderedWorld += (_, e) => this.Camera.Value.OnWorldDrawn(e.SpriteBatch);
         helper.Events.Input.ButtonsChanged += this.OnButtonsChanged;
     }
 
@@ -79,7 +80,9 @@ internal sealed class ModEntry : Mod
     {
         foreach (NPC npc in this.Greeter.Send())
             this.NotifyMessage(npc.Name);
-        if (e.NewTime == this.Config.ReminderTime)
+        // 멀티플레이에서는 시각이 10분을 건너뛰기도 하고, 휴대폰을 보는 동안에도 시간이 흐른다
+        (Game1.activeClickableMenu as PhoneMenu)?.UpdateBadges();
+        if (e.OldTime < this.Config.ReminderTime && e.NewTime >= this.Config.ReminderTime)
         {
             this.NotifyTasks();
             foreach (string text in this.Extensions.Reminders.Select(getText => getText()).OfType<string>())
@@ -140,7 +143,7 @@ internal sealed class ModEntry : Mod
     {
         // 고른 그림 파일이 없어졌으면 기본 배경을 쓴다
         Wallpaper current = this.Wallpapers.Find(wallpaper => wallpaper.Id == this.Config.Wallpaper) ?? this.Wallpapers[0];
-        Game1.activeClickableMenu = new PhoneMenu(this.Pages, this.Chats, this.Camera, this.Extensions, this.Helper.Translation, this.Wallpapers, current, wallpaper =>
+        Game1.activeClickableMenu = new PhoneMenu(this.Pages, this.Chats, this.Camera.Value, this.Extensions, this.Helper.Translation, this.Wallpapers, current, wallpaper =>
         {
             this.Config.Wallpaper = wallpaper.Id;
             this.Helper.WriteConfig(this.Config);
