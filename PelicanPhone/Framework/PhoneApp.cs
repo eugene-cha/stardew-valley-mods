@@ -35,12 +35,13 @@ internal sealed class PhoneApp
 
     public void DrawIcon(SpriteBatch b, Point center, int size)
     {
+        int unit = size / 16;
         // 게임에 카메라와 톱니바퀴 그림이 없어 네모로 그린다
-        void Block(int x, int y, int width, int height, Color color) => PhoneDraw.Fill(b, new Rectangle(center.X + x * 4, center.Y + y * 4, width * 4, height * 4), color);
+        void Block(int x, int y, int width, int height, Color color) => PhoneDraw.Fill(b, new Rectangle(center.X + x * unit, center.Y + y * unit, width * unit, height * unit), color);
 
         if (this == Settings)
         {
-            var metal = new Color(238, 241, 246);
+            var metal = new Color(104, 112, 126);
             Block(-2, -8, 4, 16, metal);
             Block(-8, -2, 16, 4, metal);
             Block(-6, -6, 3, 3, metal);
@@ -49,13 +50,13 @@ internal sealed class PhoneApp
             Block(3, 3, 3, 3, metal);
             Block(-5, -4, 10, 8, metal);
             Block(-4, -5, 8, 10, metal);
-            Block(-2, -2, 4, 4, new Color(84, 88, 100));
+            Block(-2, -2, 4, 4, new Color(236, 238, 242));
         }
         else if (this == Camera)
         {
-            Block(-3, -6, 6, 2, new Color(214, 220, 230));
-            Block(-8, -4, 16, 10, new Color(238, 241, 246));
-            Block(-4, -3, 8, 8, new Color(52, 60, 78));
+            Block(-3, -6, 6, 2, new Color(98, 110, 136));
+            Block(-8, -4, 16, 10, new Color(74, 86, 112));
+            Block(-4, -3, 8, 8, new Color(236, 240, 247));
             Block(-2, -1, 4, 4, new Color(120, 178, 214));
             Block(-2, -1, 2, 2, Color.White);
             Block(5, -3, 2, 1, new Color(214, 60, 52));

@@ -20,4 +20,7 @@ public sealed class ModConfig
 
     /// <summary>고른 배경화면. 휴대폰의 설정 앱에서 바꾼다.</summary>
     public string Wallpaper { get; set; } = "day";
+
+    /// <summary>화면 모양: <c>cards</c>(맑은 카드) 또는 <c>widgets</c>(파스텔 위젯). 설정 앱에서 바꿀 수 있다.</summary>
+    public string Theme { get; set; } = "cards";
 }

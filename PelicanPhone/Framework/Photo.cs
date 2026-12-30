@@ -178,14 +178,15 @@ public sealed class Photo
         return this.Serialize() == other.Serialize();
     }
 
-    /// <summary>흰 테두리가 있는 사진을 그린다.</summary>
+    /// <summary>테두리가 있는 사진을 그린다.</summary>
     /// <param name="unit">1이면 작은 사진, 2면 큰 사진.</param>
     /// <param name="clip">이 밖으로는 그리지 않는다. 테두리의 한두 픽셀은 넘칠 수 있다.</param>
-    public void Draw(SpriteBatch b, int x, int y, int unit, Rectangle clip)
+    /// <param name="borderColor">테두리의 색. 없으면 흰색.</param>
+    public void Draw(SpriteBatch b, int x, int y, int unit, Rectangle clip, Color? borderColor = null)
     {
         int border = Border * unit;
         var frame = new Rectangle(x, y, Width * unit, Height * unit);
-        var area = new Rectangle(x + border, y + border, frame.Width - border * 2, frame.Height - border * 2);
+        Rectangle area = GetImageArea(x, y, unit);
         Rectangle visible = Rectangle.Intersect(area, clip);
         if (visible.Height > 0)
             this.DrawScene(b, area, unit, visible);
@@ -198,7 +199,14 @@ public sealed class Photo
             new Rectangle(x, y, border, frame.Height),
             new Rectangle(area.Right, y, border, frame.Height)
         })
-            PhoneDraw.Fill(b, Rectangle.Intersect(side, clip), Color.White);
+            PhoneDraw.Fill(b, Rectangle.Intersect(side, clip), borderColor ?? Color.White);
+    }
+
+    /// <summary>테두리를 뺀 그림의 자리.</summary>
+    public static Rectangle GetImageArea(int x, int y, int unit)
+    {
+        int border = Border * unit;
+        return new Rectangle(x + border, y + border, Width * unit - border * 2, Height * unit - border * 2);
     }
 
     /// <summary>배경화면으로 쓸 수 있게 세로로 긴 화면을 채워 그린다.</summary>

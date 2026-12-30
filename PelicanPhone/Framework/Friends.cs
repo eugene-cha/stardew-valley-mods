@@ -32,6 +32,17 @@ internal static class Friends
         return null;
     }
 
+    /// <summary>가장 가까운 생일. <see cref="BirthdayRange"/> 안에 없으면 <c>null</c>.</summary>
+    public static (NPC Npc, int Days)? GetNextBirthday()
+    {
+        return GetAll()
+            .Select(npc => (Npc: npc, Days: GetDaysToBirthday(npc)))
+            .Where(entry => entry.Days is not null)
+            .OrderBy(entry => entry.Days)
+            .Select(entry => ((NPC, int)?)(entry.Npc, entry.Days!.Value))
+            .FirstOrDefault();
+    }
+
     /// <summary>사귀거나 결혼한 사이인지.</summary>
     public static bool IsPartner(NPC npc)
     {

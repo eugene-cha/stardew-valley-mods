@@ -27,6 +27,8 @@ internal sealed class ModEntry : Mod
     {
         this.Config = helper.ReadConfig<ModConfig>();
         PhoneDraw.TextScale = Math.Clamp(this.Config.TextScale, 0.7f, 1.5f);
+        PhoneTheme.Current = PhoneTheme.Get(this.Config.Theme);
+        PixelFont.Initialize(helper);
         this.Chats = new ChatLog(this.ModManifest.UniqueID, this.Monitor);
         var lines = new VillagerLines(helper.Translation, this.Chats);
         this.Greeter = new Greeter(lines, this.Chats, this.Config.Birthday);
@@ -82,7 +84,7 @@ internal sealed class ModEntry : Mod
         foreach (NPC npc in this.Greeter.Send())
             this.NotifyMessage(npc.Name);
         // 멀티플레이에서는 시각이 10분을 건너뛰기도 하고, 휴대폰을 보는 동안에도 시간이 흐른다
-        (Game1.activeClickableMenu as PhoneMenu)?.UpdateBadges();
+        (Game1.activeClickableMenu as PhoneMenu)?.RefreshHome();
         if (e.OldTime < this.Config.ReminderTime && e.NewTime >= this.Config.ReminderTime)
         {
             this.NotifyTasks();
@@ -151,6 +153,10 @@ internal sealed class ModEntry : Mod
         }, scale =>
         {
             this.Config.TextScale = scale;
+            this.Helper.WriteConfig(this.Config);
+        }, theme =>
+        {
+            this.Config.Theme = theme.Id;
             this.Helper.WriteConfig(this.Config);
         });
     }

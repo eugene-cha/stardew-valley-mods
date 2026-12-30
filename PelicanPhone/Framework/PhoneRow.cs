@@ -29,7 +29,13 @@ internal enum RowStyle
     IconButton,
 
     /// <summary>골라서 보낼 답.</summary>
-    Choice
+    Choice,
+
+    /// <summary>덜 중요한 버튼.</summary>
+    QuietButton,
+
+    /// <summary><c>&lt;</c>와 <c>&gt;</c>로 값을 바꾸는 줄. 값은 <see cref="PhoneRow.Detail"/>이다.</summary>
+    Stepper
 }
 
 /// <summary>휴대폰 화면의 한 줄.</summary>
@@ -64,6 +70,10 @@ internal sealed class PhoneRow
 
     /// <summary>사진. <see cref="RowStyle.Photo"/>가 아니면 왼쪽에 작게 보여준다.</summary>
     public Photo? Photo { get; init; }
+
+    /// <summary><see cref="RowStyle.Stepper"/>에서 값을 앞뒤로 바꾸는 일. 더 바꿀 수 없으면 없다.</summary>
+    public Action? OnPrevious { get; init; }
+    public Action? OnNext { get; init; }
 
     /// <summary>줄을 누르면 할 일. 없으면 누를 수 없다.</summary>
     public Action? OnClick { get; init; }

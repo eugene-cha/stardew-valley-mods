@@ -17,17 +17,18 @@ internal static class DayPlanner
         PhoneRow Header(string key) => new() { Text = translation.Get(key), Style = RowStyle.Header };
         PhoneRow Weather(string dayKey, string weather) => new()
         {
-            Text = translation.Get($"weather.{weather}").Default(weather),
+            Text = GetWeatherName(translation, weather),
             Detail = translation.Get(dayKey),
             CursorIcon = GetWeatherIcon(weather)
         };
         string DaysLeft(int days) => days == 0 ? translation.Get("today.today") : $"D-{days}";
 
+        (string today, string tomorrow) = GetWeather();
         var rows = new List<PhoneRow>
         {
             Header("today.weather"),
-            Weather("today.today", Game1.netWorldState.Value.GetWeatherForLocation("Default").Weather),
-            Weather("today.tomorrow", GetTomorrowWeather())
+            Weather("today.today", today),
+            Weather("today.tomorrow", tomorrow)
         };
         if (Game1.MasterPlayer.hasOrWillReceiveMail("Visited_Island"))
             rows.Add(Weather("today.island", Game1.netWorldState.Value.GetWeatherForLocation("Island").WeatherForTomorrow));
@@ -74,10 +75,16 @@ internal static class DayPlanner
         return days;
     }
 
-    private static string GetTomorrowWeather()
+    /// <summary>마을의 오늘과 내일 날씨.</summary>
+    public static (string Today, string Tomorrow) GetWeather()
     {
         string planned = Game1.IsMasterGame ? Game1.weatherForTomorrow : Game1.netWorldState.Value.WeatherForTomorrow;
-        return Game1.getWeatherModificationsForDate(GetDate(1), planned);
+        return (Game1.netWorldState.Value.GetWeatherForLocation("Default").Weather, Game1.getWeatherModificationsForDate(GetDate(1), planned));
+    }
+
+    public static string GetWeatherName(ITranslationHelper translation, string weather)
+    {
+        return translation.Get($"weather.{weather}").Default(weather);
     }
 
     /// <summary>다가오는 축제를 가까운 순서로 구한다. 여러 날 열리거나 매주 열리는 축제는 가장 가까운 날만 나온다.</summary>
@@ -104,7 +111,7 @@ internal static class DayPlanner
     }
 
     /// <summary>게임 화면 오른쪽 위의 날씨 그림.</summary>
-    private static Rectangle GetWeatherIcon(string weather)
+    public static Rectangle GetWeatherIcon(string weather)
     {
         int index = weather switch
         {

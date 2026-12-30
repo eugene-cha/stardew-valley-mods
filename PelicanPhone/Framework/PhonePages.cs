@@ -8,7 +8,7 @@ namespace EugeneCha.PelicanPhone.Framework;
 internal sealed class PhonePages
 {
     /// <summary>게임의 친목 메뉴에 나오는 선물상자.</summary>
-    private static readonly Rectangle GiftIcon = new(229, 410, 14, 14);
+    public static readonly Rectangle GiftIcon = new(229, 410, 14, 14);
 
     private readonly ITranslationHelper Translation;
     private readonly IGiftDeliveryApi? Gifts;
@@ -198,7 +198,7 @@ internal sealed class PhonePages
             foreach ((string text, Action send) in choices)
                 rows.Add(new PhoneRow { Text = text, Style = RowStyle.Choice, OnClick = () => { send(); onAnswered(); } });
             if (choices.Count > 0)
-                rows.Add(new PhoneRow { Text = this.Translation.Get("chat.other-replies"), Style = RowStyle.Button, OnClick = () => { this.Conversation.ShowOtherChoices(); onAnswered(); } });
+                rows.Add(new PhoneRow { Text = this.Translation.Get("chat.other-replies"), Style = RowStyle.QuietButton, OnClick = () => { this.Conversation.ShowOtherChoices(); onAnswered(); } });
         }
         if (this.HasGifts && npc is not null)
             rows.Add(new PhoneRow { Text = this.Translation.Get("friends.gift"), CursorIcon = GiftIcon, Style = RowStyle.IconButton, OnClick = () => onGift(npc) });
@@ -281,24 +281,35 @@ internal sealed class PhonePages
         return rows.Count > 0 ? rows : this.Message("friends.none");
     }
 
-    /// <summary>글자 크기와 배경화면을 바꾸는 화면.</summary>
-    public List<PhoneRow> GetSettings(Action<float> onTextScaleChanged, Action onOpenWallpapers)
+    /// <summary>글자 크기, 화면 모양, 배경화면을 바꾸는 화면.</summary>
+    public List<PhoneRow> GetSettings(Action<float> onTextScaleChanged, Action<PhoneTheme> onThemeChanged, Action onOpenWallpapers)
     {
-        var rows = new List<PhoneRow> { new() { Text = this.Translation.Get("settings.text-size"), Style = RowStyle.Header } };
-        foreach ((string name, float scale) in TextScales)
+        // 설정 파일에 다른 크기를 적었으면 가장 가까운 것에서 시작한다
+        int current = 0;
+        for (int i = 1; i < TextScales.Length; i++)
         {
-            bool isSelected = PhoneDraw.TextScale == scale;
-            rows.Add(new PhoneRow
-            {
-                Text = this.Translation.Get($"settings.text-size.{name}"),
-                Detail = isSelected ? this.Translation.Get("settings.selected").ToString() : null,
-                IsHighlighted = isSelected,
-                OnClick = isSelected ? null : () => onTextScaleChanged(scale)
-            });
+            if (Math.Abs(TextScales[i].Scale - PhoneDraw.TextScale) < Math.Abs(TextScales[current].Scale - PhoneDraw.TextScale))
+                current = i;
         }
-        rows.Add(new PhoneRow { Text = this.Translation.Get("app.wallpapers"), Style = RowStyle.Header });
-        rows.Add(new PhoneRow { Text = this.Translation.Get("settings.wallpapers"), Detail = ">", OnClick = onOpenWallpapers });
-        return rows;
+        return new List<PhoneRow>
+        {
+            this.GetStepper("settings.text-size", TextScales.Select(entry => entry.Name).ToArray(), current, i => onTextScaleChanged(TextScales[i].Scale)),
+            this.GetStepper("settings.theme", PhoneTheme.All.Select(theme => theme.Id).ToArray(), Array.IndexOf(PhoneTheme.All, PhoneTheme.Current), i => onThemeChanged(PhoneTheme.All[i])),
+            new() { Text = this.Translation.Get("app.wallpapers"), Detail = ">", OnClick = onOpenWallpapers }
+        };
+    }
+
+    /// <param name="onChanged">고른 값의 번호로 할 일.</param>
+    private PhoneRow GetStepper(string key, string[] names, int current, Action<int> onChanged)
+    {
+        return new PhoneRow
+        {
+            Text = this.Translation.Get(key),
+            Detail = this.Translation.Get($"{key}.{names[current]}"),
+            Style = RowStyle.Stepper,
+            OnPrevious = current > 0 ? () => onChanged(current - 1) : null,
+            OnNext = current < names.Length - 1 ? () => onChanged(current + 1) : null
+        };
     }
 
     private PhoneRow GetWallpaperButton(Photo photo, Action onChanged)
@@ -317,7 +328,7 @@ internal sealed class PhonePages
     }
 
     /// <summary>대화방 목록에 보여줄 마지막 말풍선.</summary>
-    private string Summarize(ChatMessage message)
+    public string Summarize(ChatMessage message)
     {
         if (message.FromMe && message.ItemId is not null)
             return this.Translation.Get("messages.sent", new { item = message.Text });

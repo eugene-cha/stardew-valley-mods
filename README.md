@@ -5,7 +5,7 @@
 | 모드 | 설명 | 상태 |
 |---|---|---|
 | [Gift Delivery](GiftDelivery) | 우편함에서 주민에게 소포로 선물 보내기 | 개발 중 (0.3.1) |
-| [Pelican Phone](PelicanPhone) | 할 일, 날씨, 생일을 알려주고 주민과 메시지를 주고받는 휴대폰 | 개발 중 (0.15.0) |
+| [Pelican Phone](PelicanPhone) | 할 일, 날씨, 생일을 알려주고 주민과 메시지를 주고받는 휴대폰 | 개발 중 (0.16.0) |
 | [Pelican Phone - Village News](PelicanPhoneNews) | 휴대폰에 주민들의 소식 앱 더하기 | 개발 중 (0.3.0) |
 | [Pelican Phone - Errands](PelicanPhoneErrands) | 휴대폰에 게시판 의뢰 앱 더하기 | 개발 중 (0.1.2) |
 
@@ -23,4 +23,4 @@
 
 ## 라이선스
 
-[MIT](LICENSE)
+[MIT](LICENSE). Pelican Phone에 들어 있는 글꼴 [Galmuri](https://github.com/quiple/galmuri)는 [SIL Open Font License](PelicanPhone/assets/fonts/LICENSE.txt)를 따릅니다.
