@@ -298,8 +298,9 @@ internal sealed class PhonePages
         return rows.Count > 0 ? rows : this.Message("friends.none");
     }
 
-    /// <summary>글자 크기, 화면 모양, 배경화면을 바꾸는 화면.</summary>
-    public List<PhoneRow> GetSettings(Action<float> onTextScaleChanged, Action<PhoneTheme> onThemeChanged, Action onOpenWallpapers)
+    /// <summary>글자 크기, 화면 모양, 날씨 효과, 배경화면을 바꾸는 화면.</summary>
+    /// <param name="onChanged">값을 바꾼 뒤 할 일.</param>
+    public List<PhoneRow> GetSettings(Action onChanged, Action onOpenWallpapers)
     {
         // 설정 파일에 다른 크기를 적었으면 가장 가까운 것에서 시작한다
         int current = 0;
@@ -310,22 +311,30 @@ internal sealed class PhonePages
         }
         return new List<PhoneRow>
         {
-            this.GetStepper("settings.text-size", TextScales.Select(entry => entry.Name).ToArray(), current, i => onTextScaleChanged(TextScales[i].Scale)),
-            this.GetStepper("settings.theme", PhoneTheme.All.Select(theme => theme.Id).ToArray(), Array.IndexOf(PhoneTheme.All, PhoneTheme.Current), i => onThemeChanged(PhoneTheme.All[i])),
+            this.GetStepper("settings.text-size", TextScales.Select(entry => entry.Name).ToArray(), current, i => PhoneDraw.TextScale = TextScales[i].Scale, onChanged),
+            this.GetStepper("settings.theme", PhoneTheme.All.Select(theme => theme.Id).ToArray(), Array.IndexOf(PhoneTheme.All, PhoneTheme.Current), i => PhoneTheme.Current = PhoneTheme.All[i], onChanged),
+            this.GetStepper("settings.weather", new[] { "off", "on" }, WeatherEffect.IsEnabled ? 1 : 0, i => WeatherEffect.IsEnabled = i == 1, onChanged),
             new() { Text = this.Translation.Get("app.wallpapers"), Detail = ">", OnClick = onOpenWallpapers }
         };
     }
 
-    /// <param name="onChanged">고른 값의 번호로 할 일.</param>
-    private PhoneRow GetStepper(string key, string[] names, int current, Action<int> onChanged)
+    /// <param name="set">고른 값의 번호로 설정을 바꾼다.</param>
+    /// <param name="onChanged">바꾼 뒤 할 일.</param>
+    private PhoneRow GetStepper(string key, string[] names, int current, Action<int> set, Action onChanged)
     {
+        void Choose(int index)
+        {
+            set(index);
+            onChanged();
+        }
+
         return new PhoneRow
         {
             Text = this.Translation.Get(key),
             Detail = this.Translation.Get($"{key}.{names[current]}"),
             Style = RowStyle.Stepper,
-            OnPrevious = current > 0 ? () => onChanged(current - 1) : null,
-            OnNext = current < names.Length - 1 ? () => onChanged(current + 1) : null
+            OnPrevious = current > 0 ? () => Choose(current - 1) : null,
+            OnNext = current < names.Length - 1 ? () => Choose(current + 1) : null
         };
     }
 

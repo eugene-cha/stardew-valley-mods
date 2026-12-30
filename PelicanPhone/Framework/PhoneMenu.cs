@@ -20,6 +20,9 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>답 고르기를 고정하려면 대화가 적어도 이만큼 보여야 한다.</summary>
     private const int MinChatHeight = 170;
     private const int ScrollStep = 112;
+    /// <summary>구름이 1초에 흘러가는 거리(그림의 픽셀 단위).</summary>
+    private const double CloudSpeed = 0.7;
+
     private const int ThumbnailsPerRow = 3;
 
     /// <summary>대화방 위쪽에 크게 보여주는 초상화 자리. 창이 낮으면 쓰지 않는다.</summary>
@@ -37,8 +40,7 @@ internal sealed class PhoneMenu : IClickableMenu
     private readonly ITranslationHelper Translation;
     private readonly List<Wallpaper> Wallpapers;
     private readonly Action<Wallpaper> OnWallpaperChanged;
-    private readonly Action<float> OnTextScaleChanged;
-    private readonly Action<PhoneTheme> OnThemeChanged;
+    private readonly Action OnSettingsChanged;
     private Wallpaper CurrentWallpaper;
     private readonly HomeScreen Home;
     private readonly PhoneList List = new() { BottomPadding = FooterHeight };
@@ -63,6 +65,9 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>열려 있는 앱. 홈 화면이면 <c>null</c>.</summary>
     private PhoneApp? CurrentApp;
 
+    /// <summary>홈 화면을 연 시각. 구름은 이때부터 흐른다.</summary>
+    private long HomeOpenedAt;
+
     /// <summary>제목 막대의 글.</summary>
     private string Title = "";
 
@@ -82,12 +87,10 @@ internal sealed class PhoneMenu : IClickableMenu
     private int VisibleThumbnailRows => Math.Max(1, (this.List.Bounds.Height - FooterHeight) / ThumbnailRowHeight);
 
     /// <param name="onWallpaperChanged">배경화면을 새로 고르면 저장하도록 호출된다.</param>
-    /// <param name="onTextScaleChanged">글자 크기를 바꾸면 저장하도록 호출된다.</param>
-    /// <param name="onThemeChanged">화면 모양을 바꾸면 저장하도록 호출된다.</param>
-    public PhoneMenu(PhonePages pages, ChatLog chats, Camera camera, Extensions extensions, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged, Action<float> onTextScaleChanged, Action<PhoneTheme> onThemeChanged)
+    /// <param name="onSettingsChanged">글자 크기, 화면 모양, 날씨 효과를 바꾸면 저장하도록 호출된다.</param>
+    public PhoneMenu(PhonePages pages, ChatLog chats, Camera camera, Extensions extensions, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged, Action onSettingsChanged)
     {
-        this.OnThemeChanged = onThemeChanged;
-        this.OnTextScaleChanged = onTextScaleChanged;
+        this.OnSettingsChanged = onSettingsChanged;
         this.Wallpapers = wallpapers;
         this.CurrentWallpaper = currentWallpaper;
         this.OnWallpaperChanged = onWallpaperChanged;
@@ -212,6 +215,7 @@ internal sealed class PhoneMenu : IClickableMenu
     private void OpenHome()
     {
         this.CurrentApp = null;
+        this.HomeOpenedAt = Environment.TickCount64;
         this.GoBack = null;
         this.RefreshHome();
     }
@@ -245,24 +249,17 @@ internal sealed class PhoneMenu : IClickableMenu
         else if (app == PhoneApp.Camera)
             this.Camera.Start();
         else if (app == PhoneApp.Settings)
-            rows = this.Pages.GetSettings(this.SetTextScale, this.SetTheme, () => this.OpenApp(PhoneApp.Wallpapers));
+            rows = this.Pages.GetSettings(this.ApplySettings, () => this.OpenApp(PhoneApp.Wallpapers));
         else if (app.Extension is not null)
             rows = this.BuildRows(() => this.OpenApp(app), app.Extension.Build);
         this.Show(this.Home.GetName(app), rows, app == PhoneApp.Wallpapers ? () => this.OpenApp(PhoneApp.Settings) : this.OpenHome);
         this.IsShooting = app == PhoneApp.Camera;
     }
 
-    private void SetTextScale(float scale)
+    /// <summary>바뀐 설정으로 화면을 다시 배치하고 저장한다.</summary>
+    private void ApplySettings()
     {
-        PhoneDraw.TextScale = scale;
-        this.OnTextScaleChanged(scale);
-        this.OpenApp(PhoneApp.Settings);
-    }
-
-    private void SetTheme(PhoneTheme theme)
-    {
-        PhoneTheme.Current = theme;
-        this.OnThemeChanged(theme);
+        this.OnSettingsChanged();
         this.UpdateLayout();
         this.OpenApp(PhoneApp.Settings);
     }
@@ -397,13 +394,23 @@ internal sealed class PhoneMenu : IClickableMenu
         if (photo is not null)
             photo.DrawWallpaper(b, area);
         else
-            this.CurrentWallpaper.Draw(b, area);
+        {
+            double drift = WeatherEffect.IsEnabled ? (Environment.TickCount64 - this.HomeOpenedAt) / 1000.0 * CloudSpeed : 0;
+            this.CurrentWallpaper.Draw(b, area, drift: drift);
+        }
 
         // 파스텔 조각의 뒤는 옅게 하고, 사진 위에 바로 쓰는 시계는 읽히도록 조금 어둡게 한다
         if (theme.IsPixel)
             PhoneDraw.Fill(b, area, theme.Screen * 0.45f);
         else if (photo is not null)
             PhoneDraw.Fill(b, area, Color.Black * 0.2f);
+        // 픽셀 타일은 시계 조각 안에 날씨를 그린다
+        if (WeatherEffect.IsEnabled && !theme.IsPixel)
+        {
+            if (photo is null && this.CurrentWallpaper.HasSky)
+                WeatherEffect.DrawSky(b, area, this.Home.Weather);
+            WeatherEffect.Draw(b, area, this.Home.Weather, Environment.TickCount64 / 1000.0);
+        }
         // 사진의 픽셀이 화면 밖으로 조금 넘친 것을 덮는다
         PhoneDraw.Fill(b, new Rectangle(area.X, area.Y - 8, area.Width, 8), theme.Body);
         PhoneDraw.Fill(b, new Rectangle(area.X, area.Bottom, area.Width, 8), theme.Body);

@@ -24,6 +24,9 @@ internal sealed class Wallpaper
         new("winter", new Color(108, 144, 184), new Color(206, 224, 238), Pattern.Snow)
     };
 
+    /// <summary>바다 그림의 오른쪽 끝까지 흘러갈 수 있는 거리.</summary>
+    private const int MaxDrift = 560;
+
     private readonly Color Top;
     private readonly Color Bottom;
     private readonly Pattern Decoration;
@@ -31,6 +34,9 @@ internal sealed class Wallpaper
 
     /// <summary>설정에 저장하는 이름. 사용자 그림은 파일 이름이다.</summary>
     public string Id { get; }
+
+    /// <summary>날씨에 따라 하늘이 달라지는 배경인지.</summary>
+    public bool HasSky => this.Decoration == Pattern.Ocean && !this.IsImage;
 
     public bool IsImage => this.Image is not null;
 
@@ -74,7 +80,8 @@ internal sealed class Wallpaper
     }
 
     /// <param name="clip">기본 배경은 이 밖으로 그리지 않는다.</param>
-    public void Draw(SpriteBatch b, Rectangle area, Rectangle? clip = null)
+    /// <param name="drift">구름이 흘러간 거리(그림의 픽셀 단위). 오른쪽으로 한 픽셀까지 넘쳐 그릴 수 있다.</param>
+    public void Draw(SpriteBatch b, Rectangle area, Rectangle? clip = null, double drift = 0)
     {
         if (this.Image is not null)
         {
@@ -88,6 +95,16 @@ internal sealed class Wallpaper
             Rectangle source = area.Height > area.Width
                 ? new Rectangle(822, 220, 146 * area.Width / area.Height, 146)
                 : new Rectangle(761, 258, 210, 210 * area.Height / area.Width);
+            if (drift > 0)
+            {
+                // 픽셀 사이의 움직임도 보이도록 한 줄 더 그리고 왼쪽으로 조금씩 민다
+                drift = Math.Min(drift, MaxDrift);
+                float scale = (float)area.Width / source.Width;
+                area.X -= (int)(drift % 1 * scale);
+                area.Width += (int)scale;
+                source.X += (int)drift;
+                source.Width++;
+            }
             b.Draw(Game1.content.Load<Texture2D>("LooseSprites/Cloudy_Ocean_BG"), area, source, Color.White);
             return;
         }

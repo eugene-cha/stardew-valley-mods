@@ -28,6 +28,7 @@ internal sealed class ModEntry : Mod
         this.Config = helper.ReadConfig<ModConfig>();
         PhoneDraw.TextScale = Math.Clamp(this.Config.TextScale, 0.7f, 1.5f);
         PhoneTheme.Current = PhoneTheme.Get(this.Config.Theme);
+        WeatherEffect.IsEnabled = this.Config.WeatherEffects;
         PixelFont.Initialize(helper);
         this.Chats = new ChatLog(this.ModManifest.UniqueID, this.Monitor);
         var lines = new VillagerLines(helper.Translation, this.Chats);
@@ -150,13 +151,11 @@ internal sealed class ModEntry : Mod
         {
             this.Config.Wallpaper = wallpaper.Id;
             this.Helper.WriteConfig(this.Config);
-        }, scale =>
+        }, () =>
         {
-            this.Config.TextScale = scale;
-            this.Helper.WriteConfig(this.Config);
-        }, theme =>
-        {
-            this.Config.Theme = theme.Id;
+            this.Config.TextScale = PhoneDraw.TextScale;
+            this.Config.Theme = PhoneTheme.Current.Id;
+            this.Config.WeatherEffects = WeatherEffect.IsEnabled;
             this.Helper.WriteConfig(this.Config);
         });
     }

@@ -23,4 +23,7 @@ public sealed class ModConfig
 
     /// <summary>화면 모양: <c>cards</c>(맑은 하늘) 또는 <c>widgets</c>(픽셀 타일). 설정 앱에서 바꿀 수 있다.</summary>
     public string Theme { get; set; } = "cards";
+
+    /// <summary>홈 화면에 비와 눈을 내리게 할지. 휴대폰의 설정 앱에서 바꾼다.</summary>
+    public bool WeatherEffects { get; set; } = true;
 }

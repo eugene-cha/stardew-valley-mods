@@ -52,6 +52,9 @@ internal sealed class HomeScreen
     private (NPC Npc, int Days)? Birthday;
     private string LastMessage = "";
 
+    /// <summary>오늘 날씨의 게임 안 이름.</summary>
+    public string Weather { get; private set; } = "";
+
     /// <summary>앱과 누르는 자리.</summary>
     public List<(PhoneApp App, Rectangle Bounds)> Apps { get; } = new();
 
@@ -78,6 +81,7 @@ internal sealed class HomeScreen
         this.Today = this.Translation.Get($"home.today.{today}").Default(DayPlanner.GetWeatherName(this.Translation, today));
         this.Tomorrow = this.Translation.Get($"home.tomorrow.{tomorrow}").Default(DayPlanner.GetWeatherName(this.Translation, tomorrow));
         this.TomorrowName = DayPlanner.GetWeatherName(this.Translation, tomorrow);
+        this.Weather = today;
         this.WeatherIcon = DayPlanner.GetWeatherIcon(today);
         this.Birthday = Friends.GetNextBirthday();
 
@@ -244,6 +248,9 @@ internal sealed class HomeScreen
     private void DrawClockTile(SpriteBatch b, Rectangle tile)
     {
         PhoneTheme theme = PhoneTheme.Current;
+        if (WeatherEffect.IsEnabled)
+            WeatherEffect.Draw(b, new Rectangle(tile.X + 8, tile.Y + 8, tile.Width - 16, tile.Height - 16), this.Weather, Environment.TickCount64 / 1000.0, isOnTile: true);
+
         const int weatherWidth = 140;
         int left = tile.X + 20;
         int width = tile.Width - weatherWidth - 48;
