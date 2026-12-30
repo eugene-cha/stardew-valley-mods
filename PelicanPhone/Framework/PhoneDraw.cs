@@ -16,6 +16,15 @@ internal static class PhoneDraw
     /// <summary>게임 글꼴의 줄에서 글자의 가운데가 놓이는 높이. 글자가 조금 위에 있다.</summary>
     private const float GlyphCenter = 0.44f;
 
+    /// <summary>흐르는 글: 이만큼 줄여서 들어가면 흘리지 않는다.</summary>
+    private const float MarqueeShrink = 0.9f;
+
+    /// <summary>흐르는 글: 1초에 가는 거리, 처음에 멈춰 있는 시간(초), 뒤따라오는 글과의 사이, 끝에서 흐려지는 폭.</summary>
+    private const double MarqueeSpeed = 42;
+    private const double MarqueePause = 2;
+    private const int MarqueeGap = 56;
+    private const int MarqueeFade = 12;
+
     /// <summary>둥근 모서리의 그림. 반지름마다 한 번만 만든다.</summary>
     private static readonly Dictionary<(int Radius, bool IsMask), Texture2D> Circles = new();
 
@@ -167,6 +176,37 @@ internal static class PhoneDraw
     public static void CenteredText(SpriteBatch b, string text, int centerX, int centerY, Color color, float scale = 1f, int maxWidth = int.MaxValue, bool shadow = false, bool isBold = false)
     {
         Draw(b, text, centerX, centerY, 0.5f, color, scale, maxWidth, shadow, isBold);
+    }
+
+    /// <summary>한 줄에 조금 넘치는 글은 줄여 그리고, 많이 넘치는 글은 크기를 지키며 왼쪽으로 흘려 보여준다.</summary>
+    /// <param name="time">글이 흐르기 시작한 뒤 지난 시간(초). 처음에는 잠시 멈춰 있다.</param>
+    /// <param name="isCentered">자리에 들어가는 글을 가운데에 둘지.</param>
+    public static void Marquee(SpriteBatch b, string text, int x, int width, int centerY, Color color, double time, bool isCentered = false, bool isBold = false)
+    {
+        int textWidth = (int)GetTextWidth(text);
+        if (textWidth * MarqueeShrink <= width)
+        {
+            Draw(b, text, isCentered ? x + width / 2 : x, centerY, isCentered ? 0.5f : 0f, color, 1f, width, shadow: false, isBold);
+            return;
+        }
+
+        // 끝까지 흐르면 같은 글이 뒤따라 들어와 처음 모습으로 이어진다
+        int distance = textWidth + MarqueeGap;
+        double elapsed = time % (MarqueePause + distance / MarqueeSpeed);
+        int offset = (int)(Math.Max(0, elapsed - MarqueePause) * MarqueeSpeed);
+        foreach (int start in new[] { x - offset, x - offset + distance })
+        {
+            for (int i = 0; i < text.Length; i++)
+            {
+                string letter = text[i].ToString();
+                int left = start + (int)GetTextWidth(text[..i]);
+                int right = left + (int)GetTextWidth(letter);
+                // 자리 밖으로 나가는 글자는 잘리는 대신 흐려지며 사라진다
+                float alpha = Math.Min(1f - (x - left) / (float)MarqueeFade, (x + width + MarqueeFade / 2 - right) / (float)MarqueeFade);
+                if (letter != " " && alpha > 0f)
+                    Draw(b, letter, left, centerY, 0f, color * Math.Min(1f, alpha), 1f, int.MaxValue, shadow: false, isBold);
+            }
+        }
     }
 
     /// <summary>폭에 맞춰 줄을 나눈다. 낱말이 한 줄보다 길거나 띄어쓰기가 없는 언어는 글자에서 나눈다.</summary>

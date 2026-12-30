@@ -65,9 +65,6 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>열려 있는 앱. 홈 화면이면 <c>null</c>.</summary>
     private PhoneApp? CurrentApp;
 
-    /// <summary>홈 화면을 연 시각. 구름은 이때부터 흐른다.</summary>
-    private long HomeOpenedAt;
-
     /// <summary>제목 막대의 글.</summary>
     private string Title = "";
 
@@ -215,7 +212,7 @@ internal sealed class PhoneMenu : IClickableMenu
     private void OpenHome()
     {
         this.CurrentApp = null;
-        this.HomeOpenedAt = Environment.TickCount64;
+        this.Home.OpenedAt = Environment.TickCount64;
         this.GoBack = null;
         this.RefreshHome();
     }
@@ -395,7 +392,7 @@ internal sealed class PhoneMenu : IClickableMenu
             photo.DrawWallpaper(b, area);
         else
         {
-            double drift = WeatherEffect.IsEnabled ? (Environment.TickCount64 - this.HomeOpenedAt) / 1000.0 * CloudSpeed : 0;
+            double drift = WeatherEffect.IsEnabled ? this.Home.OpenTime * CloudSpeed : 0;
             this.CurrentWallpaper.Draw(b, area, drift: drift);
         }
 

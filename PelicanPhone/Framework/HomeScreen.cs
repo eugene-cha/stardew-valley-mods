@@ -55,6 +55,12 @@ internal sealed class HomeScreen
     /// <summary>오늘 날씨의 게임 안 이름.</summary>
     public string Weather { get; private set; } = "";
 
+    /// <summary>홈 화면을 연 시각. 구름과 긴 글은 이때부터 흐른다.</summary>
+    public long OpenedAt { get; set; }
+
+    /// <summary>홈 화면을 연 뒤 지난 시간(초).</summary>
+    public double OpenTime => (Environment.TickCount64 - this.OpenedAt) / 1000.0;
+
     /// <summary>앱과 누르는 자리.</summary>
     public List<(PhoneApp App, Rectangle Bounds)> Apps { get; } = new();
 
@@ -201,10 +207,10 @@ internal sealed class HomeScreen
             int textX = this.Summary.X + 82;
             int maxWidth = this.Summary.Right - 12 - textX;
             PhoneDraw.Sprite(b, Game1.mouseCursors, this.WeatherIcon, new Point(iconX, this.Summary.Y + 32), 48);
-            PhoneDraw.Text(b, this.Translation.Get("home.weather", new { today = this.Today, tomorrow = this.Tomorrow }), textX, this.Summary.Y + 32, theme.Text, maxWidth: maxWidth);
+            PhoneDraw.Marquee(b, this.Translation.Get("home.weather", new { today = this.Today, tomorrow = this.Tomorrow }), textX, maxWidth, this.Summary.Y + 32, theme.Text, this.OpenTime);
             PhoneDraw.Fill(b, new Rectangle(this.Summary.X + 20, this.Summary.Y + 60, this.Summary.Width - 40, 2), theme.Quiet);
             PhoneDraw.Sprite(b, Game1.mouseCursors, PhonePages.GiftIcon, new Point(iconX, this.Summary.Y + 95), 42);
-            PhoneDraw.Text(b, this.GetBirthdayText(), textX, this.Summary.Y + 95, theme.Text, maxWidth: maxWidth);
+            PhoneDraw.Marquee(b, this.GetBirthdayText(), textX, maxWidth, this.Summary.Y + 95, theme.Text, this.OpenTime);
         }
 
         PhoneDraw.Panel(b, this.AppCard, Color.White * 0.94f, 30);
@@ -259,7 +265,7 @@ internal sealed class HomeScreen
 
         int centerX = tile.Right - 16 - weatherWidth / 2;
         PhoneDraw.Sprite(b, Game1.mouseCursors, this.WeatherIcon, new Point(centerX, tile.Y + tile.Height * 2 / 5), tile.Height >= 150 ? 96 : 72);
-        PhoneDraw.CenteredText(b, this.Translation.Get("home.tomorrow", new { weather = this.TomorrowName }), centerX, tile.Bottom - tile.Height / 5, theme.Text, maxWidth: weatherWidth);
+        PhoneDraw.Marquee(b, this.Translation.Get("home.tomorrow", new { weather = this.TomorrowName }), centerX - weatherWidth / 2, weatherWidth, tile.Bottom - tile.Height / 5, theme.Text, this.OpenTime, isCentered: true);
     }
 
     private void DrawBirthdayTile(SpriteBatch b, Rectangle tile)
@@ -275,8 +281,8 @@ internal sealed class HomeScreen
         (string name, string text) = this.Birthday is { } birthday
             ? (birthday.Npc.displayName, birthday.Days == 0 ? this.Translation.Get("home.birthday.today").ToString() : this.Translation.Get("home.birthday.soon", new { days = birthday.Days }).ToString())
             : (this.Translation.Get("home.birthday.week").ToString(), this.Translation.Get("home.birthday.none").ToString());
-        PhoneDraw.Text(b, name, left, bottomY - lineHeight, theme.Text, maxWidth: width - 2, isBold: true);
-        PhoneDraw.Text(b, text, left, bottomY, theme.Text, maxWidth: width);
+        PhoneDraw.Marquee(b, name, left, width - 2, bottomY - lineHeight, theme.Text, this.OpenTime, isBold: true);
+        PhoneDraw.Marquee(b, text, left, width, bottomY, theme.Text, this.OpenTime);
     }
 
     private void DrawMessageTile(SpriteBatch b, Rectangle tile)
