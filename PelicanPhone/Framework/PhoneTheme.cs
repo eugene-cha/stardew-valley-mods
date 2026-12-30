@@ -12,7 +12,7 @@ internal sealed class PhoneTheme
         TextSize = 0.82f,
         LineSpacing = 0.92f,
         Body = new Color(30, 42, 44),
-        Screen = new Color(230, 240, 237),
+        Screen = new Color(244, 246, 247),
         Text = new Color(31, 58, 54),
         SubText = new Color(72, 100, 94),
         Accent = new Color(47, 111, 98),
@@ -45,7 +45,7 @@ internal sealed class PhoneTheme
         Id = "widgets",
         IsPixel = true,
         Body = new Color(11, 35, 32),
-        Screen = new Color(214, 240, 228),
+        Screen = new Color(205, 231, 252),
         Text = new Color(23, 50, 45),
         SubText = new Color(62, 94, 87),
         Accent = new Color(15, 58, 51),
@@ -55,7 +55,7 @@ internal sealed class PhoneTheme
         Liked = Color.White,
         Action = new Color(15, 58, 51),
         ActionText = Color.White,
-        CardColors = new[] { new Color(255, 231, 184), new Color(207, 227, 242), new Color(255, 206, 214), new Color(217, 239, 190), new Color(222, 211, 255) },
+        CardColors = new[] { new Color(255, 231, 184), new Color(160, 209, 248), new Color(255, 206, 214), new Color(217, 239, 190), new Color(222, 211, 255) },
         ChoiceColors = new[] { new Color(185, 226, 140), new Color(143, 208, 255), new Color(255, 231, 184), new Color(221, 229, 236) },
         AppColors = new()
         {
