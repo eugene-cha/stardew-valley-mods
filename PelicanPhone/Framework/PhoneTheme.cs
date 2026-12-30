@@ -15,7 +15,7 @@ internal sealed class PhoneTheme
         Screen = new Color(240, 245, 251),
         Text = new Color(30, 46, 74),
         SubText = new Color(84, 102, 132),
-        Accent = new Color(52, 112, 188),
+        Accent = new Color(70, 128, 201),
         Highlight = new Color(255, 245, 222),
         Quiet = new Color(235, 242, 251),
         Sent = new Color(184, 217, 250),
