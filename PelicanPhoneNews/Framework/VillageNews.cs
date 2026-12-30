@@ -19,6 +19,9 @@ internal sealed class VillageNews
     private const int MaxPlayerComments = 4;
     private const int GiftPostChance = 40;
 
+    /// <summary>사진 표시가 없는 글에도 사진이 붙을 확률.</summary>
+    private const int ExtraPhotoChance = 65;
+
     /// <summary>전용 글이 없는 주민까지 넣어 글쓴이를 고를 확률.</summary>
     private const int AnyAuthorChance = 15;
 
@@ -132,7 +135,7 @@ internal sealed class VillageNews
             return;
 
         (int day, int time) = AddMinutes(Game1.Date.TotalDays, Game1.timeOfDay, Game1.random.Next(3, 16) * 10);
-        string photo = Game1.random.Next(2) == 0 ? this.Phone.TakePhotoAtHome(npcName, itemId) : this.Phone.TakePhotoOfItem(npcName, itemId);
+        string photo = this.Phone.TakePhoto(npcName, "item", time, itemId);
         this.AddLine(line, npcName, day, time, photo, Game1.random, new HashSet<string>());
     }
 
@@ -192,7 +195,7 @@ internal sealed class VillageNews
 
     private void AddLine(Line line, string author, int day, int time, string? photo, Random random, HashSet<string> commenters)
     {
-        var post = new NewsPost { NpcName = author, Text = InsertName(line.Text), Photo = photo ?? this.TakePhoto(line.PhotoTag, author, time), Day = day, Time = time };
+        var post = new NewsPost { NpcName = author, Text = InsertName(line.Text), Photo = photo ?? this.TakePhoto(line, author, time), Day = day, Time = time };
         foreach ((string npcName, string text) in line.Comments.Where(comment => commenters.Contains(comment.NpcName)))
         {
             (int commentDay, int commentTime) = AddMinutes(day, time, random.Next(1, 13) * 10);
@@ -216,7 +219,7 @@ internal sealed class VillageNews
         this.Log.Save();
     }
 
-    /// <summary>번역에서 글과 답글을 모은다. 글 뒤의 <c>| 사진</c>은 selfie, home 또는 물건 ID다.</summary>
+    /// <summary>번역에서 글과 답글을 모은다. 글 뒤의 <c>| 사진</c>은 selfie, home, any 또는 물건 ID이고, 뒤에 장소를 붙일 수 있다.</summary>
     private void LoadLines()
     {
         this.Lines.Clear();
@@ -257,15 +260,32 @@ internal sealed class VillageNews
             && npc.Birthday_Day == Game1.Date.DayOfMonth;
     }
 
-    private string? TakePhoto(string? tag, string npcName, int time)
+    /// <summary>글에 붙일 사진을 찍는다. 사진 표시가 없는 글도 생일이면 둘이 함께, 평소에는 가끔 찍는다.</summary>
+    private string? TakePhoto(Line line, string npcName, int time)
     {
-        return tag switch
+        if (line.PhotoTag is not null)
         {
-            null => null,
-            "selfie" when !Game1.isRaining => this.Phone.TakeSelfie(npcName, time),
-            "selfie" or "home" => this.Phone.TakePhotoAtHome(npcName),
-            _ => this.Phone.TakePhotoOfItem(npcName, tag)
-        };
+            string[] tag = line.PhotoTag.Split(' ');
+            string? location = tag.Length > 1 ? tag[1] : null;
+            return tag[0].StartsWith('(')
+                ? this.Phone.TakePhoto(npcName, "item", time, tag[0], location)
+                : this.Phone.TakePhoto(npcName, tag[0], time, null, location);
+        }
+
+        if (line.Kind.StartsWith("birthday-"))
+        {
+            string friendName = line.Kind["birthday-".Length..];
+            return IsNeighbor(npcName, friendName) ? this.Phone.TakePhoto(npcName, "selfie", time, friendName: friendName) : null;
+        }
+        bool isEveryday = line.Kind == Game1.Date.SeasonKey || line.Kind.StartsWith("daily");
+        return isEveryday && Game1.random.Next(100) < ExtraPhotoChance ? this.Phone.TakePhoto(npcName, "any", time) : null;
+    }
+
+    /// <summary>같은 마을에 살아 함께 사진을 찍을 만한지. 숨어 사는 주민은 아니다.</summary>
+    private static bool IsNeighbor(string npcName, string otherName)
+    {
+        string? region = Game1.getCharacterFromName(npcName)?.GetData()?.HomeRegion;
+        return region is not (null or "Other") && Game1.getCharacterFromName(otherName)?.GetData()?.HomeRegion == region;
     }
 
     private static string InsertName(string text)

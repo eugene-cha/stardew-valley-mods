@@ -191,8 +191,11 @@ internal sealed class PhonePages
         rows.AddRange(extraRows);
         if (npc is not null)
         {
-            foreach ((string text, Action send) in this.Conversation.GetChoices(npc))
+            List<(string Text, Action Send)> choices = this.Conversation.GetChoices(npc);
+            foreach ((string text, Action send) in choices)
                 rows.Add(new PhoneRow { Text = text, Style = RowStyle.Choice, OnClick = () => { send(); onAnswered(); } });
+            if (choices.Count > 0)
+                rows.Add(new PhoneRow { Text = this.Translation.Get("chat.other-replies"), Style = RowStyle.Button, OnClick = () => { this.Conversation.ShowOtherChoices(); onAnswered(); } });
         }
         if (this.HasGifts && npc is not null)
             rows.Add(new PhoneRow { Text = this.Translation.Get("friends.gift"), CursorIcon = GiftIcon, Style = RowStyle.IconButton, OnClick = () => onGift(npc) });

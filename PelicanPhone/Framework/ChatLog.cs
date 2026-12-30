@@ -125,10 +125,10 @@ internal sealed class ChatLog
         this.Add(npcName, new ChatMessage { FromMe = true, Text = text, Photo = photo });
     }
 
-    /// <summary>아직 답하지 않은 연락의 종류.</summary>
-    public string? GetTopic(string npcName)
+    /// <summary>아직 답하지 않은 연락.</summary>
+    public ChatMessage? GetTopicMessage(string npcName)
     {
-        return this.GetChat(npcName).LastOrDefault(message => message.Topic is not null)?.Topic;
+        return this.GetChat(npcName).LastOrDefault(message => message.Topic is not null);
     }
 
     public void ClearTopic(string npcName)

@@ -82,19 +82,9 @@ public sealed class PelicanPhoneApi : IPelicanPhoneApi
             this.Conversation.AddBonus(npc);
     }
 
-    public string TakeSelfie(string npcName, int time)
+    public string TakePhoto(string npcName, string kind, int time, string? itemId = null, string? locationName = null, string? friendName = null)
     {
-        return Photo.TakeSelfie(npcName, time).Serialize();
-    }
-
-    public string TakePhotoAtHome(string npcName, string? itemId = null)
-    {
-        return new Photo { Kind = Photo.Scene.Home, NpcName = npcName, ItemId = itemId, IsHappy = itemId is not null }.Serialize();
-    }
-
-    public string TakePhotoOfItem(string npcName, string itemId)
-    {
-        return new Photo { Kind = Photo.Scene.Gift, NpcName = npcName, ItemId = itemId }.Serialize();
+        return Photo.Take(npcName, kind, time, itemId, locationName, friendName).Serialize();
     }
 
     public string[] GetPeople(string photo)

@@ -74,8 +74,8 @@ internal sealed class Greeter
         {
             this.Plans.Remove(plan);
             bool hasSelfie = plan.Kind == "birthday" || (plan.Kind == "hello" && Game1.random.Next(100) < SelfieChance);
-            string text = this.Lines.Pick(plan.Npc, "text", plan.Kind, plan.Kind == "hello" && IsPartner(plan.Npc) ? "partner" : null);
-            this.Chats.AddMessage(plan.Npc.Name, text, hasSelfie ? Photo.TakeSelfie(plan.Npc.Name) : null, plan.Kind);
+            string text = this.Lines.Pick(plan.Npc, "text", plan.Kind, plan.Kind == "hello" && Friends.IsPartner(plan.Npc) ? "partner" : null);
+            this.Chats.AddMessage(plan.Npc.Name, text, hasSelfie ? Photo.Take(plan.Npc.Name, "selfie", Game1.timeOfDay) : null, plan.Kind);
             this.Chats.LastGreetingDay = Game1.Date.TotalDays;
             senders.Add(plan.Npc);
         }
@@ -86,11 +86,5 @@ internal sealed class Greeter
     private static int PickTime(Random random, int firstHour, int lastHour)
     {
         return random.Next(firstHour, lastHour) * 100 + random.Next(6) * 10;
-    }
-
-    private static bool IsPartner(NPC npc)
-    {
-        Friendship friendship = Game1.player.friendshipData[npc.Name];
-        return friendship.IsDating() || friendship.IsEngaged() || friendship.IsMarried();
     }
 }

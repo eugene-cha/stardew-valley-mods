@@ -46,7 +46,9 @@ internal static class PhoneDraw
         int right = Math.Min(source.Width, (int)Math.Ceiling((visible.Right - x) / scale));
         int bottom = Math.Min(source.Height, (int)Math.Ceiling((visible.Bottom - y) / scale));
         var part = new Rectangle(source.X + left, source.Y + top, right - left, bottom - top);
-        b.Draw(texture, new Rectangle(x + (int)(left * scale), y + (int)(top * scale), (int)(part.Width * scale), (int)(part.Height * scale)), part, Color.White);
+        // 양 끝의 위치를 각각 구해야 이어 붙인 그림 사이에 틈이 생기지 않는다
+        (int destLeft, int destTop) = ((int)(left * scale), (int)(top * scale));
+        b.Draw(texture, new Rectangle(x + destLeft, y + destTop, (int)(right * scale) - destLeft, (int)(bottom * scale) - destTop), part, Color.White);
     }
 
     public static void Text(SpriteBatch b, string text, int x, int centerY, Color color, bool alignRight = false, float scale = 1f)

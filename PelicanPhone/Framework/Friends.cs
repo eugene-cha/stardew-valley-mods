@@ -31,4 +31,11 @@ internal static class Friends
         }
         return null;
     }
+
+    /// <summary>사귀거나 결혼한 사이인지.</summary>
+    public static bool IsPartner(NPC npc)
+    {
+        return Game1.player.friendshipData.TryGetValue(npc.Name, out Friendship friendship)
+            && (friendship.IsDating() || friendship.IsEngaged() || friendship.IsMarried());
+    }
 }

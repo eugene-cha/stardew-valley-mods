@@ -12,17 +12,23 @@ public sealed class Photo
 {
     public enum Scene
     {
-        /// <summary>계절과 시간에 맞는 풍경 앞의 셀카.</summary>
+        /// <summary>얼굴이 크게 나온 셀카.</summary>
         Selfie,
 
-        /// <summary>집에서 찍은 모습. 선물이 있으면 탁자에 올려둔다.</summary>
+        /// <summary>장소를 모를 때 벽지와 바닥만으로 그리는 집.</summary>
         Home,
 
         /// <summary>선물만 가까이 찍은 사진.</summary>
         Gift,
 
         /// <summary>플레이어가 카메라로 찍은 게임 화면.</summary>
-        Camera
+        Camera,
+
+        /// <summary>누가 찍어준 전신사진. 선물이 있으면 들어 보인다.</summary>
+        Snapshot,
+
+        /// <summary>아무도 없는 풍경.</summary>
+        View
     }
 
     /// <summary>작은 사진의 크기. 큰 사진은 두 배다.</summary>
@@ -43,6 +49,7 @@ public sealed class Photo
     private static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
 
     private NPC? CachedNpc;
+    private NPC? CachedFriend;
 
     public Scene Kind { get; set; }
     public string NpcName { get; set; } = "";
@@ -52,7 +59,19 @@ public sealed class Photo
 
     public bool IsHappy { get; set; }
 
-    /// <summary>찍을 때의 풍경 (기본 배경화면 이름).</summary>
+    /// <summary>찍은 곳. 0.13.0까지 찍은 사진과, 찍을 만한 곳을 찾지 못한 사진에는 없다.</summary>
+    public PhotoPlace? Place { get; set; }
+
+    /// <summary>함께 찍은 주민.</summary>
+    public string? FriendName { get; set; }
+
+    /// <summary>전신사진에서 보는 방향의 첫 그림 번호 (0 앞, 4 오른쪽, 8 뒤, 12 왼쪽).</summary>
+    public int Pose { get; set; }
+
+    /// <summary>전신사진을 가까이에서 찍었는지.</summary>
+    public bool IsClose { get; set; }
+
+    /// <summary>장소가 없을 때의 풍경 (기본 배경화면 이름).</summary>
     public string Scenery { get; set; } = "day";
 
     /// <summary>카메라로 찍은 그림의 파일 이름 (<see cref="PhotoFiles"/>).</summary>
@@ -64,6 +83,9 @@ public sealed class Photo
 
     /// <summary>카메라에 찍힌 주민.</summary>
     public List<string> People { get; set; } = new();
+
+    [JsonIgnore]
+    private NPC? Friend => this.FriendName is null ? null : this.CachedFriend ??= Game1.getCharacterFromName(this.FriendName);
 
     [JsonIgnore]
     public NPC? Npc => this.CachedNpc ??= Game1.getCharacterFromName(this.NpcName);
@@ -82,21 +104,44 @@ public sealed class Photo
         if (Game1.random.Next(100) >= chance)
             return null;
 
-        var kind = (Scene)Game1.random.Next(3);
-        if (kind == Scene.Selfie && Game1.isRaining)
-            kind = Scene.Home;
-        return new Photo { Kind = kind, NpcName = npcName, ItemId = itemId, IsHappy = mood != "neutral", Scenery = GetScenery(Game1.timeOfDay) };
+        return Take(npcName, "item", Game1.timeOfDay, itemId, isHappy: mood != "neutral");
     }
 
-    public static Photo TakeSelfie(string npcName)
+    /// <summary>주민의 사진을 찍는다. 같은 종류라도 장소와 구도가 그때그때 다르다.</summary>
+    /// <param name="kind"><see cref="IPelicanPhoneApi.TakePhoto"/>의 종류.</param>
+    public static Photo Take(string npcName, string kind, int time, string? itemId = null, string? locationName = null, string? friendName = null, bool isHappy = true)
     {
-        return TakeSelfie(npcName, Game1.timeOfDay);
-    }
+        var photo = new Photo { NpcName = npcName, ItemId = itemId, FriendName = friendName, IsHappy = isHappy, Scenery = GetScenery(time) };
+        if (photo.Npc is { } npc)
+        {
+            photo.Place = locationName is not null ? PhotoSpots.FindIn(locationName, time) ?? PhotoSpots.Find(npc, time)
+                : kind == "home" ? PhotoSpots.FindHome(npc, time)
+                : PhotoSpots.Find(npc, time);
+        }
 
-    /// <param name="time">찍는 시각. 풍경의 하늘이 달라진다.</param>
-    public static Photo TakeSelfie(string npcName, int time)
-    {
-        return new Photo { Kind = Scene.Selfie, NpcName = npcName, IsHappy = true, Scenery = GetScenery(time) };
+        int roll = Game1.random.Next(100);
+        if (photo.Place is null)
+            photo.Kind = kind == "home" || Game1.isRaining ? Scene.Home : kind == "item" && roll < 50 ? Scene.Gift : Scene.Selfie;
+        else
+        {
+            photo.Kind = kind switch
+            {
+                "selfie" when roll < 60 => Scene.Selfie,
+                "item" when roll < 40 => Scene.Gift,
+                "item" when roll < 65 => Scene.Selfie,
+                "any" when friendName is null && roll < 25 => Scene.View,
+                "any" when roll < 60 => Scene.Selfie,
+                _ => Scene.Snapshot
+            };
+        }
+
+        // 둘이면 마주 보고, 혼자면 주로 앞을 본다
+        if (photo.Kind == Scene.Snapshot)
+        {
+            photo.Pose = friendName is not null ? 4 : itemId is not null ? 0 : new[] { 0, 0, 0, 4, 8, 12 }[Game1.random.Next(6)];
+            photo.IsClose = Game1.random.Next(2) == 0;
+        }
+        return photo;
     }
 
     /// <summary>다른 모드에 넘겨줄 글로 바꾼다.</summary>
@@ -113,7 +158,7 @@ public sealed class Photo
     /// <summary>같은 모습의 사진인지. 세이브를 불러오면 같은 사진도 다른 객체가 된다.</summary>
     public bool IsSame(Photo other)
     {
-        return (this.Kind, this.NpcName, this.ItemId, this.IsHappy, this.Scenery, this.File) == (other.Kind, other.NpcName, other.ItemId, other.IsHappy, other.Scenery, other.File);
+        return this.Serialize() == other.Serialize();
     }
 
     /// <summary>흰 테두리가 있는 사진을 그린다.</summary>
@@ -168,9 +213,12 @@ public sealed class Photo
             return;
         }
 
-        // 모드가 지워져 주민이 없으면 풍경이나 선물만 보여준다
-        if (this.Kind == Scene.Selfie)
-            this.DrawSelfie(b, area, unit, clip);
+        // 모드가 지워져 주민이나 장소가 없으면 남은 것만 보여준다
+        bool hasPlace = this.Place?.Exists() == true;
+        if (this.Kind is Scene.Snapshot or Scene.View && hasPlace)
+            this.DrawSnapshot(b, area, unit, clip, this.Place!);
+        else if (this.Kind is Scene.Selfie or Scene.View or Scene.Snapshot)
+            this.DrawSelfie(b, area, unit, clip, hasPlace);
         else if (this.Kind == Scene.Home && this.Npc is not null)
             this.DrawHome(b, area, unit, clip, this.Npc);
         else
@@ -207,19 +255,59 @@ public sealed class Photo
             PhoneDraw.Pixels(b, image, GetFrame(new Point(this.FocusX, this.FocusY), new Point(image.Width, image.Height)), area.X, area.Y, 1.5f * unit, clip);
     }
 
-    private void DrawSelfie(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
+    private void DrawSelfie(SpriteBatch b, Rectangle area, int unit, Rectangle clip, bool hasPlace)
     {
-        Wallpaper.GetBuiltIn(this.Scenery).Draw(b, area, clip);
+        if (hasPlace)
+            this.Place!.Draw(b, area, 1.5f * unit, clip);
+        else
+            Wallpaper.GetBuiltIn(this.Scenery).Draw(b, area, clip);
+
+        // 세로 화면에서는 얼굴을 조금 더 크게 둔다. 함께 찍은 주민은 뒤쪽 옆에, 선물은 오른쪽에 있다.
+        bool isTall = area.Height > area.Width;
+        int scale = isTall ? 5 : 2 * unit;
+        int shift = this.Friend is not null ? 15 * scale : this.ItemId is not null && !isTall ? 18 * scale : 0;
+        if (this.Friend is not null)
+            this.DrawFace(b, this.Friend, area.Center.X + shift, area.Bottom, scale, clip);
         if (this.Npc is not null)
-        {
-            // 세로 화면에서는 얼굴을 조금 더 크게, 가운데에 둔다. 선물이 없을 때도 가운데가 어울린다.
-            bool isTall = area.Height > area.Width;
-            int scale = isTall ? 5 : 2 * unit;
-            int x = isTall || this.ItemId is null ? area.Center.X - 32 * scale : area.X + 12 * unit;
-            Rectangle face = Game1.getSourceRectForStandardTileSheet(this.Npc.Portrait, this.IsHappy ? 1 : 0, 64, 64);
-            PhoneDraw.Pixels(b, this.Npc.Portrait, face, x, area.Bottom - 64 * scale, scale, clip);
-        }
+            this.DrawFace(b, this.Npc, area.Center.X - shift, area.Bottom, scale, clip);
         this.DrawItem(b, area.Right - 60 * unit, area.Bottom - 54 * unit, 3 * unit, clip);
+    }
+
+    private void DrawFace(SpriteBatch b, NPC npc, int centerX, int bottom, int scale, Rectangle clip)
+    {
+        Rectangle face = Game1.getSourceRectForStandardTileSheet(npc.Portrait, this.IsHappy ? 1 : 0, 64, 64);
+        PhoneDraw.Pixels(b, npc.Portrait, face, centerX - 32 * scale, bottom - 64 * scale, scale, clip);
+    }
+
+    private void DrawSnapshot(SpriteBatch b, Rectangle area, int unit, Rectangle clip, PhotoPlace place)
+    {
+        float scale = (this.IsClose ? 2 : 1.5f) * unit;
+        place.Draw(b, area, scale, clip, tile =>
+        {
+            if (this.Kind == Scene.View || this.Npc is null)
+                return;
+
+            int half = this.Friend is null ? 0 : (int)(10 * scale);
+            this.DrawBody(b, this.Npc, tile, -half, this.Pose, scale, clip);
+            if (this.Friend is not null)
+                this.DrawBody(b, this.Friend, tile, half, 12, scale, clip);
+            int headY = tile.Y + (int)((16 - this.Npc.Sprite.SpriteHeight) * scale);
+            this.DrawItem(b, tile.X, headY - (int)(13 * scale), scale, clip);
+        });
+    }
+
+    /// <param name="tile">서 있는 칸의 왼쪽 위.</param>
+    private void DrawBody(SpriteBatch b, NPC npc, Point tile, int shift, int pose, float scale, Rectangle clip)
+    {
+        int width = npc.Sprite.SpriteWidth;
+        int height = npc.Sprite.SpriteHeight;
+        Rectangle source = Game1.getSourceRectForStandardTileSheet(npc.Sprite.Texture, pose, width, height);
+        if (!npc.Sprite.Texture.Bounds.Contains(source))
+            source = new Rectangle(0, 0, width, height);
+        int x = tile.X + shift + (int)((16 - width) * scale / 2);
+        var shadow = new Rectangle(tile.X + shift + (int)(3 * scale), tile.Y + (int)(12 * scale), (int)(10 * scale), (int)(3 * scale));
+        PhoneDraw.Fill(b, Rectangle.Intersect(shadow, clip), Color.Black * 0.25f);
+        PhoneDraw.Pixels(b, npc.Sprite.Texture, source, x, tile.Y + (int)((14 - height) * scale), scale, clip);
     }
 
     private void DrawHome(SpriteBatch b, Rectangle area, int unit, Rectangle clip, NPC npc)
@@ -257,7 +345,10 @@ public sealed class Photo
     private void DrawGift(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
     {
         int centerY = area.Height > area.Width ? area.Bottom - 80 * unit : area.Center.Y;
-        this.DrawFloor(b, Game1.content.Load<Texture2D>("Maps/walls_and_floors"), area, 3 * unit, clip);
+        if (this.Place?.Exists() == true)
+            this.Place.Draw(b, area, 3 * unit, clip);
+        else
+            this.DrawFloor(b, Game1.content.Load<Texture2D>("Maps/walls_and_floors"), area, 3 * unit, clip);
         var shadow = new Rectangle(area.Center.X - 36 * unit, centerY + 36 * unit, 72 * unit, 12 * unit);
         PhoneDraw.Fill(b, Rectangle.Intersect(shadow, clip), Color.Black * 0.25f);
         this.DrawItem(b, area.Center.X - 48 * unit, centerY - 48 * unit, 6 * unit, clip);
@@ -274,7 +365,7 @@ public sealed class Photo
         }
     }
 
-    private void DrawItem(SpriteBatch b, int x, int y, int scale, Rectangle clip)
+    private void DrawItem(SpriteBatch b, int x, int y, float scale, Rectangle clip)
     {
         if (this.ItemId is null)
             return;

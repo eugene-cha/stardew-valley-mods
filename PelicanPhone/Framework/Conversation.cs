@@ -13,6 +13,9 @@ internal sealed class Conversation
     private readonly ChatLog Chats;
     private readonly VillagerLines Lines;
 
+    /// <summary>다른 답을 몇 번 봤는지.</summary>
+    private int Round;
+
     public Conversation(ITranslationHelper translation, ChatLog chats, VillagerLines lines)
     {
         this.Translation = translation;
@@ -20,21 +23,52 @@ internal sealed class Conversation
         this.Lines = lines;
     }
 
-    /// <summary>주민의 연락에 고를 수 있는 답. 이미 답했거나 답할 연락이 없으면 비어 있다.</summary>
+    /// <summary>주민의 연락에 고를 수 있는 답 네 가지. 이미 답했거나 답할 연락이 없으면 비어 있다.</summary>
     public List<(string Text, Action Send)> GetChoices(NPC npc)
     {
         var choices = new List<(string, Action)>();
-        if (this.Chats.GetTopic(npc.Name) is not { } topic)
+        if (this.Chats.GetTopicMessage(npc.Name) is not { Topic: { } topic } message)
             return choices;
 
-        for (int i = 1; i <= 2; i++)
+        // 메시지마다 다른 답에서 시작하고, 화면을 다시 열어도 그대로다
+        int start = (int)((uint)Game1.hash.GetDeterministicHashCode($"{npc.Name} {message.Day} {message.Time}") % 1000);
+        void Add(string kind, string mood, int index)
         {
-            // 생일 이야기는 두 답이 모두 반갑고, 나머지는 두 번째가 시큰둥한 답이다
-            string mood = topic is "eve" or "birthday" ? topic : i == 1 ? "warm" : "cool";
-            string text = Tone.Get(this.Translation, npc, $"choice.{topic}.{i}");
+            List<string> texts = this.GetUnsentTexts(npc, $"choice.{kind}");
+            string text = texts[(start + index) % texts.Count];
             choices.Add((text, () => this.Answer(npc, text, mood)));
         }
+
+        if (topic is "eve" or "birthday")
+        {
+            for (int i = 0; i < 4; i++)
+                Add(topic, topic, this.Round * 4 + i);
+            return choices;
+        }
+        Add($"{topic}.warm", "warm", this.Round);
+        Add($"{topic}.ask", "ask", this.Round);
+        if (Friends.IsPartner(npc) && this.Round % 2 == 0)
+            Add("love", "love", this.Round / 2);
+        else
+            Add($"{topic}.joke", "joke", this.Round);
+        Add($"{topic}.cool", "cool", this.Round);
         return choices;
+    }
+
+    /// <summary>다른 답을 보여준다. 모두 보면 처음으로 돌아온다.</summary>
+    public void ShowOtherChoices()
+    {
+        this.Round++;
+    }
+
+    /// <summary>1번부터 이어지는 답 중 이 대화방에서 최근에 보내지 않은 것. 모두 보냈으면 전부다.</summary>
+    private List<string> GetUnsentTexts(NPC npc, string key)
+    {
+        var texts = new List<string>();
+        for (int i = 1; this.Translation.Get($"{key}.{i}").HasValue(); i++)
+            texts.Add(Tone.Get(this.Translation, npc, $"{key}.{i}"));
+        List<string> unsent = texts.Where(text => this.Chats.GetChat(npc.Name).All(message => !message.FromMe || message.Text != text)).ToList();
+        return unsent.Count > 0 ? unsent : texts;
     }
 
     /// <summary>카메라로 찍은 사진을 보내고 반응을 받는다.</summary>
@@ -49,6 +83,7 @@ internal sealed class Conversation
     {
         this.Chats.AddMine(npc.Name, text, null);
         this.Chats.ClearTopic(npc.Name);
+        this.Round = 0;
         this.Chats.AddMessage(npc.Name, this.Lines.Pick(npc, "answer", mood), null);
         if (mood != "cool")
             this.AddBonus(npc);
