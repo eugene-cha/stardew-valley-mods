@@ -122,7 +122,7 @@ internal sealed class PhoneTheme
     /// <summary>고를 수 있는 답의 색. 여러 개면 돌아가며 쓴다.</summary>
     public Color[] ChoiceColors { get; private init; } = Array.Empty<Color>();
 
-    /// <summary>파스텔 위젯에서 생일을 보여주는 조각의 색.</summary>
+    /// <summary>픽셀 타일에서 생일을 보여주는 조각의 색.</summary>
     public Color BirthdayColor { get; } = new(255, 157, 174);
 
     /// <summary>주민의 얼굴 뒤에 까는 색.</summary>

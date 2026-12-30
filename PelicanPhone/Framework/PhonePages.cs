@@ -203,7 +203,7 @@ internal sealed class PhonePages
             onAnswered();
         }
 
-        // 맑은 카드는 제목 줄에, 파스텔 위젯은 아래 버튼에 다른 답 보기를 둔다
+        // 맑은 하늘은 제목 줄에, 픽셀 타일은 아래 버튼에 다른 답 보기를 둔다
         bool hasTitle = !PhoneTheme.Current.IsPixel;
         if (choices.Count > 0 && hasTitle)
             rows.Add(new PhoneRow { Text = this.Translation.Get("chat.choose-reply"), Detail = this.Translation.Get("chat.other-replies"), Style = RowStyle.ReplyTitle, OnClick = ShowOthers });

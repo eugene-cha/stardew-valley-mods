@@ -13,7 +13,7 @@ internal sealed class HomeScreen
     private const int Columns = 3;
     private const int IconSize = 48;
 
-    // 맑은 카드의 배치
+    // 맑은 하늘의 배치
     private const int CardMargin = 24;
     private const int CardPadding = 22;
     private const int AppSize = 76;
@@ -23,7 +23,7 @@ internal sealed class HomeScreen
     private const int SummaryHeight = 132;
     private const int BarHeight = 39;
 
-    // 파스텔 위젯의 배치. 창이 낮으면 같은 비율로 줄인다.
+    // 픽셀 타일의 배치. 창이 낮으면 같은 비율로 줄인다.
     private const int ClockHeight = 184;
     private const int WideHeight = 156;
     private const int TileHeight = 150;
@@ -36,11 +36,11 @@ internal sealed class HomeScreen
     private readonly Extensions Extensions;
     private Rectangle Screen;
 
-    /// <summary>맑은 카드의 앱 상자와 요약 상자. 창이 낮아 자리가 없으면 요약은 비어 있다.</summary>
+    /// <summary>맑은 하늘의 앱 상자와 요약 상자. 창이 낮아 자리가 없으면 요약은 비어 있다.</summary>
     private Rectangle AppCard;
     private Rectangle Summary;
 
-    /// <summary>파스텔 위젯의 생일 조각.</summary>
+    /// <summary>픽셀 타일의 생일 조각.</summary>
     private Rectangle BirthdayTile;
 
     // 그릴 때마다 구하지 않고 모아 두는 값

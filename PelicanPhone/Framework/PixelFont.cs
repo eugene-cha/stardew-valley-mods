@@ -5,7 +5,7 @@ using StardewModdingAPI;
 
 namespace EugeneCha.PelicanPhone.Framework;
 
-/// <summary>파스텔 위젯 모양에서 쓰는 픽셀 글꼴(Galmuri). 게임 글꼴과 달리 정수 배로만 키워 또렷하게 그린다.</summary>
+/// <summary>픽셀 타일 모양에서 쓰는 픽셀 글꼴(Galmuri). 게임 글꼴과 달리 정수 배로만 키워 또렷하게 그린다.</summary>
 internal sealed class PixelFont
 {
     private sealed record FontData(int CellWidth, int CellHeight, string Chars, string Widths);

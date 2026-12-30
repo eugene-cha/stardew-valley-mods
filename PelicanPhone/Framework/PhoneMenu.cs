@@ -388,7 +388,7 @@ internal sealed class PhoneMenu : IClickableMenu
     {
         PhoneTheme theme = PhoneTheme.Current;
         Photo? photo = this.Chats.Wallpaper;
-        // 파스텔 위젯은 배경을 따로 고르지 않았으면 바탕색을 쓴다
+        // 픽셀 타일은 배경을 따로 고르지 않았으면 바탕색을 쓴다
         if (theme.IsPixel && photo is null && this.CurrentWallpaper == this.Wallpapers[0])
         {
             PhoneDraw.Fill(b, area, theme.Screen);
