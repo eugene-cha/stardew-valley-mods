@@ -19,6 +19,16 @@
   "settings.weather": "Weather effects",
   "settings.weather.off": "Off",
   "settings.weather.on": "On",
+  "settings.reminder": "Task reminder",
+  "settings.reminder.off": "Off",
+  "settings.birthday": "My birthday",
+  "settings.birthday-hint": "Close friends will congratulate you on this day. Each save has its own.",
+  "settings.season": "Season",
+  "settings.season.none": "None",
+  "settings.season.spring": "Spring",
+  "settings.season.summer": "Summer",
+  "settings.season.fall": "Fall",
+  "settings.season.winter": "Winter",
   "home.weather": "Today {{today}}, tomorrow {{tomorrow}}",
   "home.today.Sun": "sunny",
   "home.today.Rain": "rain",
@@ -71,10 +81,15 @@
   "friends.today": "Today!",
   "friends.all": "All friends",
   "friends.gift": "Send gift",
+  "friends.gifts": "Gifts {{count}}/{{max}} this week",
+  "friends.gifts-spouse": "Gifts {{count}} this week",
+  "friends.gifted-today": "Gifted today",
 
   // gifts
   "gift.title": "A gift for {{npc}}",
   "gift.send": "Send",
+  "gift.confirm": "Send this to {{npc}}?",
+  "gift.choose-other": "Choose another item",
   "gift.no-items": "You have nothing to gift in your bag.",
 
   // gift tastes, shown only for items which were gifted before
@@ -99,6 +114,8 @@
   "album.people": "With {{names}}",
   "album.send": "Send to a friend",
   "album.delete": "Delete",
+  "album.confirm-delete": "Delete this photo? This can't be undone.",
+  "album.keep": "Keep it",
   "album.open-chat": "Open chat",
 
   // camera
@@ -114,6 +131,9 @@
   "today.no-festivals": "No festivals in the next two weeks.",
   "today.merchant": "Traveling merchant",
   "today.merchant-place": "In Cindersap Forest",
+  "today.bookseller": "Bookseller",
+  "today.bookseller-place": "In town",
+  "today.no-bookseller": "Won't come again this season.",
   "weather.Sun": "Sunny",
   "weather.Rain": "Rain",
   "weather.Storm": "Storm",

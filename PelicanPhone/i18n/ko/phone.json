@@ -19,6 +19,16 @@
   "settings.weather": "날씨 효과",
   "settings.weather.off": "꺼짐",
   "settings.weather.on": "켜짐",
+  "settings.reminder": "할 일 알림",
+  "settings.reminder.off": "꺼짐",
+  "settings.birthday": "내 생일",
+  "settings.birthday-hint": "생일을 고르면 그날 친한 주민들이 축하해 줘요. 세이브마다 따로 저장돼요.",
+  "settings.season": "계절",
+  "settings.season.none": "없음",
+  "settings.season.spring": "봄",
+  "settings.season.summer": "여름",
+  "settings.season.fall": "가을",
+  "settings.season.winter": "겨울",
   "home.weather": "오늘은 {{today}}, 내일은 {{tomorrow}}",
   "home.today.Sun": "맑고",
   "home.today.Rain": "비가 오고",
@@ -71,10 +81,15 @@
   "friends.today": "오늘!",
   "friends.all": "모든 친구",
   "friends.gift": "선물하기",
+  "friends.gifts": "선물 {{count}}/{{max}} (이번 주)",
+  "friends.gifts-spouse": "선물 {{count}}번 (이번 주)",
+  "friends.gifted-today": "오늘 선물했어요",
 
   // 선물하기
   "gift.title": "{{npc}}에게 선물하기",
   "gift.send": "보내기",
+  "gift.confirm": "{{npc}}에게 이걸 보낼까요?",
+  "gift.choose-other": "다른 물건 고르기",
   "gift.no-items": "가방에 선물할 물건이 없어요.",
 
   // 선물 취향. 이미 선물해 본 물건에만 나온다
@@ -99,6 +114,8 @@
   "album.people": "함께 찍은 사람: {{names}}",
   "album.send": "친구에게 보내기",
   "album.delete": "지우기",
+  "album.confirm-delete": "이 사진을 지울까요? 되돌릴 수 없어요.",
+  "album.keep": "그만두기",
   "album.open-chat": "대화 보기",
 
   // 카메라
@@ -114,6 +131,9 @@
   "today.no-festivals": "2주 안에는 축제가 없어요.",
   "today.merchant": "여행 상인",
   "today.merchant-place": "잉걸불 수액 숲에 와요",
+  "today.bookseller": "서적상",
+  "today.bookseller-place": "마을에 와요",
+  "today.no-bookseller": "이번 계절에는 더 오지 않아요.",
   "weather.Sun": "맑음",
   "weather.Rain": "비",
   "weather.Storm": "천둥번개",

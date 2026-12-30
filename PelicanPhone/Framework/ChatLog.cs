@@ -42,6 +42,9 @@ public sealed class PhoneState
     /// <summary>배경화면으로 고른 사진.</summary>
     public Photo? Wallpaper { get; set; }
 
+    /// <summary>설정 앱에서 고른 플레이어의 생일 (예: <c>spring 14</c>). 없음을 골랐으면 빈 글, 고른 적이 없으면 <c>null</c>.</summary>
+    public string? Birthday { get; set; }
+
     /// <summary>주민이 먼저 연락한 마지막 날. 하루에 두 번 오지 않게 한다.</summary>
     public int LastGreetingDay { get; set; }
 
@@ -74,6 +77,24 @@ internal sealed class ChatLog
     {
         this.Key = $"{modId}/State";
         this.Monitor = monitor;
+    }
+
+    /// <summary>이 세이브에서 생일을 고르지 않았을 때 쓸 생일.</summary>
+    public string DefaultBirthday { get; set; } = "";
+
+    /// <summary>생일을 새로 고르면 발생한다.</summary>
+    public event Action? BirthdayChanged;
+
+    /// <summary>플레이어의 생일 (예: <c>spring 14</c>). 없으면 빈 글.</summary>
+    public string Birthday
+    {
+        get => this.Load().Birthday ?? this.DefaultBirthday;
+        set
+        {
+            this.Load().Birthday = value;
+            this.Save();
+            this.BirthdayChanged?.Invoke();
+        }
     }
 
     public Photo? Wallpaper

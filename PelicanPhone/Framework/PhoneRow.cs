@@ -38,7 +38,10 @@ internal enum RowStyle
     Action,
 
     /// <summary><c>&lt;</c>와 <c>&gt;</c>로 값을 바꾸는 줄. 값은 <see cref="PhoneRow.Detail"/>이다.</summary>
-    Stepper
+    Stepper,
+
+    /// <summary>달력의 날짜. 한 줄에 일곱 칸씩 놓는다.</summary>
+    Cell
 }
 
 /// <summary>휴대폰 화면의 한 줄.</summary>

@@ -15,20 +15,31 @@ internal sealed class PhonePages
     private readonly ChatLog Chats;
     private readonly Conversation Conversation;
     private readonly PhoneText Text;
+    private readonly ModConfig Config;
 
     /// <summary>고를 수 있는 글자 크기.</summary>
     private static readonly (string Name, float Scale)[] TextScales = { ("small", 0.85f), ("normal", 1f), ("large", 1.15f), ("huge", 1.3f) };
 
+    /// <summary>한 번 더 묻는 화면이 뜬 뒤 버튼이 눌리기까지의 시간(밀리초). 더블클릭으로 바로 눌리지 않게 한다.</summary>
+    private const int ConfirmDelay = 500;
+
+    /// <summary>고를 수 있는 할 일 알림 시각. 0은 알리지 않는다.</summary>
+    private static readonly int[] ReminderTimes = { 0, 1200, 1500, 1800, 2000, 2200 };
+
+    /// <summary>고를 수 있는 생일의 계절. 처음은 생일이 없는 것이다.</summary>
+    private static readonly string[] BirthdaySeasons = { "none", "spring", "summer", "fall", "winter" };
+
     /// <summary>선물하기 기능을 쓸 수 있는지 (Gift Delivery가 설치됐는지).</summary>
     public bool HasGifts => this.Gifts is not null;
 
-    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats, Conversation conversation, PhoneText text)
+    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats, Conversation conversation, PhoneText text, ModConfig config)
     {
         this.Translation = translation;
         this.Gifts = gifts;
         this.Chats = chats;
         this.Conversation = conversation;
         this.Text = text;
+        this.Config = config;
     }
 
     /// <summary>장소별 할 일.</summary>
@@ -80,6 +91,8 @@ internal sealed class PhonePages
             rows.Add(new PhoneRow
             {
                 Text = npc.displayName,
+                SubText = this.GetFriendStatus(npc),
+                Hearts = 1,
                 Detail = days == 0 ? this.Translation.Get("friends.today").ToString() : $"D-{days}",
                 Npc = npc,
                 IsHighlighted = days == 0,
@@ -87,25 +100,34 @@ internal sealed class PhonePages
             });
         }
 
-        // 선물을 보낼 수 없으면 전체 목록은 쓸모가 없다
-        if (this.HasGifts)
+        rows.Add(new PhoneRow { Text = this.Translation.Get("friends.all"), Style = RowStyle.Header });
+        rows.AddRange(friends.Select(npc => new PhoneRow
         {
-            rows.Add(new PhoneRow { Text = this.Translation.Get("friends.all"), Style = RowStyle.Header });
-            rows.AddRange(friends.Select(npc => new PhoneRow
-            {
-                Text = npc.displayName,
-                Detail = this.Translation.Get("friends.gift"),
-                DetailIcon = GiftIcon,
-                Npc = npc,
-                OnClick = () => onGift(npc)
-            }));
-        }
+            Text = npc.displayName,
+            SubText = this.GetFriendStatus(npc),
+            Hearts = 1,
+            Detail = this.HasGifts ? this.Translation.Get("friends.gift").ToString() : null,
+            DetailIcon = this.HasGifts ? GiftIcon : null,
+            Npc = npc,
+            OnClick = this.HasGifts ? () => onGift(npc) : null
+        }));
         return rows;
     }
 
+    /// <summary>하트 수와 이번 주에 선물한 횟수. 배우자는 횟수에 한도가 없다.</summary>
+    private string GetFriendStatus(NPC npc)
+    {
+        Friendship friendship = Game1.player.friendshipData[npc.Name];
+        string key = friendship.GiftsToday > 0 ? "friends.gifted-today"
+            : Game1.player.spouse == npc.Name ? "friends.gifts-spouse"
+            : "friends.gifts";
+        string gifts = this.Translation.Get(key, new { count = friendship.GiftsThisWeek, max = NPC.maxGiftsPerWeek });
+        return $"{friendship.Points / NPC.friendshipPointsPerHeartLevel}, {gifts}";
+    }
+
     /// <summary>한 주민에게 보낼 수 있는 가방 속 물건. 좋아한다고 알려진 것부터 보여준다.</summary>
-    /// <param name="onSent">보낸 뒤 할 일.</param>
-    public List<PhoneRow> GetGiftChoices(NPC npc, Action onSent)
+    /// <param name="onChosen">물건을 골랐을 때 할 일.</param>
+    public List<PhoneRow> GetGiftChoices(NPC npc, Action<Item> onChosen)
     {
         var choices = new List<(int Rank, PhoneRow Row)>();
         string? blockReason = null;
@@ -121,16 +143,7 @@ internal sealed class PhonePages
                 continue;
             }
 
-            (string? taste, int hearts, int rank) = GetKnownTaste(npc, item);
-            choices.Add((rank, new PhoneRow
-            {
-                Text = $"{item.DisplayName} x{item.Stack}",
-                SubText = taste is null ? null : this.Translation.Get($"taste.{taste}").ToString(),
-                Hearts = hearts,
-                Detail = this.Translation.Get("gift.send"),
-                ItemId = item.QualifiedItemId,
-                OnClick = () => this.Send(npc, item, onSent)
-            }));
+            choices.Add((GetKnownTaste(npc, item).Rank, this.GetGiftRow(npc, item, $"{item.DisplayName} x{item.Stack}", () => onChosen(item))));
         }
 
         var rows = new List<PhoneRow> { new() { Text = this.Translation.Get("gift.title", new { npc = npc.displayName }), Style = RowStyle.Header, Npc = npc } };
@@ -138,6 +151,35 @@ internal sealed class PhonePages
         if (choices.Count == 0)
             rows.Add(new PhoneRow { Text = blockReason ?? this.Translation.Get("gift.no-items") });
         return rows;
+    }
+
+    /// <summary>고른 선물을 보내기 전에 한 번 더 묻는다.</summary>
+    /// <param name="onSent">보낸 뒤 할 일.</param>
+    /// <param name="onCancelled">다른 물건을 고르려고 할 때 할 일.</param>
+    public List<PhoneRow> GetGiftConfirmation(NPC npc, Item item, Action onSent, Action onCancelled)
+    {
+        return new List<PhoneRow>
+        {
+            new() { Text = this.Translation.Get("gift.confirm", new { npc = npc.displayName }), Style = RowStyle.Header, Npc = npc },
+            this.GetGiftRow(npc, item, item.DisplayName, null),
+            new() { Text = this.Translation.Get("gift.send"), Style = RowStyle.Button, OnClick = AfterDelay(() => this.Send(npc, item, onSent)) },
+            new() { Text = this.Translation.Get("gift.choose-other"), Style = RowStyle.Choice, OnClick = onCancelled }
+        };
+    }
+
+    /// <summary>선물할 물건과, 이미 알려진 취향.</summary>
+    private PhoneRow GetGiftRow(NPC npc, Item item, string text, Action? onClick)
+    {
+        (string? taste, int hearts, _) = GetKnownTaste(npc, item);
+        return new PhoneRow
+        {
+            Text = text,
+            SubText = taste is null ? null : this.Translation.Get($"taste.{taste}").ToString(),
+            Hearts = hearts,
+            Detail = onClick is null ? null : this.Translation.Get("gift.send").ToString(),
+            ItemId = item.QualifiedItemId,
+            OnClick = onClick
+        };
     }
 
     /// <summary>대화방 목록.</summary>
@@ -254,7 +296,7 @@ internal sealed class PhonePages
     /// <summary>카메라로 찍은 사진 한 장.</summary>
     /// <param name="extraRows">다른 모드가 더한 버튼.</param>
     /// <param name="onWallpaperChanged">배경화면으로 정하거나 해제한 뒤 할 일.</param>
-    public List<PhoneRow> GetMyPhoto(ChatMessage entry, List<PhoneRow> extraRows, Action onWallpaperChanged, Action onSend, Action onDeleted)
+    public List<PhoneRow> GetMyPhoto(ChatMessage entry, List<PhoneRow> extraRows, Action onWallpaperChanged, Action onSend, Action onDelete)
     {
         var rows = new List<PhoneRow>
         {
@@ -266,17 +308,43 @@ internal sealed class PhonePages
         rows.Add(new PhoneRow { Text = this.Translation.Get("album.send"), Style = RowStyle.Button, OnClick = onSend });
         rows.AddRange(extraRows);
         rows.Add(this.GetWallpaperButton(entry.Photo, onWallpaperChanged));
-        rows.Add(new PhoneRow
-        {
-            Text = this.Translation.Get("album.delete"),
-            Style = RowStyle.Button,
-            OnClick = () =>
-            {
-                this.Chats.RemoveMyPhoto(entry);
-                onDeleted();
-            }
-        });
+        rows.Add(new PhoneRow { Text = this.Translation.Get("album.delete"), Style = RowStyle.Button, OnClick = onDelete });
         return rows;
+    }
+
+    /// <summary>사진을 지우기 전에 한 번 더 묻는다.</summary>
+    /// <param name="onDeleted">지운 뒤 할 일.</param>
+    /// <param name="onCancelled">지우지 않을 때 할 일.</param>
+    public List<PhoneRow> GetDeleteConfirmation(ChatMessage entry, Action onDeleted, Action onCancelled)
+    {
+        return new List<PhoneRow>
+        {
+            new() { Text = entry.Text, Detail = PhoneText.FormatDate(entry.Day), Style = RowStyle.Header },
+            new() { Photo = entry.Photo, Style = RowStyle.Photo },
+            new() { Text = this.Translation.Get("album.confirm-delete") },
+            new()
+            {
+                Text = this.Translation.Get("album.delete"),
+                Style = RowStyle.Button,
+                OnClick = AfterDelay(() =>
+                {
+                    this.Chats.RemoveMyPhoto(entry);
+                    onDeleted();
+                })
+            },
+            new() { Text = this.Translation.Get("album.keep"), Style = RowStyle.Choice, OnClick = onCancelled }
+        };
+    }
+
+    /// <summary>화면이 뜬 직후에는 눌리지 않게 한다.</summary>
+    private static Action AfterDelay(Action action)
+    {
+        long shownAt = Environment.TickCount64;
+        return () =>
+        {
+            if (Environment.TickCount64 - shownAt >= ConfirmDelay)
+                action();
+        };
     }
 
     /// <summary>사진을 받을 친구 목록.</summary>
@@ -298,9 +366,9 @@ internal sealed class PhonePages
         return rows.Count > 0 ? rows : this.Message("friends.none");
     }
 
-    /// <summary>글자 크기, 화면 모양, 날씨 효과, 배경화면을 바꾸는 화면.</summary>
+    /// <summary>글자 크기, 화면 모양, 날씨 효과, 배경화면, 할 일 알림, 생일을 바꾸는 화면.</summary>
     /// <param name="onChanged">값을 바꾼 뒤 할 일.</param>
-    public List<PhoneRow> GetSettings(Action onChanged, Action onOpenWallpapers)
+    public List<PhoneRow> GetSettings(Action onChanged, Action onOpenWallpapers, Action onOpenBirthday)
     {
         // 설정 파일에 다른 크기를 적었으면 가장 가까운 것에서 시작한다
         int current = 0;
@@ -309,15 +377,65 @@ internal sealed class PhonePages
             if (Math.Abs(TextScales[i].Scale - PhoneDraw.TextScale) < Math.Abs(TextScales[current].Scale - PhoneDraw.TextScale))
                 current = i;
         }
+        int reminder = this.Config.ReminderTime == 0 ? 0 : Enumerable.Range(1, ReminderTimes.Length - 1).MinBy(i => Math.Abs(ReminderTimes[i] - this.Config.ReminderTime));
+        string[] reminderNames = ReminderTimes.Select(time => time == 0 ? this.Translation.Get("settings.reminder.off").ToString() : this.Text.FormatTime(time)).ToArray();
         return new List<PhoneRow>
         {
-            this.GetStepper("settings.text-size", TextScales.Select(entry => entry.Name).ToArray(), current, i => PhoneDraw.TextScale = TextScales[i].Scale, onChanged),
-            this.GetStepper("settings.theme", PhoneTheme.All.Select(theme => theme.Id).ToArray(), Array.IndexOf(PhoneTheme.All, PhoneTheme.Current), i => PhoneTheme.Current = PhoneTheme.All[i], onChanged),
-            this.GetStepper("settings.weather", new[] { "off", "on" }, WeatherEffect.IsEnabled ? 1 : 0, i => WeatherEffect.IsEnabled = i == 1, onChanged),
-            new() { Text = this.Translation.Get("app.wallpapers"), Detail = ">", OnClick = onOpenWallpapers }
+            this.GetStepper("settings.text-size", this.GetNames("settings.text-size", TextScales.Select(entry => entry.Name)), current, i => PhoneDraw.TextScale = TextScales[i].Scale, onChanged),
+            this.GetStepper("settings.theme", this.GetNames("settings.theme", PhoneTheme.All.Select(theme => theme.Id)), Array.IndexOf(PhoneTheme.All, PhoneTheme.Current), i => PhoneTheme.Current = PhoneTheme.All[i], onChanged),
+            this.GetStepper("settings.weather", this.GetNames("settings.weather", new[] { "off", "on" }), WeatherEffect.IsEnabled ? 1 : 0, i => WeatherEffect.IsEnabled = i == 1, onChanged),
+            new() { Text = this.Translation.Get("app.wallpapers"), Detail = ">", OnClick = onOpenWallpapers },
+            this.GetStepper("settings.reminder", reminderNames, reminder, i => this.Config.ReminderTime = ReminderTimes[i], onChanged),
+            new() { Text = this.Translation.Get("settings.birthday"), Detail = $"{this.GetBirthdayText()} >", OnClick = onOpenBirthday }
         };
     }
 
+    /// <summary>플레이어의 생일을 고르는 달력.</summary>
+    /// <param name="onChanged">생일을 바꾼 뒤 할 일.</param>
+    public List<PhoneRow> GetBirthdayPicker(Action onChanged)
+    {
+        (int season, int day) = this.ParseBirthday();
+        void Choose(int newSeason, int newDay) => this.Chats.Birthday = newSeason == 0 ? "" : $"{BirthdaySeasons[newSeason]} {newDay}";
+
+        var rows = new List<PhoneRow> { this.GetStepper("settings.season", this.GetNames("settings.season", BirthdaySeasons), season, i => Choose(i, day), onChanged) };
+        if (season > 0)
+        {
+            rows.AddRange(Enumerable.Range(1, WorldDate.DaysPerMonth).Select(i => new PhoneRow
+            {
+                Text = i.ToString(),
+                Style = RowStyle.Cell,
+                IsHighlighted = i == day,
+                OnClick = () =>
+                {
+                    Choose(season, i);
+                    onChanged();
+                }
+            }));
+        }
+        rows.Add(new PhoneRow { Text = this.Translation.Get("settings.birthday-hint"), IsSmall = true });
+        return rows;
+    }
+
+    /// <returns><see cref="BirthdaySeasons"/>의 번호와 날짜. 생일이 없으면 번호가 0이다.</returns>
+    private (int Season, int Day) ParseBirthday()
+    {
+        string[] parts = this.Chats.Birthday.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        int season = parts.Length == 2 ? Array.IndexOf(BirthdaySeasons, parts[0]) : 0;
+        return season > 0 && int.TryParse(parts[1], out int day) && day is >= 1 and <= WorldDate.DaysPerMonth ? (season, day) : (0, 1);
+    }
+
+    private string GetBirthdayText()
+    {
+        (int season, int day) = this.ParseBirthday();
+        return season == 0 ? this.Translation.Get("settings.season.none") : PhoneText.FormatDate((season - 1) * WorldDate.DaysPerMonth + day - 1);
+    }
+
+    private string[] GetNames(string key, IEnumerable<string> ids)
+    {
+        return ids.Select(id => this.Translation.Get($"{key}.{id}").ToString()).ToArray();
+    }
+
+    /// <param name="names">화면에 보여줄 값의 이름.</param>
     /// <param name="set">고른 값의 번호로 설정을 바꾼다.</param>
     /// <param name="onChanged">바꾼 뒤 할 일.</param>
     private PhoneRow GetStepper(string key, string[] names, int current, Action<int> set, Action onChanged)
@@ -331,7 +449,7 @@ internal sealed class PhonePages
         return new PhoneRow
         {
             Text = this.Translation.Get(key),
-            Detail = this.Translation.Get($"{key}.{names[current]}"),
+            Detail = names[current],
             Style = RowStyle.Stepper,
             OnPrevious = current > 0 ? () => Choose(current - 1) : null,
             OnNext = current < names.Length - 1 ? () => Choose(current + 1) : null

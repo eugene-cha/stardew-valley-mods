@@ -246,7 +246,7 @@ internal sealed class PhoneMenu : IClickableMenu
         else if (app == PhoneApp.Camera)
             this.Camera.Start();
         else if (app == PhoneApp.Settings)
-            rows = this.Pages.GetSettings(this.ApplySettings, () => this.OpenApp(PhoneApp.Wallpapers));
+            rows = this.Pages.GetSettings(this.ApplySettings, () => this.OpenApp(PhoneApp.Wallpapers), this.OpenBirthdayPicker);
         else if (app.Extension is not null)
             rows = this.BuildRows(() => this.OpenApp(app), app.Extension.Build);
         this.Show(this.Home.GetName(app), rows, app == PhoneApp.Wallpapers ? () => this.OpenApp(PhoneApp.Settings) : this.OpenHome);
@@ -259,6 +259,11 @@ internal sealed class PhoneMenu : IClickableMenu
         this.OnSettingsChanged();
         this.UpdateLayout();
         this.OpenApp(PhoneApp.Settings);
+    }
+
+    private void OpenBirthdayPicker()
+    {
+        this.Show(this.Translation.Get("settings.birthday"), this.Pages.GetBirthdayPicker(() => this.KeepScroll(this.OpenBirthdayPicker)), () => this.OpenApp(PhoneApp.Settings));
     }
 
     /// <param name="goBack">대화방에서 뒤로 갈 때 할 일.</param>
@@ -276,7 +281,10 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <param name="goBackFromChat">그 대화방에서 뒤로 갈 때 할 일.</param>
     private void OpenGiftChoices(NPC npc, Action goBack, Action goBackFromChat)
     {
-        this.Show(this.Title, this.Pages.GetGiftChoices(npc, () => this.OpenChat(npc.Name, goBackFromChat)), goBack);
+        void Reopen() => this.OpenGiftChoices(npc, goBack, goBackFromChat);
+        void Confirm(Item item) => this.Show(this.Title, this.Pages.GetGiftConfirmation(npc, item, () => this.OpenChat(npc.Name, goBackFromChat), Reopen), Reopen);
+
+        this.Show(this.Title, this.Pages.GetGiftChoices(npc, Confirm), goBack);
     }
 
     /// <summary>다른 모드의 화면을 연다.</summary>
@@ -316,12 +324,13 @@ internal sealed class PhoneMenu : IClickableMenu
     {
         void Reopen() => this.OpenMyPhoto(entry, goBack);
         void ChooseReceiver() => this.Show(this.Translation.Get("album.send"), this.Pages.GetPhotoReceivers(entry.Photo!, npcName => this.OpenChat(npcName, Reopen)), Reopen);
+        void ConfirmDeletion() => this.Show(this.Title, this.Pages.GetDeleteConfirmation(entry, goBack, Reopen), Reopen);
 
         string photo = entry.Photo!.Serialize();
         List<PhoneRow> extraRows = this.BuildRows(Reopen, this.Extensions.PhotoActions
             .Where(action => action.IsAvailable(photo))
             .Select(action => (Action<IPhoneScreen>)(screen => screen.AddButton(action.GetText(), () => action.OnClick(screen, photo, entry.Text)))));
-        this.Show(this.Home.GetName(this.CurrentApp!), this.Pages.GetMyPhoto(entry, extraRows, Reopen, ChooseReceiver, goBack), goBack);
+        this.Show(this.Home.GetName(this.CurrentApp!), this.Pages.GetMyPhoto(entry, extraRows, Reopen, ChooseReceiver, ConfirmDeletion), goBack);
     }
 
     /// <param name="replies">대화방 아래에 고정할 줄.</param>

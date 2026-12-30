@@ -9,10 +9,10 @@ public sealed class ModConfig
     /// <summary>휴대폰을 여닫는 키.</summary>
     public KeybindList OpenPhone { get; set; } = new(SButton.P);
 
-    /// <summary>플레이어의 생일 (예: <c>spring 14</c>). 적어 두면 그날 친한 주민들이 축하 메시지를 보낸다.</summary>
+    /// <summary>플레이어의 생일 (예: <c>spring 14</c>). 휴대폰의 설정 앱에서 생일을 고르지 않은 세이브에만 쓴다.</summary>
     public string Birthday { get; set; } = "";
 
-    /// <summary>남은 할 일을 알려줄 시각 (예: 1800은 오후 6시). 0이면 알리지 않는다.</summary>
+    /// <summary>남은 할 일을 알려줄 시각 (예: 1800은 오후 6시). 0이면 알리지 않는다. 휴대폰의 설정 앱에서 바꾼다.</summary>
     public int ReminderTime { get; set; } = 1800;
 
     /// <summary>글자 크기의 배율. 휴대폰의 설정 앱에서 바꾼다.</summary>

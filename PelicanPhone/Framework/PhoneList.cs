@@ -30,6 +30,8 @@ internal sealed class PhoneList
     private const int PillIconSize = 28;
     private const int StepButtonSize = 48;
     private const int StepValueWidth = 148;
+    private const int CellsPerRow = 7;
+    private const int HeartWidth = 26;
 
     /// <summary>스크롤한 뒤 막대를 보여주는 시간(밀리초).</summary>
     private const int ScrollBarTime = 1200;
@@ -122,7 +124,7 @@ internal sealed class PhoneList
 
             // 이어지는 버튼은 자리가 있으면 바로 앞 버튼의 옆에 놓는다
             (int left, int buttonWidth) = this.GetButtonPlace(rows, i);
-            if (row.Style is RowStyle.Pill or RowStyle.Action && previous?.Style == row.Style && this.Entries[^1].X < left)
+            if (row.Style is RowStyle.Pill or RowStyle.Action or RowStyle.Cell && previous?.Style == row.Style && this.Entries[^1].X < left)
                 y = this.Entries[^1].Y;
 
             Entry entry = this.Arrange(row, y) with
@@ -221,6 +223,9 @@ internal sealed class PhoneList
                 case RowStyle.Action:
                     this.DrawAction(b, row, area, isHovered);
                     break;
+                case RowStyle.Cell:
+                    this.DrawCell(b, row, area, isHovered);
+                    break;
                 case RowStyle.ReplyTitle:
                     PhoneDraw.Text(b, row.Text, area.X + Margin + 8, area.Y + 22, Theme.SubText, scale: 0.9f);
                     int textX = area.Right - Margin - 14 - (int)PhoneDraw.GetTextWidth(row.Detail!, 0.9f);
@@ -283,6 +288,12 @@ internal sealed class PhoneList
             int actionWidth = (this.Bounds.Width - ButtonMargin * 2 - Gap * (count - 1)) / count;
             return (ButtonMargin + (actionWidth + Gap) * (index - first), actionWidth);
         }
+        if (row.Style == RowStyle.Cell)
+        {
+            int first = rows.FindIndex(other => other.Style == RowStyle.Cell);
+            int cellWidth = (this.Bounds.Width - ButtonMargin * 2 - Gap * (CellsPerRow - 1)) / CellsPerRow;
+            return (ButtonMargin + (cellWidth + Gap) * ((index - first) % CellsPerRow), cellWidth);
+        }
         if (row.Style != RowStyle.Pill)
             return (0, 0);
 
@@ -312,7 +323,7 @@ internal sealed class PhoneList
                 return new Entry(row, Array.Empty<string>(), "", y, Math.Max(DateHeight, LineHeight));
             case RowStyle.Photo:
                 return new Entry(row, Array.Empty<string>(), "", y, Photo.GetImageArea(0, 0, 2).Height + PhotoGap);
-            case RowStyle.Button or RowStyle.Choice or RowStyle.Action:
+            case RowStyle.Button or RowStyle.Choice or RowStyle.Action or RowStyle.Cell:
                 return new Entry(row, Array.Empty<string>(), "", y, ButtonHeight + Gap);
             case RowStyle.Pill:
                 return new Entry(row, Array.Empty<string>(), "", y, PillHeight + 8);
@@ -341,7 +352,7 @@ internal sealed class PhoneList
             height = Math.Max(height, Photo.Height + 12);
         if (row.DetailIcon is not null)
             height = Math.Max(height, IconRowHeight);
-        return new Entry(row, lines, PhoneDraw.Shorten((row.SubText ?? "").Replace('\n', ' '), width, SmallScale), y, height);
+        return new Entry(row, lines, PhoneDraw.Shorten((row.SubText ?? "").Replace('\n', ' '), width - GetHeartsWidth(row), SmallScale), y, height);
     }
 
     private void DrawRow(SpriteBatch b, Entry entry, Rectangle area, bool isHovered)
@@ -376,14 +387,14 @@ internal sealed class PhoneList
         if (row.SubText is not null)
         {
             int lineY = area.Center.Y + textHeight / 2 - subHeight / 2;
+            int subTextX = textX + GetHeartsWidth(row);
             for (int i = 0; i < row.Hearts; i++)
             {
                 if (this.IsInside(lineY))
                     PhoneDraw.Sprite(b, Game1.mouseCursors, HeartIcon, new Point(textX + 11, lineY), 21);
-                textX += 26;
+                textX += HeartWidth;
             }
-            textX += row.Hearts > 0 ? 6 : 0;
-            this.DrawLines(b, new[] { entry.SubText }, textX, lineY, Theme.SubText, SmallScale);
+            this.DrawLines(b, new[] { entry.SubText }, subTextX, lineY, Theme.SubText, SmallScale);
         }
         if (row.Detail is null || !this.IsInside(area.Center.Y))
             return;
@@ -446,6 +457,15 @@ internal sealed class PhoneList
         else
             PhoneDraw.Sprite(b, Game1.mouseCursors, row.CursorIcon!.Value, new Point(x + 16, button.Center.Y), 32);
         PhoneDraw.Text(b, row.Text, x + iconWidth, button.Center.Y, Theme.ActionText, maxWidth: textWidth);
+    }
+
+    private void DrawCell(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)
+    {
+        var cell = new Rectangle(area.X, area.Y, area.Width, ButtonHeight);
+        Color color = row.IsHighlighted ? Theme.Accent : isHovered ? Color.Lerp(Color.White, Theme.Accent, 0.12f) : Color.White;
+        PhoneDraw.Panel(b, cell, color, 14, this.Bounds);
+        if (this.IsInside(cell.Center.Y))
+            PhoneDraw.CenteredText(b, row.Text, cell.Center.X, cell.Center.Y, row.IsHighlighted ? Color.White : Theme.Text, maxWidth: cell.Width - 8);
     }
 
     private void DrawButton(SpriteBatch b, PhoneRow row, Rectangle area, Color color, Color textColor, bool isHovered)
@@ -520,6 +540,12 @@ internal sealed class PhoneList
     private static bool HasIcon(PhoneRow row)
     {
         return row.Npc is not null || row.ItemId is not null || row.CursorIcon is not null;
+    }
+
+    /// <summary>작은 글 앞의 하트가 차지하는 폭.</summary>
+    private static int GetHeartsWidth(PhoneRow row)
+    {
+        return row.Hearts > 0 ? row.Hearts * HeartWidth + 6 : 0;
     }
 
     private static int GetIconWidth(PhoneRow row)

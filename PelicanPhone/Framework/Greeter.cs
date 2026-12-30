@@ -14,18 +14,15 @@ internal sealed class Greeter
 
     private readonly VillagerLines Lines;
     private readonly ChatLog Chats;
-    private readonly string Birthday;
     /// <summary>오늘 올 연락. 분할 화면에서는 플레이어마다 다르다.</summary>
     private readonly PerScreen<List<(int Time, NPC Npc, string Kind)>> PlansByScreen = new(() => new());
 
     private List<(int Time, NPC Npc, string Kind)> Plans => this.PlansByScreen.Value;
 
-    /// <param name="birthday">플레이어의 생일 (예: <c>spring 14</c>). 없으면 빈 글.</param>
-    public Greeter(VillagerLines lines, ChatLog chats, string birthday)
+    public Greeter(VillagerLines lines, ChatLog chats)
     {
         this.Lines = lines;
         this.Chats = chats;
-        this.Birthday = birthday.Trim();
     }
 
     /// <summary>아침에 오늘 올 연락을 정한다. 같은 날을 다시 불러와도 결과가 같다.</summary>
@@ -43,7 +40,7 @@ internal sealed class Greeter
 
         Random random = Utility.CreateDaySaveRandom(1557);
         WorldDate today = Game1.Date;
-        if (this.Birthday.Equals($"{today.SeasonKey} {today.DayOfMonth}", StringComparison.OrdinalIgnoreCase))
+        if (this.Chats.Birthday.Equals($"{today.SeasonKey} {today.DayOfMonth}", StringComparison.OrdinalIgnoreCase))
         {
             foreach (NPC npc in friends.Take(MaxBirthdayGreetings))
                 this.Plans.Add((PickTime(random, 7, 12), npc, "birthday"));

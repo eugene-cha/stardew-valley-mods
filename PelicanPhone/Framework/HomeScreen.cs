@@ -230,7 +230,7 @@ internal sealed class HomeScreen
         {
             PhoneDraw.Panel(b, bounds, this.GetTileColor(app, bounds), 20);
             if (app == PhoneApp.Today)
-                this.DrawClockTile(b, bounds);
+                this.DrawClockTile(b, bounds, this.GetTileColor(app, bounds));
             else if (app == PhoneApp.Messages)
                 this.DrawMessageTile(b, bounds);
             else if (app == PhoneApp.Settings)
@@ -251,7 +251,7 @@ internal sealed class HomeScreen
         this.DrawBirthdayTile(b, this.BirthdayTile);
     }
 
-    private void DrawClockTile(SpriteBatch b, Rectangle tile)
+    private void DrawClockTile(SpriteBatch b, Rectangle tile, Color color)
     {
         PhoneTheme theme = PhoneTheme.Current;
         if (WeatherEffect.IsEnabled)
@@ -261,9 +261,16 @@ internal sealed class HomeScreen
         int left = tile.X + 20;
         int width = tile.Width - weatherWidth - 48;
         PhoneDraw.Text(b, Game1.getTimeOfDayString(Game1.timeOfDay), left, tile.Y + tile.Height * 2 / 5, theme.Text, scale: (tile.Height >= 150 ? 2.8f : 1.9f) / PhoneDraw.TextScale, maxWidth: width, isBold: true);
-        PhoneDraw.Text(b, Utility.getDateString(), left, tile.Bottom - tile.Height / 5, theme.Text, maxWidth: width);
 
+        // 비와 눈이 작은 글자의 획처럼 보이지 않게 글자 뒤를 비운다
+        string date = Utility.getDateString();
         int centerX = tile.Right - 16 - weatherWidth / 2;
+        int lineHeight = PhoneDraw.GetLineHeight();
+        int lineY = tile.Bottom - tile.Height / 5 - lineHeight / 2;
+        PhoneDraw.Fill(b, new Rectangle(left - 4, lineY, Math.Min((int)PhoneDraw.GetTextWidth(date), width) + 8, lineHeight), color);
+        PhoneDraw.Fill(b, new Rectangle(centerX - weatherWidth / 2 - 4, lineY, weatherWidth + 8, lineHeight), color);
+        PhoneDraw.Text(b, date, left, tile.Bottom - tile.Height / 5, theme.Text, maxWidth: width);
+
         PhoneDraw.Sprite(b, Game1.mouseCursors, this.WeatherIcon, new Point(centerX, tile.Y + tile.Height * 2 / 5), tile.Height >= 150 ? 96 : 72);
         PhoneDraw.Marquee(b, this.Translation.Get("home.tomorrow", new { weather = this.TomorrowName }), centerX - weatherWidth / 2, weatherWidth, tile.Bottom - tile.Height / 5, theme.Text, this.OpenTime, isCentered: true);
     }
@@ -309,7 +316,7 @@ internal sealed class HomeScreen
     {
         if (!this.Badges.TryGetValue(app, out int count) || count <= 0)
             return;
-        PhoneDraw.Panel(b, new Rectangle(centerX - 15, centerY - 15, 30, 30), BadgeColor, 15);
+        PhoneDraw.Panel(b, new Rectangle(centerX - 15, centerY - 15, 30, 30), BadgeColor, PhoneTheme.Current.IsPixel ? 12 : 15);
         PhoneDraw.CenteredText(b, count > 9 ? "9+" : count.ToString(), centerX, centerY, Color.White, scale: 1f / PhoneDraw.TextScale, maxWidth: 24);
     }
 

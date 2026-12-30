@@ -30,9 +30,10 @@ internal sealed class ModEntry : Mod
         PhoneTheme.Current = PhoneTheme.Get(this.Config.Theme);
         WeatherEffect.IsEnabled = this.Config.WeatherEffects;
         PixelFont.Initialize(helper);
-        this.Chats = new ChatLog(this.ModManifest.UniqueID, this.Monitor);
+        this.Chats = new ChatLog(this.ModManifest.UniqueID, this.Monitor) { DefaultBirthday = this.Config.Birthday.Trim() };
         var lines = new VillagerLines(helper.Translation, this.Chats);
-        this.Greeter = new Greeter(lines, this.Chats, this.Config.Birthday);
+        this.Greeter = new Greeter(lines, this.Chats);
+        this.Chats.BirthdayChanged += this.Greeter.PlanDay;
         this.Conversation = new Conversation(helper.Translation, this.Chats, lines);
         this.Text = new PhoneText(helper.Translation);
         this.Api = new PelicanPhoneApi(this.Extensions, this.Chats, lines, this.Conversation, this.Text, this.NotifyWithKey);
@@ -56,7 +57,7 @@ internal sealed class ModEntry : Mod
         this.Gifts = this.Helper.ModRegistry.GetApi<IGiftDeliveryApi>(GiftDeliveryId);
         if (this.Gifts is not null)
             this.Gifts.ReplyReceived += this.OnReplyReceived;
-        this.Pages = new PhonePages(this.Helper.Translation, this.Gifts, this.Chats, this.Conversation, this.Text);
+        this.Pages = new PhonePages(this.Helper.Translation, this.Gifts, this.Chats, this.Conversation, this.Text, this.Config);
         this.Wallpapers = Wallpaper.LoadAll(this.Helper, this.Monitor);
     }
 

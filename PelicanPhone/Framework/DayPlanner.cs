@@ -45,6 +45,12 @@ internal static class DayPlanner
         int merchantDays = GetDaysToMerchant();
         rows.Add(Header("today.merchant"));
         rows.Add(new PhoneRow { Text = translation.Get("today.merchant-place"), Detail = DaysLeft(merchantDays), IsHighlighted = merchantDays == 0 });
+
+        int? booksellerDays = GetDaysToBookseller();
+        rows.Add(Header("today.bookseller"));
+        rows.Add(booksellerDays is { } wait
+            ? new PhoneRow { Text = translation.Get("today.bookseller-place"), Detail = DaysLeft(wait), IsHighlighted = wait == 0 }
+            : new PhoneRow { Text = translation.Get("today.no-bookseller") });
         return rows;
     }
 
@@ -73,6 +79,17 @@ internal static class DayPlanner
         while (GetDate(days).DayOfMonth % 7 % 5 != 0)
             days++;
         return days;
+    }
+
+    /// <summary>이번 계절에 서적상이 다시 올 때까지 남은 날. 더 오지 않으면 <c>null</c>.</summary>
+    public static int? GetDaysToBookseller()
+    {
+        int today = Game1.Date.DayOfMonth;
+        return Utility.getDaysOfBooksellerThisSeason()
+            .Where(day => day >= today)
+            .OrderBy(day => day)
+            .Select(day => (int?)(day - today))
+            .FirstOrDefault();
     }
 
     /// <summary>마을의 오늘과 내일 날씨.</summary>
