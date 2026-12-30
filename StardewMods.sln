@@ -7,6 +7,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftDelivery", "GiftDeliver
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PelicanPhone", "PelicanPhone\PelicanPhone.csproj", "{85B538C0-E91A-439E-A8CB-D675A5EAAA7D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PelicanPhoneErrands", "PelicanPhoneErrands\PelicanPhoneErrands.csproj", "{5B84CF9E-4BD7-4FEC-A61F-424CAB922CB8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PelicanPhoneNews", "PelicanPhoneNews\PelicanPhoneNews.csproj", "{5DC2D5AF-46A6-4D0D-A7BA-5AEE2F5817FE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +28,13 @@ Global
 		{85B538C0-E91A-439E-A8CB-D675A5EAAA7D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{85B538C0-E91A-439E-A8CB-D675A5EAAA7D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{85B538C0-E91A-439E-A8CB-D675A5EAAA7D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5B84CF9E-4BD7-4FEC-A61F-424CAB922CB8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B84CF9E-4BD7-4FEC-A61F-424CAB922CB8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5B84CF9E-4BD7-4FEC-A61F-424CAB922CB8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5B84CF9E-4BD7-4FEC-A61F-424CAB922CB8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5DC2D5AF-46A6-4D0D-A7BA-5AEE2F5817FE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5DC2D5AF-46A6-4D0D-A7BA-5AEE2F5817FE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5DC2D5AF-46A6-4D0D-A7BA-5AEE2F5817FE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5DC2D5AF-46A6-4D0D-A7BA-5AEE2F5817FE}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

@@ -14,20 +14,21 @@ internal sealed class PhoneApp
     public static readonly PhoneApp Messages = new() { Id = "messages", Color = new Color(78, 134, 176), CursorIcon = new Rectangle(189, 423, 15, 13) }; // 우편함 편지
     public static readonly PhoneApp Camera = new() { Id = "camera", Color = new Color(92, 104, 128) };
     public static readonly PhoneApp Album = new() { Id = "album", Color = new Color(96, 158, 158), IconItemId = "(O)102" }; // 책
-    public static readonly PhoneApp Errands = new() { Id = "errands", Color = new Color(168, 118, 74), CursorIcon = new Rectangle(403, 496, 5, 14) }; // 게시판 느낌표
-    public static readonly PhoneApp News = new() { Id = "news", Color = new Color(118, 116, 190), CursorIcon = new Rectangle(211, 428, 7, 6) }; // 하트
     public static readonly PhoneApp Wallpapers = new() { Id = "wallpapers", Color = new Color(150, 112, 176), IconItemId = "(F)1557" }; // 그림
 
     /// <summary>번역 키에 쓰는 이름.</summary>
-    public string Id { get; private init; } = "";
+    public string Id { get; init; } = "";
 
-    public Color Color { get; private init; }
+    public Color Color { get; init; }
 
     /// <summary>아이콘으로 쓸 아이템. 없으면 <see cref="CursorIcon"/>을 쓴다.</summary>
     private string? IconItemId { get; init; }
 
     /// <summary>게임 커서 그림 안의 아이콘 위치.</summary>
-    private Rectangle CursorIcon { get; init; }
+    public Rectangle CursorIcon { get; init; }
+
+    /// <summary>다른 모드가 더한 앱이면 그 내용.</summary>
+    public AppExtension? Extension { get; init; }
 
     public void DrawIcon(SpriteBatch b, Point center, int size)
     {

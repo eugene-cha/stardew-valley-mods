@@ -47,10 +47,9 @@ public sealed class PhoneState
     /// <summary>답이나 사진으로 호감도가 오른 마지막 날.</summary>
     public int LastBonusDay { get; set; }
 
-    /// <summary>의뢰 앱을 마지막으로 열어 본 날.</summary>
-    public int LastErrandDay { get; set; }
-
-    public NewsState News { get; set; } = new();
+    /// <summary>예전 버전에 저장된 다른 값. 마을 소식 모드가 여기서 옛 글을 가져간다.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Others { get; set; }
 }
 
 /// <summary>주고받은 메시지와 사진을 플레이어의 <c>modData</c>에 보관한다.</summary>
@@ -85,9 +84,6 @@ internal sealed class ChatLog
         }
     }
 
-    /// <summary>마을 소식. 고친 뒤에는 <see cref="SaveNews"/>를 부른다.</summary>
-    public NewsState News => this.Load().News;
-
     public int LastGreetingDay
     {
         get => this.Load().LastGreetingDay;
@@ -108,21 +104,6 @@ internal sealed class ChatLog
         }
     }
 
-    public int LastErrandDay
-    {
-        get => this.Load().LastErrandDay;
-        set
-        {
-            this.Load().LastErrandDay = value;
-            this.Save();
-        }
-    }
-
-    public void SaveNews()
-    {
-        this.Save();
-    }
-
     public void AddGift(string npcName, Item item)
     {
         this.Add(npcName, new ChatMessage { FromMe = true, Text = item.DisplayName, ItemId = item.QualifiedItemId });
@@ -134,12 +115,6 @@ internal sealed class ChatLog
         if (topic is not null)
             this.ClearTopic(npcName);
         this.Add(npcName, new ChatMessage { Text = text, Photo = photo, Topic = topic, Unread = true });
-    }
-
-    /// <summary>의뢰를 끝내고 받은 골드나 물건.</summary>
-    public void AddReward(string npcName, string text, string itemId)
-    {
-        this.Add(npcName, new ChatMessage { Text = text, ItemId = itemId, Unread = true });
     }
 
     /// <summary>플레이어가 보낸 글이나 사진.</summary>
@@ -179,14 +154,13 @@ internal sealed class ChatLog
         this.Save();
     }
 
-    /// <summary>사진첩, 대화방, 마을 소식, 배경화면에서 쓰는 카메라 사진 파일.</summary>
+    /// <summary>사진첩, 대화방, 배경화면에서 쓰는 카메라 사진 파일.</summary>
     public HashSet<string> GetPhotoFiles()
     {
         PhoneState state = this.Load();
         return state.Chats.Values.SelectMany(chat => chat)
             .Concat(state.MyPhotos)
             .Select(message => message.Photo)
-            .Concat(state.News.Posts.Select(post => post.Photo))
             .Append(state.Wallpaper)
             .Select(photo => photo?.File)
             .OfType<string>()
@@ -237,7 +211,8 @@ internal sealed class ChatLog
         this.Save();
     }
 
-    private void Add(string npcName, ChatMessage message)
+    /// <summary>말풍선을 지금 시각으로 더한다.</summary>
+    public void Add(string npcName, ChatMessage message)
     {
         message.Day = Game1.Date.TotalDays;
         message.Time = Game1.timeOfDay;

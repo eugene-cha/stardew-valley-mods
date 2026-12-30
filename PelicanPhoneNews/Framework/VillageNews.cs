@@ -1,47 +1,8 @@
 using StardewModdingAPI;
 using StardewValley;
+using StardewValley.Characters;
 
-namespace EugeneCha.PelicanPhone.Framework;
-
-/// <summary>마을 소식에 달린 답글.</summary>
-public sealed class NewsComment
-{
-    public string NpcName { get; set; } = "";
-    public string Text { get; set; } = "";
-    public int Day { get; set; }
-    public int Time { get; set; }
-}
-
-/// <summary>마을 소식에 올라온 글 하나.</summary>
-public sealed class NewsPost
-{
-    /// <summary>글쓴이. 플레이어가 올렸으면 비어 있다.</summary>
-    public string NpcName { get; set; } = "";
-
-    public string Text { get; set; } = "";
-    public Photo? Photo { get; set; }
-    public int Day { get; set; }
-    public int Time { get; set; }
-    public bool Liked { get; set; }
-    public List<NewsComment> Comments { get; set; } = new();
-}
-
-/// <summary>마을 소식의 저장 데이터.</summary>
-public sealed class NewsState
-{
-    /// <summary>오래된 글이 앞에 온다. 아직 시간이 되지 않은 글과 답글도 들어 있다.</summary>
-    public List<NewsPost> Posts { get; set; } = new();
-
-    /// <summary>최근에 쓴 글의 번역 키. 한동안 다시 쓰지 않는다.</summary>
-    public List<string> RecentLines { get; set; } = new();
-
-    /// <summary>주민의 글을 정한 마지막 날.</summary>
-    public int LastPlannedDay { get; set; }
-
-    /// <summary>앱을 마지막으로 열어 본 날과 시각.</summary>
-    public int SeenDay { get; set; }
-    public int SeenTime { get; set; }
-}
+namespace EugeneCha.PelicanPhoneNews.Framework;
 
 /// <summary>주민들이 글과 사진을 올리는 마을 소식.</summary>
 /// <remarks>글은 번역 키 <c>post.주민.종류</c>, 답글은 <c>post.주민.종류.답글주민</c>에 있다. 전용 글이 없는 주민은 <c>post.any.종류</c>를 쓴다.</remarks>
@@ -65,18 +26,16 @@ internal sealed class VillageNews
 
     private readonly List<Line> Lines = new();
     private readonly ITranslationHelper Translation;
-    private readonly ChatLog Chats;
-    private readonly VillagerLines VillagerLines;
-    private readonly Conversation Conversation;
+    private readonly IPelicanPhoneApi Phone;
+    private readonly NewsLog Log;
 
-    private NewsState State => this.Chats.News;
+    private NewsState State => this.Log.State;
 
-    public VillageNews(ITranslationHelper translation, ChatLog chats, VillagerLines villagerLines, Conversation conversation)
+    public VillageNews(ITranslationHelper translation, IPelicanPhoneApi phone, NewsLog log)
     {
         this.Translation = translation;
-        this.Chats = chats;
-        this.VillagerLines = villagerLines;
-        this.Conversation = conversation;
+        this.Phone = phone;
+        this.Log = log;
     }
 
     /// <summary>지금까지 올라온 글을 최근 것부터 가져온다.</summary>
@@ -111,7 +70,7 @@ internal sealed class VillageNews
     {
         this.State.SeenDay = Game1.Date.TotalDays;
         this.State.SeenTime = Game1.timeOfDay;
-        this.Chats.SaveNews();
+        this.Log.Save();
     }
 
     /// <summary>방금 내 글에 답글을 단 주민들.</summary>
@@ -129,24 +88,24 @@ internal sealed class VillageNews
     public void Like(NewsPost post)
     {
         post.Liked = true;
-        this.Chats.SaveNews();
-        if (Game1.getCharacterFromName(post.NpcName) is { } npc)
-            this.Conversation.AddBonus(npc);
+        this.Log.Save();
+        this.Phone.AddFriendshipBonus(post.NpcName);
     }
 
-    public bool IsPosted(Photo photo)
+    public bool IsPosted(string photo)
     {
-        return this.State.Posts.Any(post => post.NpcName == "" && post.Photo?.IsSame(photo) == true);
+        return this.State.Posts.Any(post => post.NpcName == "" && post.Photo == photo);
     }
 
     /// <summary>카메라로 찍은 사진을 올린다. 찍힌 주민과 친한 주민이 차례로 답글을 단다.</summary>
-    public NewsPost PostMyPhoto(ChatMessage entry)
+    /// <param name="place">찍은 장소.</param>
+    public NewsPost PostMyPhoto(string photo, string place)
     {
-        Photo photo = entry.Photo!;
-        var post = new NewsPost { Text = entry.Text, Photo = photo, Day = Game1.Date.TotalDays, Time = Game1.timeOfDay };
+        string[] people = this.Phone.GetPeople(photo);
+        var post = new NewsPost { Text = place, Photo = photo, Day = Game1.Date.TotalDays, Time = Game1.timeOfDay };
         List<NPC> commenters = GetWriters()
             .Where(npc => Game1.player.friendshipData[npc.Name].Points >= MinCommenterFriendship)
-            .OrderByDescending(npc => photo.People.Contains(npc.Name))
+            .OrderByDescending(npc => people.Contains(npc.Name))
             .ThenBy(_ => Game1.random.Next())
             .Take(Game1.random.Next(2, MaxPlayerComments + 1))
             .ToList();
@@ -156,8 +115,7 @@ internal sealed class VillageNews
         {
             minutes += Game1.random.Next(1, 9) * 10;
             (int day, int time) = AddMinutes(post.Day, post.Time, minutes);
-            string text = this.VillagerLines.Pick(npc, "photo", photo.People.Contains(npc.Name) ? "me" : "any");
-            post.Comments.Add(new NewsComment { NpcName = npc.Name, Text = text, Day = day, Time = time });
+            post.Comments.Add(new NewsComment { NpcName = npc.Name, Text = this.Phone.GetPhotoReaction(npc.Name, photo), Day = day, Time = time });
         }
         this.Add(post);
         return post;
@@ -173,7 +131,7 @@ internal sealed class VillageNews
             return;
 
         (int day, int time) = AddMinutes(Game1.Date.TotalDays, Game1.timeOfDay, Game1.random.Next(3, 16) * 10);
-        var photo = new Photo { Kind = Game1.random.Next(2) == 0 ? Photo.Scene.Home : Photo.Scene.Gift, NpcName = npcName, ItemId = itemId, IsHappy = true };
+        string photo = Game1.random.Next(2) == 0 ? this.Phone.TakePhotoAtHome(npcName, itemId) : this.Phone.TakePhotoOfItem(npcName, itemId);
         this.AddLine(line, npcName, day, time, photo, Game1.random, new HashSet<string>());
     }
 
@@ -219,7 +177,7 @@ internal sealed class VillageNews
             recentAuthors.Add(author);
             this.AddLine(lines[random.Next(lines.Count)], author, today, PickTime(random, 9, 22), null, random, names);
         }
-        this.Chats.SaveNews();
+        this.Log.Save();
     }
 
     /// <summary>이 계절이나 평소에 쓰는 글 중 최근에 쓰지 않은 것.</summary>
@@ -231,9 +189,9 @@ internal sealed class VillageNews
             .ToList();
     }
 
-    private void AddLine(Line line, string author, int day, int time, Photo? photo, Random random, HashSet<string> commenters)
+    private void AddLine(Line line, string author, int day, int time, string? photo, Random random, HashSet<string> commenters)
     {
-        var post = new NewsPost { NpcName = author, Text = InsertName(line.Text), Photo = photo ?? TakePhoto(line.PhotoTag, author, time), Day = day, Time = time };
+        var post = new NewsPost { NpcName = author, Text = InsertName(line.Text), Photo = photo ?? this.TakePhoto(line.PhotoTag, author, time), Day = day, Time = time };
         foreach ((string npcName, string text) in line.Comments.Where(comment => commenters.Contains(comment.NpcName)))
         {
             (int commentDay, int commentTime) = AddMinutes(day, time, random.Next(1, 13) * 10);
@@ -254,7 +212,7 @@ internal sealed class VillageNews
         posts.Add(post);
         if (posts.Count > MaxPosts)
             posts.RemoveAt(0);
-        this.Chats.SaveNews();
+        this.Log.Save();
     }
 
     /// <summary>번역에서 글과 답글을 모은다. 글 뒤의 <c>| 사진</c>은 selfie, home 또는 물건 ID다.</summary>
@@ -275,10 +233,17 @@ internal sealed class VillageNews
             this.Lines.Find(line => line.Key == comment.PostKey)?.Comments.Add((comment.NpcName, comment.Text));
     }
 
-    /// <summary>글을 쓸 수 있는 주민.</summary>
+    /// <summary>만난 주민 중 글을 쓸 수 있는 주민.</summary>
     private static List<NPC> GetWriters()
     {
-        return Friends.GetAll().Where(npc => !npc.SpeaksDwarvish() || Game1.player.canUnderstandDwarves).ToList();
+        Farmer player = Game1.player;
+        return player.friendshipData.Keys
+            .Select(name => Game1.getCharacterFromName(name))
+            .Where(npc => npc is not null and not Child
+                && npc.CanReceiveGifts()
+                && !player.friendshipData[npc.Name].IsDivorced()
+                && (!npc.SpeaksDwarvish() || player.canUnderstandDwarves))
+            .ToList();
     }
 
     private static bool IsBirthday(Line line, HashSet<string> names)
@@ -286,17 +251,19 @@ internal sealed class VillageNews
         return line.Kind.StartsWith("birthday-")
             && line.Kind["birthday-".Length..] is var name
             && names.Contains(name)
-            && Friends.GetDaysToBirthday(Game1.getCharacterFromName(name)) == 0;
+            && Game1.getCharacterFromName(name) is var npc
+            && npc.Birthday_Season == Game1.Date.SeasonKey
+            && npc.Birthday_Day == Game1.Date.DayOfMonth;
     }
 
-    private static Photo? TakePhoto(string? tag, string npcName, int time)
+    private string? TakePhoto(string? tag, string npcName, int time)
     {
         return tag switch
         {
             null => null,
-            "selfie" when !Game1.isRaining => Photo.TakeSelfie(npcName, time),
-            "selfie" or "home" => new Photo { Kind = Photo.Scene.Home, NpcName = npcName },
-            _ => new Photo { Kind = Photo.Scene.Gift, NpcName = npcName, ItemId = tag }
+            "selfie" when !Game1.isRaining => this.Phone.TakeSelfie(npcName, time),
+            "selfie" or "home" => this.Phone.TakePhotoAtHome(npcName),
+            _ => this.Phone.TakePhotoOfItem(npcName, tag)
         };
     }
 

@@ -1,0 +1,69 @@
+using StardewValley;
+
+namespace EugeneCha.PelicanPhone.Framework;
+
+/// <inheritdoc cref="IPhoneScreen"/>
+public sealed class PhoneScreen : IPhoneScreen
+{
+    private readonly PhoneMenu Menu;
+    private readonly Action Reopen;
+
+    internal List<PhoneRow> Rows { get; } = new();
+
+    /// <param name="reopen">이 화면을 처음부터 다시 여는 일.</param>
+    internal PhoneScreen(PhoneMenu menu, Action reopen)
+    {
+        this.Menu = menu;
+        this.Reopen = reopen;
+    }
+
+    public void AddHeader(string text, string? subText = null, string? detail = null, string? npcName = null, int hearts = 0, Action? onClick = null)
+    {
+        this.Rows.Add(new PhoneRow { Text = text, SubText = subText, Detail = detail, Npc = GetNpc(npcName), Hearts = hearts, Style = RowStyle.Header, OnClick = onClick });
+    }
+
+    public void AddRow(string text, string? subText = null, string? detail = null, string? npcName = null, bool isHighlighted = false, Action? onClick = null)
+    {
+        this.Rows.Add(new PhoneRow { Text = text, SubText = subText, Detail = detail, Npc = GetNpc(npcName), IsHighlighted = isHighlighted, OnClick = onClick });
+    }
+
+    public void AddButton(string text, Action onClick)
+    {
+        this.Rows.Add(new PhoneRow { Text = text, Style = RowStyle.Button, OnClick = onClick });
+    }
+
+    public void AddPhoto(string photo, Action? onClick = null)
+    {
+        this.Rows.Add(new PhoneRow { Photo = Photo.Parse(photo), Style = RowStyle.Photo, OnClick = onClick });
+    }
+
+    public void Open(string title, Action<IPhoneScreen> build)
+    {
+        this.Menu.OpenScreen(title, build, this.Reopen);
+    }
+
+    public void OpenApp(string id)
+    {
+        this.Menu.OpenApp(id);
+    }
+
+    public void OpenChat(string npcName)
+    {
+        this.Menu.OpenChat(npcName, this.Reopen);
+    }
+
+    public void GoBack()
+    {
+        this.Menu.GoBack?.Invoke();
+    }
+
+    public void Refresh()
+    {
+        this.Reopen();
+    }
+
+    private static NPC? GetNpc(string? name)
+    {
+        return name is null ? null : Game1.getCharacterFromName(name);
+    }
+}

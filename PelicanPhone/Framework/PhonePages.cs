@@ -1,8 +1,5 @@
-using System.Text.RegularExpressions;
 using StardewModdingAPI;
-using StardewModdingAPI.Utilities;
 using StardewValley;
-using StardewValley.Quests;
 
 namespace EugeneCha.PelicanPhone.Framework;
 
@@ -13,34 +10,29 @@ internal sealed class PhonePages
     private readonly IGiftDeliveryApi? Gifts;
     private readonly ChatLog Chats;
     private readonly Conversation Conversation;
-    private readonly Errands Errands;
-    private readonly VillageNews News;
+    private readonly PhoneText Text;
 
     /// <summary>선물하기 기능을 쓸 수 있는지 (Gift Delivery가 설치됐는지).</summary>
     public bool HasGifts => this.Gifts is not null;
 
-    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats, Conversation conversation, Errands errands, VillageNews news)
+    public PhonePages(ITranslationHelper translation, IGiftDeliveryApi? gifts, ChatLog chats, Conversation conversation, PhoneText text)
     {
         this.Translation = translation;
         this.Gifts = gifts;
         this.Chats = chats;
         this.Conversation = conversation;
-        this.Errands = errands;
-        this.News = news;
+        this.Text = text;
     }
 
-    /// <summary>받은 의뢰와 장소별 할 일.</summary>
-    public List<PhoneRow> GetTasks(Action onOpenErrands)
+    /// <summary>장소별 할 일.</summary>
+    /// <param name="extraRows">다른 모드가 맨 위에 더한 내용.</param>
+    public List<PhoneRow> GetTasks(List<PhoneRow> extraRows)
     {
         List<LocationTasks> locations = TaskScanner.Scan();
-        List<Quest> errands = this.Errands.GetAccepted();
-        if (locations.Count == 0 && errands.Count == 0)
+        if (locations.Count == 0 && extraRows.Count == 0)
             return this.Message("tasks.none");
 
-        var rows = new List<PhoneRow>();
-        if (errands.Count > 0)
-            rows.Add(new PhoneRow { Text = this.Translation.Get("errands.accepted"), Style = RowStyle.Header });
-        rows.AddRange(errands.Select(quest => this.GetErrandRow(quest, null, onOpenErrands)));
+        var rows = new List<PhoneRow>(extraRows);
         foreach (LocationTasks location in locations)
         {
             rows.Add(new PhoneRow { Text = location.Name, Style = RowStyle.Header });
@@ -152,7 +144,7 @@ internal sealed class PhonePages
             {
                 Text = GetDisplayName(npcName),
                 SubText = this.Summarize(last),
-                Detail = unread > 0 ? this.Translation.Get("messages.unread", new { count = unread }) : FormatDate(last.Day),
+                Detail = unread > 0 ? this.Translation.Get("messages.unread", new { count = unread }) : PhoneText.FormatDate(last.Day),
                 Npc = Game1.getCharacterFromName(npcName),
                 IsHighlighted = unread > 0,
                 OnClick = () => onOpen(npcName)
@@ -162,8 +154,9 @@ internal sealed class PhonePages
     }
 
     /// <summary>한 주민과의 대화방을 열고 읽음 처리한다.</summary>
-    /// <param name="onAnswered">답을 보내거나 보상을 받은 뒤 할 일.</param>
-    public List<PhoneRow> OpenChat(string npcName, Action<NPC> onGift, Action onAnswered)
+    /// <param name="extraRows">다른 모드가 말풍선 아래에 더한 내용.</param>
+    /// <param name="onAnswered">답을 보낸 뒤 할 일.</param>
+    public List<PhoneRow> OpenChat(string npcName, List<PhoneRow> extraRows, Action<NPC> onGift, Action onAnswered)
     {
         this.Chats.MarkRead(npcName);
 
@@ -173,7 +166,7 @@ internal sealed class PhonePages
         foreach (ChatMessage message in this.Chats.GetChat(npcName))
         {
             if (message.Day != day)
-                rows.Add(new PhoneRow { Text = FormatDate(message.Day), Style = RowStyle.Date });
+                rows.Add(new PhoneRow { Text = PhoneText.FormatDate(message.Day), Style = RowStyle.Date });
             day = message.Day;
 
             if (message.Photo is not null)
@@ -184,198 +177,21 @@ internal sealed class PhonePages
             {
                 Text = message.Text,
                 // 보상은 아이콘 때문에 말풍선이 넓어 시각을 붙일 자리가 없다
-                Detail = !message.FromMe && message.ItemId is not null ? null : this.FormatTime(message.Time),
+                Detail = !message.FromMe && message.ItemId is not null ? null : this.Text.FormatTime(message.Time),
                 ItemId = message.ItemId,
                 Npc = message.FromMe ? null : npc,
                 Style = message.FromMe ? RowStyle.Sent : RowStyle.Received
             });
         }
+        rows.AddRange(extraRows);
         if (npc is not null)
         {
-            foreach (Quest quest in this.Errands.GetAccepted().Where(quest => quest.HasMoneyReward() && Errands.GetClient(quest) == npc))
-                rows.Add(this.GetRewardButton(quest, onAnswered));
             foreach ((string text, Action send) in this.Conversation.GetChoices(npc))
                 rows.Add(new PhoneRow { Text = text, Style = RowStyle.Choice, OnClick = () => { send(); onAnswered(); } });
         }
         if (this.HasGifts && npc is not null)
             rows.Add(new PhoneRow { Text = this.Translation.Get("friends.gift"), Style = RowStyle.Button, OnClick = () => onGift(npc) });
         return rows;
-    }
-
-    /// <summary>받은 의뢰와 게시판의 새 의뢰.</summary>
-    /// <param name="onOpen">새 의뢰를 눌렀을 때 할 일.</param>
-    /// <param name="onRewarded">주민이 없는 의뢰의 보상을 받은 뒤 할 일.</param>
-    /// <param name="onFinished">의뢰를 끝내거나 보상을 받은 뒤 할 일. 의뢰한 주민의 이름을 받는다.</param>
-    public List<PhoneRow> GetErrands(Action<Quest> onOpen, Action onRewarded, Action<string> onFinished)
-    {
-        this.Chats.LastErrandDay = Game1.Date.TotalDays;
-
-        // 새 의뢰는 많을 수 있어 받은 의뢰를 먼저 보여준다
-        var rows = new List<PhoneRow>();
-        List<Quest> accepted = this.Errands.GetAccepted();
-        if (accepted.Count > 0)
-            rows.Add(new PhoneRow { Text = this.Translation.Get("errands.accepted"), Style = RowStyle.Header });
-        List<Storage> storages = Storage.GetAll();
-        foreach (Quest quest in accepted)
-            this.AddErrand(rows, quest, storages, onRewarded, onFinished);
-
-        rows.Add(new PhoneRow { Text = this.Translation.Get("errands.board"), Style = RowStyle.Header });
-        List<Quest> offers = this.Errands.GetNew();
-        if (offers.Count == 0)
-            rows.AddRange(this.Message("errands.no-new"));
-        rows.AddRange(offers.Select(offer => new PhoneRow
-        {
-            Text = offer.questTitle,
-            SubText = FormatDescription(offer.questDescription),
-            Detail = this.Errands.Locate(offer, storages) is null ? null : this.Translation.Get("errands.have").ToString(),
-            Npc = Errands.GetClient(offer),
-            OnClick = () => onOpen(offer)
-        }));
-        return rows;
-    }
-
-    /// <summary>받은 의뢰의 할 일과 기한.</summary>
-    private PhoneRow GetErrandRow(Quest quest, string? subText, Action? onClick)
-    {
-        string deadline = quest.HasMoneyReward()
-            ? this.Translation.Get("errands.done")
-            : Errands.IsLastDay(quest)
-                ? this.Translation.Get("errands.last-day")
-                : this.Translation.Get("errands.days-left", new { days = quest.GetDaysLeft() });
-        return new PhoneRow
-        {
-            Text = quest.HasMoneyReward() ? quest.questTitle : quest.currentObjective,
-            SubText = subText,
-            Detail = deadline,
-            Npc = Errands.GetClient(quest),
-            OnClick = onClick
-        };
-    }
-
-    /// <summary>게시판에 붙은 의뢰 한 장.</summary>
-    public List<PhoneRow> GetErrand(Quest offer, Action onAccepted)
-    {
-        var rows = new List<PhoneRow>
-        {
-            new() { Text = offer.questTitle, Style = RowStyle.Header, Npc = Errands.GetClient(offer) },
-            new() { Text = FormatDescription(offer.questDescription) }
-        };
-        if (this.Errands.Locate(offer, Storage.GetAll()) is { } place)
-            rows.Add(new PhoneRow { Text = place, IsHighlighted = true });
-        rows.Add(new PhoneRow
-        {
-            Text = this.Translation.Get("errands.accept"),
-            Style = RowStyle.Button,
-            OnClick = () =>
-            {
-                this.Errands.Accept(offer);
-                onAccepted();
-            }
-        });
-        return rows;
-    }
-
-    private void AddErrand(List<PhoneRow> rows, Quest quest, List<Storage> storages, Action onRewarded, Action<string> onFinished)
-    {
-        NPC? client = Errands.GetClient(quest);
-        bool hasReward = quest.HasMoneyReward();
-        bool canFinish = Errands.CanFinish(quest);
-        bool isMissing = quest is ItemDeliveryQuest && !hasReward && !canFinish;
-        string? place = isMissing ? this.Errands.Locate(quest, storages) : null;
-        rows.Add(this.GetErrandRow(quest, isMissing && place is null ? this.Translation.Get("errands.no-item").ToString() : null, null));
-        if (place is not null)
-            rows.Add(new PhoneRow { Text = place, IsHighlighted = true });
-
-        if (hasReward)
-            rows.Add(this.GetRewardButton(quest, client is null ? onRewarded : () => onFinished(client.Name)));
-        else if (canFinish)
-        {
-            rows.Add(new PhoneRow
-            {
-                Text = this.Translation.Get(quest is ItemDeliveryQuest ? "errands.send" : "errands.tell"),
-                Style = RowStyle.Button,
-                OnClick = () =>
-                {
-                    this.Errands.Finish(quest);
-                    onFinished(client!.Name);
-                }
-            });
-        }
-    }
-
-    private PhoneRow GetRewardButton(Quest quest, Action onRewarded)
-    {
-        return new PhoneRow
-        {
-            Text = this.Translation.Get("errands.reward", new { money = quest.GetMoneyReward() }),
-            Style = RowStyle.Button,
-            OnClick = () =>
-            {
-                this.Errands.TakeReward(quest);
-                onRewarded();
-            }
-        };
-    }
-
-    /// <summary>마을 소식. 최근 글부터 보여준다.</summary>
-    public List<PhoneRow> GetNews(Action<NewsPost> onOpen)
-    {
-        this.News.MarkSeen();
-
-        var rows = new List<PhoneRow>();
-        foreach (NewsPost post in this.News.GetPosts())
-            this.AddPost(rows, post, () => onOpen(post));
-        return rows.Count > 0 ? rows : this.Message("news.none");
-    }
-
-    /// <summary>글 하나와 답글.</summary>
-    public List<PhoneRow> GetPost(NewsPost post, Action onLiked)
-    {
-        var rows = new List<PhoneRow>();
-        this.AddPost(rows, post, null);
-        if (post.NpcName != "" && !post.Liked)
-        {
-            rows.Add(new PhoneRow
-            {
-                Text = this.Translation.Get("news.like"),
-                Style = RowStyle.Button,
-                OnClick = () =>
-                {
-                    this.News.Like(post);
-                    onLiked();
-                }
-            });
-        }
-
-        rows.Add(new PhoneRow { Text = this.Translation.Get("news.comments"), Style = RowStyle.Header });
-        List<NewsComment> comments = VillageNews.GetComments(post);
-        if (comments.Count == 0)
-            rows.AddRange(this.Message("news.no-comments"));
-        rows.AddRange(comments.Select(comment => new PhoneRow
-        {
-            Text = comment.Text,
-            SubText = $"{GetDisplayName(comment.NpcName)}, {this.FormatTime(comment.Time)}",
-            Npc = Game1.getCharacterFromName(comment.NpcName)
-        }));
-        return rows;
-    }
-
-    private void AddPost(List<PhoneRow> rows, NewsPost post, Action? onClick)
-    {
-        int comments = VillageNews.GetComments(post).Count;
-        rows.Add(new PhoneRow
-        {
-            Text = post.NpcName == "" ? Game1.player.Name : GetDisplayName(post.NpcName),
-            SubText = $"{FormatDate(post.Day)}, {this.FormatTime(post.Time)}",
-            Hearts = post.Liked ? 1 : 0,
-            Detail = comments > 0 ? this.Translation.Get("news.count", new { count = comments }).ToString() : null,
-            Npc = Game1.getCharacterFromName(post.NpcName),
-            Style = RowStyle.Header,
-            OnClick = onClick
-        });
-        if (post.Photo is not null)
-            rows.Add(new PhoneRow { Photo = post.Photo, Style = RowStyle.Photo, OnClick = onClick });
-        rows.Add(new PhoneRow { Text = post.Text, OnClick = onClick });
     }
 
     /// <summary>받은 사진과 내가 찍은 사진 목록.</summary>
@@ -385,7 +201,7 @@ internal sealed class PhonePages
             .Select(entry => new PhoneRow
             {
                 Text = entry.Message.FromMe ? entry.Message.Text : GetDisplayName(entry.NpcName),
-                SubText = FormatDate(entry.Message.Day),
+                SubText = PhoneText.FormatDate(entry.Message.Day),
                 Photo = entry.Message.Photo,
                 OnClick = () => onOpen(entry.NpcName, entry.Message)
             })
@@ -399,7 +215,7 @@ internal sealed class PhonePages
     {
         return new List<PhoneRow>
         {
-            new() { Text = GetDisplayName(npcName), Detail = FormatDate(message.Day), Style = RowStyle.Header, Npc = Game1.getCharacterFromName(npcName) },
+            new() { Text = GetDisplayName(npcName), Detail = PhoneText.FormatDate(message.Day), Style = RowStyle.Header, Npc = Game1.getCharacterFromName(npcName) },
             new() { Photo = message.Photo, Style = RowStyle.Photo },
             new() { Text = message.Text },
             this.GetWallpaperButton(message.Photo!, onWallpaperChanged),
@@ -408,19 +224,19 @@ internal sealed class PhonePages
     }
 
     /// <summary>카메라로 찍은 사진 한 장.</summary>
+    /// <param name="extraRows">다른 모드가 더한 버튼.</param>
     /// <param name="onWallpaperChanged">배경화면으로 정하거나 해제한 뒤 할 일.</param>
-    public List<PhoneRow> GetMyPhoto(ChatMessage entry, Action onWallpaperChanged, Action onSend, Action<NewsPost> onPosted, Action onDeleted)
+    public List<PhoneRow> GetMyPhoto(ChatMessage entry, List<PhoneRow> extraRows, Action onWallpaperChanged, Action onSend, Action onDeleted)
     {
         var rows = new List<PhoneRow>
         {
-            new() { Text = entry.Text, Detail = FormatDate(entry.Day), Style = RowStyle.Header },
+            new() { Text = entry.Text, Detail = PhoneText.FormatDate(entry.Day), Style = RowStyle.Header },
             new() { Photo = entry.Photo, Style = RowStyle.Photo }
         };
         if (entry.Photo!.People.Count > 0)
             rows.Add(new PhoneRow { Text = this.Translation.Get("album.people", new { names = string.Join(", ", entry.Photo.People.Select(GetDisplayName)) }) });
         rows.Add(new PhoneRow { Text = this.Translation.Get("album.send"), Style = RowStyle.Button, OnClick = onSend });
-        if (!this.News.IsPosted(entry.Photo))
-            rows.Add(new PhoneRow { Text = this.Translation.Get("album.post"), Style = RowStyle.Button, OnClick = () => onPosted(this.News.PostMyPhoto(entry)) });
+        rows.AddRange(extraRows);
         rows.Add(this.GetWallpaperButton(entry.Photo, onWallpaperChanged));
         rows.Add(new PhoneRow
         {
@@ -480,26 +296,6 @@ internal sealed class PhonePages
     private static string GetDisplayName(string npcName)
     {
         return Game1.getCharacterFromName(npcName)?.displayName ?? npcName;
-    }
-
-    private static string FormatDate(int day)
-    {
-        return SDate.From(WorldDate.ForDaysPlayed(day)).ToLocaleString(withYear: false);
-    }
-
-    /// <summary>게시판 글에서 종이에 맞춘 빈칸과 빈 줄을 없앤다.</summary>
-    private static string FormatDescription(string text)
-    {
-        IEnumerable<string> lines = text.Split('\n').Select(line => Regex.Replace(line, @"\s+", " ").Trim());
-        return string.Join("\n", lines.Where(line => line.Length > 0));
-    }
-
-    /// <summary>오전과 오후를 붙인 시각.</summary>
-    private string FormatTime(int time)
-    {
-        // 게임의 시각은 새벽에 2400, 2500으로 이어진다
-        string key = time % 2400 < 1200 ? "time.am" : "time.pm";
-        return this.Translation.Get(key, new { time = Game1.getTimeOfDayString(time) });
     }
 
     /// <summary>게임의 선물 기록에 남은 취향. 아직 선물해 본 적이 없으면 <c>null</c>이다.</summary>

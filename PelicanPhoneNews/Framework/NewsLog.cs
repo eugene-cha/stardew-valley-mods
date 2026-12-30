@@ -1,0 +1,87 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using StardewModdingAPI;
+using StardewValley;
+
+namespace EugeneCha.PelicanPhoneNews.Framework;
+
+/// <summary>마을 소식을 플레이어의 <c>modData</c>에 보관한다.</summary>
+internal sealed class NewsLog
+{
+    /// <summary>소식이 휴대폰 모드에 들어 있던 0.12.0까지의 저장 위치.</summary>
+    private const string OldKey = "EugeneCha.PelicanPhone/State";
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
+
+    private readonly string Key;
+    private readonly IMonitor Monitor;
+    private string? CachedJson;
+    private NewsState CachedState = new();
+
+    public NewsLog(string modId, IMonitor monitor)
+    {
+        this.Key = $"{modId}/State";
+        this.Monitor = monitor;
+    }
+
+    /// <summary>고친 뒤에는 <see cref="Save"/>를 부른다.</summary>
+    /// <remarks>저장된 글이 바뀌었을 때만 다시 읽는다. 다른 세이브를 불러와도 여기서 갱신된다.</remarks>
+    public NewsState State
+    {
+        get
+        {
+            Game1.player.modData.TryGetValue(this.Key, out string? json);
+            if (json == this.CachedJson)
+                return this.CachedState;
+
+            this.CachedJson = json;
+            this.CachedState = new NewsState();
+            if (json is not null)
+                this.TryRead("the village news", () => this.CachedState = JsonSerializer.Deserialize<NewsState>(json, JsonOptions) ?? new NewsState());
+            return this.CachedState;
+        }
+    }
+
+    public void Save()
+    {
+        this.CachedJson = JsonSerializer.Serialize(this.CachedState, JsonOptions);
+        Game1.player.modData[this.Key] = this.CachedJson;
+    }
+
+    /// <summary>휴대폰 모드에 남아 있는 옛 소식을 가져온다. 가져온 뒤에는 그쪽에서 지운다.</summary>
+    public void MoveOldNews()
+    {
+        if (Game1.player.modData.ContainsKey(this.Key) || !Game1.player.modData.TryGetValue(OldKey, out string? json))
+            return;
+
+        this.TryRead("the old village news", () =>
+        {
+            JsonObject phone = JsonNode.Parse(json)!.AsObject();
+            if (phone["News"] is not JsonObject news)
+                return;
+
+            // 사진은 이제 글로 보관한다
+            foreach (JsonNode? post in news["Posts"]?.AsArray() ?? new JsonArray())
+            {
+                if (post!["Photo"] is { } photo)
+                    post["Photo"] = photo.ToJsonString();
+            }
+            phone.Remove("News");
+            Game1.player.modData[this.Key] = news.ToJsonString();
+            Game1.player.modData[OldKey] = phone.ToJsonString();
+        });
+    }
+
+    private void TryRead(string what, Action read)
+    {
+        try
+        {
+            read();
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            this.Monitor.Log($"Can't read {what} for {Game1.player.Name}.\n{ex}", LogLevel.Error);
+        }
+    }
+}

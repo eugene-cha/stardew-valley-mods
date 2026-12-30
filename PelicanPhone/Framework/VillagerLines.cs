@@ -33,6 +33,12 @@ internal sealed class VillagerLines
         return choices[Game1.random.Next(choices.Count)];
     }
 
+    /// <summary>카메라로 찍은 사진을 본 주민의 말.</summary>
+    public string PickPhotoReaction(NPC npc, Photo photo)
+    {
+        return this.Pick(npc, "photo", photo.People.Contains(npc.Name) ? "me" : "any");
+    }
+
     /// <summary>1번부터 이어지는 번역을 모두 가져온다.</summary>
     private List<string> GetVariants(string key)
     {

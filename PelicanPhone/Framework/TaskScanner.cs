@@ -108,7 +108,7 @@ internal static class TaskScanner
             add(TaskKind.Water, itemId, 1);
     }
 
-    public static string GetName(GameLocation location)
+    private static string GetName(GameLocation location)
     {
         string? building = location.ParentBuilding?.GetData()?.Name;
         string? name = building is not null

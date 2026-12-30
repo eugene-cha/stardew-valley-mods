@@ -3,7 +3,7 @@ using System.Reflection;
 using StardewModdingAPI;
 using StardewValley.Quests;
 
-namespace EugeneCha.PelicanPhone.Framework;
+namespace EugeneCha.PelicanPhoneErrands.Framework;
 
 /// <summary>게시판에 의뢰를 여러 개 붙이는 Help Wanted Redux 모드의 의뢰를 읽는다. API가 없어 이름으로 찾는다.</summary>
 internal sealed class HelpWantedBoard

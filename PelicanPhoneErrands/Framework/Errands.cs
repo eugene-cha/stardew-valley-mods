@@ -4,7 +4,7 @@ using StardewValley;
 using StardewValley.Menus;
 using StardewValley.Quests;
 
-namespace EugeneCha.PelicanPhone.Framework;
+namespace EugeneCha.PelicanPhoneErrands.Framework;
 
 /// <summary>마을 게시판의 의뢰를 휴대폰으로 받고 끝낸다. 규칙과 보상은 게임과 같다.</summary>
 internal sealed class Errands
@@ -15,14 +15,18 @@ internal sealed class Errands
     /// <summary>골드 보상의 아이콘으로 쓸 금화.</summary>
     private const string CoinId = "(O)GoldCoin";
 
+    /// <summary>의뢰 앱을 마지막으로 열어 본 날의 저장 위치.</summary>
+    private readonly string SeenKey;
+
     private readonly ITranslationHelper Translation;
-    private readonly ChatLog Chats;
+    private readonly IPelicanPhoneApi Phone;
     private readonly HelpWantedBoard? HelpWanted;
 
-    public Errands(ITranslationHelper translation, ChatLog chats, HelpWantedBoard? helpWanted)
+    public Errands(string modId, ITranslationHelper translation, IPelicanPhoneApi phone, HelpWantedBoard? helpWanted)
     {
+        this.SeenKey = $"{modId}/SeenDay";
         this.Translation = translation;
-        this.Chats = chats;
+        this.Phone = phone;
         this.HelpWanted = helpWanted;
     }
 
@@ -44,7 +48,13 @@ internal sealed class Errands
     public int CountNews()
     {
         int count = this.GetAccepted().Count(quest => quest.HasMoneyReward() || CanFinish(quest));
-        return this.Chats.LastErrandDay == Game1.Date.TotalDays ? count : count + this.GetNew().Count;
+        bool isSeen = Game1.player.modData.TryGetValue(this.SeenKey, out string? day) && day == Game1.Date.TotalDays.ToString();
+        return isSeen ? count : count + this.GetNew().Count;
+    }
+
+    public void MarkSeen()
+    {
+        Game1.player.modData[this.SeenKey] = Game1.Date.TotalDays.ToString();
     }
 
     /// <summary>오늘이 지나면 사라지는 의뢰.</summary>
@@ -112,18 +122,18 @@ internal sealed class Errands
         // 직접 건네거나 말을 건 것처럼 처리해, 다른 모드가 바꾼 규칙도 그대로 따른다
         if (FindItem(quest, client) is { } item)
         {
-            this.Chats.AddGift(client.Name, item);
+            this.Phone.AddMessage(client.Name, item.DisplayName, fromPlayer: true, item.QualifiedItemId);
             quest.OnItemOfferedToNpc(client, item, probe: false);
         }
         else
         {
-            this.Chats.AddMine(client.Name, Tone.Get(this.Translation, client, "errands.report"), null);
+            this.Phone.AddMessage(client.Name, this.Translation.Get(this.Phone.IsCasual(client.Name) ? "errands.report.casual" : "errands.report"), fromPlayer: true);
             quest.OnNpcSocialized(client, probe: false);
         }
 
         // 주민의 대사는 대화창 대신 말풍선으로 보여준다
         if (client.CurrentDialogue.Count > dialogueCount && ToPlainText(client.CurrentDialogue.Pop()) is { Length: > 0 } answer)
-            this.Chats.AddMessage(client.Name, answer, null);
+            this.Phone.AddMessage(client.Name, answer, fromPlayer: false);
         this.ReportItems(client, bag);
         Game1.activeClickableMenu = phone;
         Game1.dialogueUp = false;
@@ -140,7 +150,7 @@ internal sealed class Errands
         quest.OnMoneyRewardClaimed();
         if (GetClient(quest) is { } client)
         {
-            this.Chats.AddReward(client.Name, this.Translation.Get("errands.got-money", new { money }), CoinId);
+            this.Phone.AddMessage(client.Name, this.Translation.Get("errands.got-money", new { money }), fromPlayer: false, CoinId);
             this.ReportItems(client, bag);
         }
         Game1.player.questLog.Remove(quest);
@@ -157,7 +167,7 @@ internal sealed class Errands
             if (gained <= 0)
                 continue;
             string name = ItemRegistry.GetDataOrErrorItem(itemId).DisplayName;
-            this.Chats.AddReward(client.Name, this.Translation.Get("errands.got-item", new { item = gained == 1 ? name : $"{name} x{gained}" }), itemId);
+            this.Phone.AddMessage(client.Name, this.Translation.Get("errands.got-item", new { item = gained == 1 ? name : $"{name} x{gained}" }), fromPlayer: false, itemId);
         }
     }
 

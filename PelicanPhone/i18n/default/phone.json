@@ -6,8 +6,6 @@
   "app.messages": "Messages",
   "app.camera": "Camera",
   "app.album": "Album",
-  "app.errands": "Errands",
-  "app.news": "News",
   "app.wallpapers": "Wallpaper",
 
   // wallpapers
@@ -63,62 +61,11 @@
   "album.unset-wallpaper": "Remove wallpaper",
   "album.people": "With {{names}}",
   "album.send": "Send to a friend",
-  "album.post": "Post to the village news",
   "album.delete": "Delete",
   "album.open-chat": "Open chat",
 
   // camera
   "camera.hint": "Click the picture to center it there.",
-
-  // News
-  "news.none": "No news yet.",
-  "news.like": "Like",
-  "news.comments": "Comments",
-  "news.no-comments": "No comments yet.",
-  "news.count": "{{count}} comments",
-
-  // Requests
-  "errands.board": "Town board",
-  "errands.no-new": "No new requests today.",
-  "errands.accept": "Accept",
-  "errands.accepted": "Accepted",
-  "errands.days-left": "{{days}} days left",
-  "errands.last-day": "Last day",
-  "errands.have": "Have it",
-  "errands.in-bag": "In your bag",
-  "errands.done": "Done",
-  "errands.send": "Send the item",
-  "errands.no-item": "Not in your bag or chests",
-  "errands.tell": "Say it's done",
-  "errands.report": "I've finished what you asked for!",
-  "errands.reward": "Take {{money}}g",
-  "errands.got-money": "Reward: {{money}}g",
-  "errands.got-item": "Reward: {{item}}",
-
-  "storage.house": "Home",
-  "storage.chest": "In a chest: {{place}}",
-  "storage.color-chest": "In a {{color}} chest: {{place}}",
-  "storage.fridge": "In the fridge: {{place}}",
-  "color.1": "blue",
-  "color.2": "sky blue",
-  "color.3": "teal",
-  "color.4": "mint",
-  "color.5": "green",
-  "color.6": "lime",
-  "color.7": "yellow",
-  "color.8": "orange",
-  "color.9": "dark orange",
-  "color.10": "red",
-  "color.11": "dark red",
-  "color.12": "pale pink",
-  "color.13": "pink",
-  "color.14": "magenta",
-  "color.15": "purple",
-  "color.16": "dark purple",
-  "color.17": "black",
-  "color.18": "dark gray",
-  "color.19": "gray",
-  "color.20": "white",
 
   // today
   "today.today": "Today",
@@ -147,11 +94,10 @@
   "luck.worst": "The worst day. Maybe stay home?",
 
   // HUD messages
-  "hud.birthday": "It's {{names}}'s birthday today. ({{key}}: phone)",
-  "hud.comment": "New comment on your photo: {{names}} ({{key}}: phone)",
+  "hud.birthday": "It's {{names}}'s birthday today.",
   "hud.tasks": "There still seems to be something left to do today...",
-  "hud.last-day": "Requests due today: {{names}} ({{key}}: phone)",
-  "hud.message": "New message from {{npc}}. ({{key}}: phone)",
+  "hud.message": "New message from {{npc}}.",
+  "hud.with-key": "{{text}} ({{key}}: phone)",
 
   // messages from villagers
 
@@ -194,16 +140,5 @@
   "photo.any.1": "Thanks for the photo! Nicely done.",
   "photo.any.2": "Wow, lovely! I want to go there too.",
   "photo.me.1": "Oh, I'm in it! Thank you.",
-  "photo.me.2": "So that's how I look. I'll keep it!",
-
-  "post.any.daily1": "I have a good feeling about today. | selfie",
-  "post.any.daily2": "Cleaned the whole house. My head feels clearer too. | home",
-  "post.any.daily3": "Walked farther than I meant to. No regrets. | selfie",
-  "post.any.daily4": "One cup of coffee and I can face anything. Probably. | (O)395",
-  "post.any.daily5": "Made dinner from scratch. It tastes better than it looks! | (O)224",
-  "post.any.daily6": "Finally finished something I'd been putting off!",
-  "post.any.daily7": "The smell of fresh bread stopped me in my tracks. | (O)216",
-  "post.any.daily8": "Some days are for doing nothing. Today is one of them. | home",
-  "post.any.daily9": "Found a pretty stone on the road. It's my lucky charm now. | (O)80",
-  "post.any.daily10": "How was everyone's day? Mine was pretty nice!"
+  "photo.me.2": "So that's how I look. I'll keep it!"
 }

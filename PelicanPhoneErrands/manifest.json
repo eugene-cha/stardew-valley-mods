@@ -1,0 +1,16 @@
+{
+  "Name": "Pelican Phone - Errands",
+  "Author": "Eugene Cha",
+  "Version": "%ProjectVersion%",
+  "Description": "Adds an app to Pelican Phone to accept and finish the requests on the town's board.",
+  "UniqueID": "EugeneCha.PelicanPhoneErrands",
+  "EntryDll": "PelicanPhoneErrands.dll",
+  "MinimumApiVersion": "4.1.10",
+  "UpdateKeys": [],
+  "Dependencies": [
+    {
+      "UniqueID": "EugeneCha.PelicanPhone",
+      "MinimumVersion": "0.13.0"
+    }
+  ]
+}

@@ -3,9 +3,10 @@ using StardewValley;
 using StardewValley.Locations;
 using StardewValley.Menus;
 using StardewValley.Objects;
+using StardewValley.TokenizableStrings;
 using SObject = StardewValley.Object;
 
-namespace EugeneCha.PelicanPhone.Framework;
+namespace EugeneCha.PelicanPhoneErrands.Framework;
 
 /// <summary>물건을 넣어둔 상자나 냉장고.</summary>
 internal sealed class Storage
@@ -47,7 +48,7 @@ internal sealed class Storage
     public string Describe(ITranslationHelper translation)
     {
         // 집은 이름이 농장과 같아서 따로 부른다
-        string place = this.Location is FarmHouse ? translation.Get("storage.house") : TaskScanner.GetName(this.Location);
+        string place = this.Location is FarmHouse ? translation.Get("storage.house") : GetName(this.Location);
         if (this.Chest.fridge.Value)
             return translation.Get("storage.fridge", new { place });
 
@@ -55,5 +56,14 @@ internal sealed class Storage
         return color > 0
             ? translation.Get("storage.color-chest", new { place, color = translation.Get($"color.{color}").ToString() })
             : translation.Get("storage.chest", new { place });
+    }
+
+    private static string GetName(GameLocation location)
+    {
+        string? building = location.ParentBuilding?.GetData()?.Name;
+        string? name = building is not null
+            ? TokenParser.ParseText(building)
+            : location.GetDisplayName();
+        return string.IsNullOrWhiteSpace(name) ? location.Name : name;
     }
 }

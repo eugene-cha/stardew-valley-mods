@@ -22,7 +22,7 @@ internal static class Tone
     }
 
     /// <summary>배우자, 또래인 연애 상대, 아이들에게는 반말을 쓴다. 게임 이벤트가 이 기준과 다른 주민은 이름으로 가린다.</summary>
-    private static bool IsCasual(NPC npc)
+    public static bool IsCasual(NPC npc)
     {
         if (npc.Name == Game1.player.spouse || CasualNames.Contains(npc.Name))
             return true;

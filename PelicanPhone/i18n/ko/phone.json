@@ -1,0 +1,158 @@
+{
+  // 앱
+  "app.tasks": "할 일",
+  "app.today": "오늘",
+  "app.friends": "친구",
+  "app.messages": "메시지",
+  "app.camera": "카메라",
+  "app.album": "사진첩",
+  "app.wallpapers": "배경화면",
+
+  // 배경화면
+  "wallpaper.day": "한낮",
+  "wallpaper.sunset": "노을",
+  "wallpaper.night": "밤하늘",
+  "wallpaper.blossom": "꽃잎",
+  "wallpaper.forest": "숲",
+  "wallpaper.winter": "눈",
+
+  // 할 일
+  "tasks.none": "남은 일이 없어요. 오늘도 수고했어요!",
+  "tasks.animals": "동물",
+  "kind.Harvest": "수확",
+  "kind.Water": "물 주기",
+  "kind.Sap": "수액",
+  "kind.Machine": "꺼내기",
+  "kind.Animal": "도구로 채집",
+  "kind.Pet": "쓰다듬기",
+  "kind.Pickup": "줍기",
+
+  // 친구
+  "friends.none": "아직 만난 주민이 없어요.",
+  "friends.birthdays": "다가오는 생일",
+  "friends.no-birthdays": "일주일 안에는 생일이 없어요.",
+  "friends.today": "오늘!",
+  "friends.all": "모든 친구",
+  "friends.gift": "선물하기",
+
+  // 선물하기
+  "gift.title": "{{npc}}에게 선물하기",
+  "gift.send": "보내기",
+  "gift.no-items": "가방에 선물할 물건이 없어요.",
+
+  // 선물 취향. 이미 선물해 본 물건에만 나온다
+  "taste.love": "아주 좋아해요",
+  "taste.like": "좋아해요",
+  "taste.neutral": "그저 그래요",
+  "taste.dislike": "싫어해요",
+  "taste.hate": "아주 싫어해요",
+
+  // 메시지
+  "messages.none": "아직 주고받은 메시지가 없어요.",
+  "messages.photo": "보낸 사진",
+  "messages.sent": "보낸 선물: {{item}}",
+  "time.am": "오전 {{time}}",
+  "time.pm": "오후 {{time}}",
+  "messages.unread": "새 글 {{count}}",
+
+  // 사진첩
+  "album.none": "아직 사진이 없어요. 카메라로 찍어 보세요!",
+  "album.set-wallpaper": "배경화면으로 쓰기",
+  "album.unset-wallpaper": "배경화면에서 내리기",
+  "album.people": "함께 찍은 사람: {{names}}",
+  "album.send": "친구에게 보내기",
+  "album.delete": "지우기",
+  "album.open-chat": "대화 보기",
+
+  // 카메라
+  "camera.hint": "사진을 누르면 그곳이 가운데로 와요.",
+
+  // 오늘
+  "today.today": "오늘",
+  "today.tomorrow": "내일",
+  "today.island": "섬, 내일",
+  "today.weather": "날씨",
+  "today.luck": "오늘의 운세",
+  "today.festivals": "다가오는 축제",
+  "today.no-festivals": "2주 안에는 축제가 없어요.",
+  "today.merchant": "여행 상인",
+  "today.merchant-place": "잉걸불 수액 숲에 와요",
+  "weather.Sun": "맑음",
+  "weather.Rain": "비",
+  "weather.Storm": "천둥번개",
+  "weather.Snow": "눈",
+  "weather.Wind": "바람",
+  "weather.GreenRain": "초록 비",
+  "weather.Festival": "축제, 맑음",
+  "weather.Wedding": "결혼식, 맑음",
+  "luck.best": "최고의 날이에요! 뭐든 해 보세요.",
+  "luck.very-good": "운이 아주 좋아요.",
+  "luck.good": "운이 좋은 편이에요.",
+  "luck.neutral": "평범한 하루예요.",
+  "luck.bad": "운이 조금 나빠요.",
+  "luck.very-bad": "운이 나빠요. 조심하세요.",
+  "luck.worst": "최악이에요. 집에서 쉬는 게 어때요?",
+
+  // 화면 알림
+  "hud.birthday": "오늘은 {{names}}의 생일이에요.",
+  "hud.tasks": "아직 오늘 할 일이 남아 있는 것 같습니다...",
+  "hud.message": "{{npc}}의 메시지가 왔어요.",
+  "hud.with-key": "{{text}} ({{key}}: 휴대폰)",
+
+  // 주민이 먼저 보내는 연락. 전용 글이 없는 주민은 공통 글을 쓴다
+  // hello: 안부, rain: 비, snow: 눈, festival: 축제 날, eve: 주민의 생일 전날, birthday: 플레이어의 생일, partner: 연인과 배우자
+
+  "text.hello.1": "잘 지내세요? 문득 생각나서 연락했어요.",
+  "text.hello.2": "오늘 하루도 힘내세요! 다음에 얼굴 봐요.",
+  "text.rain.1": "비가 오네요. 우산 꼭 챙기세요.",
+  "text.rain.2": "빗소리 듣고 있으니 생각나서 연락했어요.",
+  "text.snow.1": "눈이 와요! 따뜻하게 입고 다니세요.",
+  "text.snow.2": "온 세상이 하얘졌어요. 길 조심하세요.",
+  "text.festival.1": "오늘 축제에서 만나요!",
+  "text.festival.2": "오늘 축제네요. 오실 거죠?",
+  "text.eve.1": "내일이 제 생일이에요. 그냥 말하고 싶었어요!",
+  "text.eve.2": "실은 내일이 제 생일이에요.",
+  "text.birthday.1": "생일 축하해요, @! 행복한 하루 보내세요!",
+  "text.birthday.2": "@, 생일 축하해요! 좋은 일만 가득하길 바라요.",
+
+  // 주민의 연락에 고를 수 있는 답. 1은 반가운 답, 2는 시큰둥한 답 (eve와 birthday는 둘 다 반가운 답)
+  "choice.hello.1": "연락 줘서 고마워요! 잘 지내요.",
+  "choice.hello.1.casual": "연락 줘서 고마워! 잘 지내.",
+  "choice.hello.2": "지금은 좀 바빠요.",
+  "choice.hello.2.casual": "지금은 좀 바빠.",
+  "choice.rain.1": "고마워요, 비 조심할게요!",
+  "choice.rain.1.casual": "고마워, 비 조심할게!",
+  "choice.rain.2": "비 와도 할 일이 많아 바빠요.",
+  "choice.rain.2.casual": "비 와도 할 일이 많아 바빠.",
+  "choice.snow.1": "눈이 정말 예쁘네요!",
+  "choice.snow.1.casual": "눈이 정말 예쁘네!",
+  "choice.snow.2": "눈 와도 할 일이 많아 바빠요.",
+  "choice.snow.2.casual": "눈 와도 할 일이 많아 바빠.",
+  "choice.festival.1": "좋아요, 거기서 만나요!",
+  "choice.festival.1.casual": "좋아, 거기서 만나!",
+  "choice.festival.2": "오늘은 바빠서 못 가요.",
+  "choice.festival.2.casual": "오늘은 바빠서 못 가.",
+  "choice.eve.1": "미리 생일 축하해요!",
+  "choice.eve.1.casual": "미리 생일 축하해!",
+  "choice.eve.2": "내일 꼭 챙길게요!",
+  "choice.eve.2.casual": "내일 꼭 챙길게!",
+  "choice.birthday.1": "고마워요! 최고의 선물이에요.",
+  "choice.birthday.1.casual": "고마워! 최고의 선물이야.",
+  "choice.birthday.2": "기억해 줘서 감동이에요.",
+  "choice.birthday.2.casual": "기억해 줘서 감동이야.",
+
+  // 답이나 사진을 받은 주민의 말. 전용 글이 없는 주민은 공통 글을 쓴다
+  // warm: 반가운 답에, cool: 시큰둥한 답에, eve와 birthday: 생일 답에, any: 사진에, me: 자기가 나온 사진에
+  "answer.warm.1": "답장 고마워요! 덕분에 기분이 좋아졌어요.",
+  "answer.warm.2": "좋아요! 또 연락할게요.",
+  "answer.cool.1": "괜찮아요. 무리하지 마세요!",
+  "answer.cool.2": "그렇군요. 다음에 이야기해요.",
+  "answer.eve.1": "고마워요! 내일이 더 기다려지네요.",
+  "answer.eve.2": "기억해 주신다니 정말 기뻐요.",
+  "answer.birthday.1": "별말씀을요! 좋은 하루 보내세요.",
+  "answer.birthday.2": "저도 기뻐요. 오늘은 푹 쉬세요!",
+  "photo.any.1": "사진 고마워요! 정말 잘 찍었네요.",
+  "photo.any.2": "와, 멋져요! 저도 거기 가 보고 싶어요.",
+  "photo.me.1": "어, 저도 나왔네요! 고마워요.",
+  "photo.me.2": "제가 이렇게 나왔군요. 간직할게요!"
+}

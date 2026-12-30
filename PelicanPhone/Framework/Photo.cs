@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -38,6 +39,8 @@ public sealed class Photo
     /// <summary>게임의 벽지와 바닥 중 어느 주민의 집에나 어울리는 것.</summary>
     private static readonly int[] Walls = { 0, 7, 8, 11, 18, 52, 97, 98, 99, 100 };
     private static readonly int[] Floors = { 0, 1, 5, 9, 11, 17, 18, 20 };
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
 
     private NPC? CachedNpc;
 
@@ -94,6 +97,17 @@ public sealed class Photo
     public static Photo TakeSelfie(string npcName, int time)
     {
         return new Photo { Kind = Scene.Selfie, NpcName = npcName, IsHappy = true, Scenery = GetScenery(time) };
+    }
+
+    /// <summary>다른 모드에 넘겨줄 글로 바꾼다.</summary>
+    public string Serialize()
+    {
+        return JsonSerializer.Serialize(this, JsonOptions);
+    }
+
+    public static Photo Parse(string text)
+    {
+        return JsonSerializer.Deserialize<Photo>(text, JsonOptions)!;
     }
 
     /// <summary>같은 모습의 사진인지. 세이브를 불러오면 같은 사진도 다른 객체가 된다.</summary>

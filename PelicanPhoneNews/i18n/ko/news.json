@@ -1,0 +1,24 @@
+{
+  "app.news": "소식",
+  "photo.post": "마을 소식에 올리기",
+
+  // 마을 소식
+  "news.none": "아직 올라온 소식이 없어요.",
+  "news.like": "좋아요",
+  "news.comments": "답글",
+  "news.no-comments": "아직 답글이 없어요.",
+  "news.count": "답글 {{count}}",
+  "hud.comment": "내 사진에 {{names}}의 답글이 달렸어요.",
+
+  // 마을 소식: 전용 글이 없는 주민의 글
+  "post.any.daily1": "오늘은 이상하게 좋은 일이 생길 것 같은 날이에요. | selfie",
+  "post.any.daily2": "집을 치웠더니 기분까지 말끔해졌어요. | home",
+  "post.any.daily3": "걷다 보니 생각보다 멀리 왔어요. 가끔은 이런 날도 좋네요. | selfie",
+  "post.any.daily4": "커피 한 잔이면 하루를 버틸 수 있어요. 아마도요. | (O)395",
+  "post.any.daily5": "오늘 저녁은 직접 만들었어요. 보기보다 맛있어요! | (O)224",
+  "post.any.daily6": "오래 미뤄 둔 일을 드디어 끝냈어요!",
+  "post.any.daily7": "빵 굽는 냄새에 발걸음이 멈췄어요. | (O)216",
+  "post.any.daily8": "아무것도 안 하는 날도 필요하잖아요. 그게 오늘이에요. | home",
+  "post.any.daily9": "길에서 예쁜 돌을 주웠어요. 오늘의 행운으로 삼을래요. | (O)80",
+  "post.any.daily10": "다들 오늘 하루 어땠어요? 저는 꽤 괜찮았어요!"
+}

@@ -41,7 +41,7 @@ internal sealed class Conversation
     public void SendPhoto(NPC npc, Photo photo)
     {
         this.Chats.AddMine(npc.Name, "", photo);
-        this.Chats.AddMessage(npc.Name, this.Lines.Pick(npc, "photo", photo.People.Contains(npc.Name) ? "me" : "any"), null);
+        this.Chats.AddMessage(npc.Name, this.Lines.PickPhotoReaction(npc, photo), null);
         this.AddBonus(npc);
     }
 
