@@ -12,36 +12,46 @@ internal sealed class PhoneList
     private const int Margin = 16;
 
     /// <summary>카드와 그 안의 글 사이.</summary>
-    private const int Inset = 20;
+    private const int Inset = 16;
 
-    private const int Gap = 12;
+    private const int Gap = 10;
+    private const int CardGap = 16;
+    private const int CardPadding = 10;
     private const int TopPadding = 10;
-    private const int CardPadding = 6;
     private const int MinRowHeight = 60;
-    private const int DateHeight = 44;
+    private const int DateHeight = 36;
     private const int IconSize = 40;
-    private const int FaceSize = 52;
-    private const int BubblePadding = 14;
-    private const int BubbleTextWidth = 240;
-    private const float SmallScale = 0.75f;
-    private const float BodyScale = 0.85f;
+    private const int FaceSize = 54;
+    private const int BubblePadding = 18;
+    private const int BubbleTextWidth = 284;
+    private const int PhotoGap = 6;
     private const int IconRowHeight = 84;
-    private const int IconButtonHeight = 52;
-    private const int IconLabelHeight = 36;
+    private const int PillHeight = 44;
+    private const int PillIconSize = 28;
     private const int StepButtonSize = 48;
     private const int StepValueWidth = 148;
 
+    /// <summary>스크롤한 뒤 막대를 보여주는 시간(밀리초).</summary>
+    private const int ScrollBarTime = 1200;
+
     private static readonly Rectangle HeartIcon = new(211, 428, 7, 6);
 
+    /// <param name="Width">옆으로 늘어놓은 버튼의 폭. 0이면 목록의 폭을 다 쓴다.</param>
     /// <param name="Card">줄이 들어 있는 카드의 번호. 카드 밖이면 -1.</param>
     /// <param name="HasDivider">위의 줄과 선으로 나눌지.</param>
     /// <param name="ColorIndex">돌아가며 쓰는 색의 번호.</param>
-    private readonly record struct Entry(PhoneRow Row, string[] Lines, string SubText, int Y, int Height, int Card = -1, bool HasDivider = false, int ColorIndex = 0);
+    private readonly record struct Entry(PhoneRow Row, string[] Lines, string SubText, int Y, int Height, int X = 0, int Width = 0, int Card = -1, bool HasDivider = false, int ColorIndex = 0);
 
     private readonly List<Entry> Entries = new();
     private readonly List<(int Y, int Height, Color Color)> Cards = new();
     private int Scroll;
-    private int ContentHeight;
+    private long ScrolledAt = -ScrollBarTime;
+
+    /// <summary>모든 줄의 높이.</summary>
+    public int ContentHeight { get; private set; }
+
+    /// <summary>맨 아래 줄과 끝 사이. 홈 막대가 덮는 만큼 비운다.</summary>
+    public int BottomPadding { get; init; }
 
     /// <summary>목록이 보이는 자리.</summary>
     public Rectangle Bounds { get; private set; }
@@ -49,6 +59,10 @@ internal sealed class PhoneList
     private int MaxScroll => Math.Max(0, this.ContentHeight - this.Bounds.Height);
 
     private static PhoneTheme Theme => PhoneTheme.Current;
+    private static float SmallScale => Theme.IsPixel ? 0.75f : 0.83f;
+    private static float BodyScale => Theme.IsPixel ? 0.85f : 1f;
+    private static float PillScale => Theme.IsPixel ? 1f : 0.87f;
+    private static int ButtonMargin => Theme.IsPixel ? Margin : Margin + 2;
     private static int LineHeight => PhoneDraw.GetLineHeight();
 
     /// <summary>버튼의 높이. 글자가 크면 함께 커진다.</summary>
@@ -79,7 +93,7 @@ internal sealed class PhoneList
             y += CardPadding;
             this.Cards[^1] = this.Cards[^1] with { Height = y - cardY };
             cardY = -1;
-            y += Gap;
+            y += CardGap;
         }
         void OpenCard(Color? color)
         {
@@ -103,13 +117,18 @@ internal sealed class PhoneList
                 if (cardY < 0 || isSeparate)
                     OpenCard(Theme.IsPixel && row.IsHighlighted ? Theme.Highlight : null);
             }
-            else if (row.Style is not (RowStyle.Photo or RowStyle.IconButton))
+            else if (row.Style is not (RowStyle.Photo or RowStyle.Pill))
                 CloseCard();
-            if (row.Style == RowStyle.Choice && previous?.Style != RowStyle.Choice)
-                y += Gap;
+
+            // 이어지는 버튼은 자리가 있으면 바로 앞 버튼의 옆에 놓는다
+            (int left, int buttonWidth) = this.GetButtonPlace(rows, i);
+            if (row.Style is RowStyle.Pill or RowStyle.Action && previous?.Style == row.Style && this.Entries[^1].X < left)
+                y = this.Entries[^1].Y;
 
             Entry entry = this.Arrange(row, y) with
             {
+                X = left,
+                Width = buttonWidth,
                 Card = cardY < 0 ? -1 : this.Cards.Count - 1,
                 HasDivider = !Theme.IsPixel && row.Style is RowStyle.Normal or RowStyle.Stepper && previous?.Style is RowStyle.Normal or RowStyle.Stepper,
                 ColorIndex = row.Style == RowStyle.Choice ? choices++ : 0
@@ -118,13 +137,22 @@ internal sealed class PhoneList
             y += entry.Height;
         }
         CloseCard();
-        this.ContentHeight = y + Gap;
+        this.ContentHeight = y + this.BottomPadding;
         this.Scroll = scrollToEnd ? this.MaxScroll : 0;
     }
 
     public void ScrollBy(int amount)
     {
         this.Scroll = Math.Clamp(this.Scroll + amount, 0, this.MaxScroll);
+        this.ScrolledAt = Environment.TickCount64;
+    }
+
+    /// <summary>내용을 다시 채워도 보던 자리에 머문다.</summary>
+    public void KeepScroll(Action refill)
+    {
+        int scroll = this.Scroll;
+        refill();
+        this.Scroll = Math.Clamp(scroll, 0, this.MaxScroll);
     }
 
     public PhoneRow? GetRowAt(int x, int y)
@@ -136,6 +164,9 @@ internal sealed class PhoneList
     public Action? GetActionAt(int x, int y)
     {
         Entry entry = this.GetEntryAt(x, y);
+        // 답 고르기의 제목은 오른쪽만 눌린다
+        if (entry.Row?.Style == RowStyle.ReplyTitle && x < this.Bounds.Center.X)
+            return null;
         if (entry.Row is not { Style: RowStyle.Stepper } row)
             return entry.Row?.OnClick;
 
@@ -181,14 +212,21 @@ internal sealed class PhoneList
                 case RowStyle.Button:
                     this.DrawButton(b, row, area, Theme.Accent, Color.White, isHovered);
                     break;
-                case RowStyle.QuietButton:
-                    this.DrawButton(b, row, area, Theme.Quiet, Theme.Text, isHovered);
-                    break;
                 case RowStyle.Choice:
                     this.DrawButton(b, row, area, Theme.ChoiceColors[entry.ColorIndex % Theme.ChoiceColors.Length], Theme.Text, isHovered);
                     break;
-                case RowStyle.IconButton:
-                    this.DrawIconButton(b, row, area, isHovered);
+                case RowStyle.Pill:
+                    this.DrawPill(b, row, area, isHovered);
+                    break;
+                case RowStyle.Action:
+                    this.DrawAction(b, row, area, isHovered);
+                    break;
+                case RowStyle.ReplyTitle:
+                    PhoneDraw.Text(b, row.Text, area.X + Margin + 8, area.Y + 22, Theme.SubText, scale: 0.9f);
+                    int textX = area.Right - Margin - 14 - (int)PhoneDraw.GetTextWidth(row.Detail!, 0.9f);
+                    Color titleColor = isHovered && Game1.getMouseX() > area.Center.X ? Theme.Accent : Theme.Text;
+                    PhoneDraw.Text(b, row.Detail!, textX, area.Y + 22, titleColor, scale: 0.9f);
+                    PhoneDraw.RefreshIcon(b, new Point(textX - 19, area.Y + 22), titleColor);
                     break;
                 case RowStyle.Stepper:
                     this.DrawStepper(b, entry, area);
@@ -202,7 +240,7 @@ internal sealed class PhoneList
             }
         }
 
-        if (this.MaxScroll > 0)
+        if (this.MaxScroll > 0 && Environment.TickCount64 - this.ScrolledAt < ScrollBarTime)
         {
             int barHeight = Math.Max(32, this.Bounds.Height * this.Bounds.Height / this.ContentHeight);
             int barY = this.Bounds.Y + (this.Bounds.Height - barHeight) * this.Scroll / this.MaxScroll;
@@ -222,12 +260,41 @@ internal sealed class PhoneList
             return default;
 
         int contentY = y - this.Bounds.Y + this.Scroll;
-        return this.Entries.Find(entry => contentY >= entry.Y && contentY < entry.Y + entry.Height);
+        return this.Entries.Find(entry => contentY >= entry.Y && contentY < entry.Y + entry.Height && (entry.Width == 0 || x - this.Bounds.X >= entry.X && x - this.Bounds.X < entry.X + entry.Width));
     }
 
     private Rectangle GetArea(Entry entry)
     {
-        return new Rectangle(this.Bounds.X, this.Bounds.Y + entry.Y - this.Scroll, this.Bounds.Width, entry.Height);
+        return new Rectangle(this.Bounds.X + entry.X, this.Bounds.Y + entry.Y - this.Scroll, entry.Width > 0 ? entry.Width : this.Bounds.Width, entry.Height);
+    }
+
+    /// <summary>옆으로 늘어놓는 버튼의 왼쪽과 폭. 다른 줄은 둘 다 0이다.</summary>
+    private (int X, int Width) GetButtonPlace(List<PhoneRow> rows, int index)
+    {
+        PhoneRow row = rows[index];
+        if (row.Style == RowStyle.Action)
+        {
+            int first = index, last = index;
+            while (first > 0 && rows[first - 1].Style == RowStyle.Action)
+                first--;
+            while (last < rows.Count - 1 && rows[last + 1].Style == RowStyle.Action)
+                last++;
+            int count = last - first + 1;
+            int actionWidth = (this.Bounds.Width - ButtonMargin * 2 - Gap * (count - 1)) / count;
+            return (ButtonMargin + (actionWidth + Gap) * (index - first), actionWidth);
+        }
+        if (row.Style != RowStyle.Pill)
+            return (0, 0);
+
+        int width = (int)PhoneDraw.GetTextWidth(row.Text, PillScale) + 36 + (row.CursorIcon is null ? 0 : PillIconSize + Gap);
+        int x = Margin + Inset;
+        if (index > 0 && rows[index - 1].Style == RowStyle.Pill)
+        {
+            Entry previous = this.Entries[^1];
+            if (previous.X + previous.Width + Gap + width <= this.Bounds.Width - Margin - Inset)
+                x = previous.X + previous.Width + Gap;
+        }
+        return (x, width);
     }
 
     private Color GetBackground(Entry entry)
@@ -244,31 +311,32 @@ internal sealed class PhoneList
             case RowStyle.Date:
                 return new Entry(row, Array.Empty<string>(), "", y, Math.Max(DateHeight, LineHeight));
             case RowStyle.Photo:
-                return new Entry(row, Array.Empty<string>(), "", y, Photo.Height * 2);
-            case RowStyle.Button or RowStyle.QuietButton or RowStyle.Choice:
-                return new Entry(row, Array.Empty<string>(), "", y, ButtonHeight + 10);
-            case RowStyle.IconButton:
-                return new Entry(row, Array.Empty<string>(), "", y, IconButtonHeight + IconLabelHeight + 8);
+                return new Entry(row, Array.Empty<string>(), "", y, Photo.GetImageArea(0, 0, 2).Height + PhotoGap);
+            case RowStyle.Button or RowStyle.Choice or RowStyle.Action:
+                return new Entry(row, Array.Empty<string>(), "", y, ButtonHeight + Gap);
+            case RowStyle.Pill:
+                return new Entry(row, Array.Empty<string>(), "", y, PillHeight + 8);
+            case RowStyle.ReplyTitle:
+                return new Entry(row, Array.Empty<string>(), "", y, PillHeight + Gap);
             case RowStyle.Stepper:
                 return new Entry(row, PhoneDraw.Wrap(row.Text, width - StepValueWidth - StepButtonSize * 2), "", y, Math.Max(72, LineHeight * 2));
             case RowStyle.Received or RowStyle.Sent:
-                // 글자가 크면 옆에 붙는 시각의 자리를 더 남긴다
-                int bubbleTextWidth = BubbleTextWidth - Math.Max(0, (int)(BubbleTextWidth * 0.6f * (PhoneDraw.TextScale - 1f)));
-                string[] bubbleLines = PhoneDraw.Wrap(row.Text, bubbleTextWidth);
+                string[] bubbleLines = PhoneDraw.Wrap(row.Text, BubbleTextWidth - (row.ItemId is null ? 0 : IconSize + 12));
                 int textHeight = Math.Max(row.ItemId is null ? 0 : IconSize, bubbleLines.Length * LineHeight);
-                return new Entry(row, bubbleLines, "", y, textHeight + BubblePadding * 2 + Gap);
+                return new Entry(row, bubbleLines, "", y, textHeight + 24 + Gap);
         }
 
         if (row.Photo is not null)
             width -= Photo.Width + Gap;
         else if (HasIcon(row))
-            width -= GetIconWidth(row) + Gap;
+            width -= GetIconWidth(row) + 12;
         if (row.Detail is not null)
             width -= GetDetailWidth(row) + Gap;
 
         float scale = GetScale(row);
         string[] lines = PhoneDraw.Wrap(row.Text, width, scale);
-        int height = Math.Max(MinRowHeight, lines.Length * PhoneDraw.GetLineHeight(scale) + (row.SubText is null ? 0 : PhoneDraw.GetLineHeight(SmallScale)) + 16);
+        // 사진 아래의 본문처럼 글만 있는 줄은 위아래를 더 띄우지 않는다
+        int height = Math.Max(row.IsSmall && !HasIcon(row) ? 0 : row.Style == RowStyle.Header && row.Npc is not null ? FaceSize + 12 : MinRowHeight, lines.Length * PhoneDraw.GetLineHeight(scale) + (row.SubText is null ? 0 : PhoneDraw.GetLineHeight(SmallScale)) + (row.Style == RowStyle.Header ? 4 : 16));
         if (row.Photo is not null)
             height = Math.Max(height, Photo.Height + 12);
         if (row.DetailIcon is not null)
@@ -297,7 +365,7 @@ internal sealed class PhoneList
         else if (HasIcon(row))
         {
             this.DrawIcon(b, row, textX, area.Center.Y);
-            textX += GetIconWidth(row) + Gap;
+            textX += GetIconWidth(row) + 12;
         }
 
         float scale = GetScale(row);
@@ -322,27 +390,24 @@ internal sealed class PhoneList
         if (row.DetailIcon is { } icon)
             DrawLabeledIcon(b, icon, row.Detail, content.Right - GetDetailWidth(row) / 2, area.Center.Y - 18, area.Center.Y + 22, 32);
         else
-            PhoneDraw.Text(b, row.Detail, content.Right, area.Center.Y, Theme.SubText, alignRight: true);
+            PhoneDraw.Text(b, row.Detail, content.Right, area.Center.Y, Theme.SubText, alignRight: true, scale: PillScale);
     }
 
     private void DrawPhoto(SpriteBatch b, Entry entry, Rectangle area)
     {
-        // 카드 안에서는 테두리를 카드 색으로 그려 사진만 보이게 한다
+        // 테두리를 바탕색으로 그려 사진만 보이게 한다. 위쪽 테두리는 윗줄의 글을 덮지 않을 만큼만 그린다.
         Color background = this.GetBackground(entry);
-        var frame = new Rectangle(area.Center.X - Photo.Width, area.Y, Photo.Width * 2, Photo.Height * 2);
-        entry.Row.Photo?.Draw(b, frame.X, frame.Y, 2, this.Bounds, entry.Card < 0 ? Color.White : background);
+        var frame = new Rectangle(area.Center.X - Photo.Width, area.Y + PhotoGap - Photo.Border * 2, Photo.Width * 2, Photo.Height * 2);
+        entry.Row.Photo?.Draw(b, frame.X, frame.Y, 2, Rectangle.Intersect(new Rectangle(area.X, area.Y, area.Width, frame.Bottom - area.Y), this.Bounds), background);
         if (Theme.IsPixel)
             return;
-        if (entry.Card < 0)
-            PhoneDraw.CornerMask(b, frame, background, 20, this.Bounds);
-        else
-            PhoneDraw.CornerMask(b, Photo.GetImageArea(frame.X, frame.Y, 2), background, 16, this.Bounds);
+        PhoneDraw.CornerMask(b, Photo.GetImageArea(frame.X, frame.Y, 2), background, 16, this.Bounds);
     }
 
     /// <summary>오른쪽에 보여줄 말의 폭.</summary>
     private static int GetDetailWidth(PhoneRow row)
     {
-        return (int)PhoneDraw.GetTextWidth(row.Detail!, row.DetailIcon is null ? 1f : SmallScale);
+        return (int)PhoneDraw.GetTextWidth(row.Detail!, row.DetailIcon is null ? PillScale : SmallScale);
     }
 
     private static void DrawLabeledIcon(SpriteBatch b, Rectangle icon, string label, int centerX, int iconY, int labelY, int size)
@@ -351,18 +416,41 @@ internal sealed class PhoneList
         PhoneDraw.CenteredText(b, label, centerX, labelY, Theme.SubText, SmallScale);
     }
 
-    private void DrawIconButton(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)
+    private void DrawPill(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)
     {
-        int iconY = area.Y + IconButtonHeight / 2;
-        // 배경이 없으니 가리키면 아이콘을 키워 누를 수 있음을 알린다
-        int size = isHovered && row.OnClick is not null ? IconSize + 8 : IconSize;
-        if (this.IsInside(iconY))
-            DrawLabeledIcon(b, row.CursorIcon!.Value, row.Text, area.Center.X, iconY, area.Y + IconButtonHeight + IconLabelHeight / 2, size);
+        var pill = new Rectangle(area.X, area.Y + 2, area.Width, PillHeight);
+        Color color = row.IsHighlighted ? Theme.Liked : Theme.Quiet;
+        PhoneDraw.Panel(b, pill, isHovered && row.OnClick is not null ? Color.Lerp(color, Theme.Accent, 0.12f) : color, Theme.IsPixel ? 12 : PillHeight / 2, this.Bounds);
+        if (!this.IsInside(pill.Center.Y))
+            return;
+        int x = pill.X + 18;
+        if (row.CursorIcon is { } icon)
+        {
+            PhoneDraw.Sprite(b, Game1.mouseCursors, icon, new Point(x + PillIconSize / 2, pill.Center.Y), PillIconSize);
+            x += PillIconSize + Gap;
+        }
+        PhoneDraw.Text(b, row.Text, x, pill.Center.Y, Theme.Text, scale: PillScale);
+    }
+
+    private void DrawAction(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)
+    {
+        var button = new Rectangle(area.X, area.Y, area.Width, ButtonHeight);
+        PhoneDraw.Panel(b, button, isHovered ? Color.Lerp(Theme.Action, Color.White, 0.3f) : Theme.Action, Theme.IsPixel ? 20 : ButtonHeight / 2, this.Bounds);
+        if (!this.IsInside(button.Center.Y))
+            return;
+        const int iconWidth = 42;
+        int textWidth = Math.Min((int)PhoneDraw.GetTextWidth(row.Text), button.Width - iconWidth - Inset * 2);
+        int x = button.Center.X - (iconWidth + textWidth) / 2;
+        if (row.HasRefreshIcon)
+            PhoneDraw.RefreshIcon(b, new Point(x + 16, button.Center.Y), Theme.ActionText);
+        else
+            PhoneDraw.Sprite(b, Game1.mouseCursors, row.CursorIcon!.Value, new Point(x + 16, button.Center.Y), 32);
+        PhoneDraw.Text(b, row.Text, x + iconWidth, button.Center.Y, Theme.ActionText, maxWidth: textWidth);
     }
 
     private void DrawButton(SpriteBatch b, PhoneRow row, Rectangle area, Color color, Color textColor, bool isHovered)
     {
-        var button = new Rectangle(area.X + Margin, area.Y, area.Width - Margin * 2, ButtonHeight);
+        var button = new Rectangle(area.X + ButtonMargin, area.Y, area.Width - ButtonMargin * 2, ButtonHeight);
         PhoneDraw.Panel(b, button, isHovered ? Color.Lerp(color, Color.White, 0.3f) : color, Theme.IsPixel ? 20 : ButtonHeight / 2, this.Bounds);
         if (this.IsInside(button.Center.Y))
             PhoneDraw.CenteredText(b, row.Text, button.Center.X, button.Center.Y, textColor, maxWidth: button.Width - Inset * 2);
@@ -399,23 +487,13 @@ internal sealed class PhoneList
     {
         PhoneRow row = entry.Row;
         bool isSent = row.Style == RowStyle.Sent;
-        int iconWidth = row.ItemId is null ? 0 : IconSize + BubblePadding;
-        int width = (int)entry.Lines.Max(line => PhoneDraw.GetTextWidth(line)) + iconWidth + BubblePadding * 2 + 4;
-        int x = isSent ? area.Right - Margin - width : area.X + Margin + FaceSize + 8;
-        var bubble = new Rectangle(x, area.Y + Gap / 2, width, area.Height - Gap);
-
-        if (!isSent && row.Npc is not null)
-            this.DrawIcon(b, row, area.X + Margin, bubble.Y + FaceSize / 2);
+        int iconWidth = row.ItemId is null ? 0 : IconSize + 12;
+        int width = (int)entry.Lines.Max(line => PhoneDraw.GetTextWidth(line)) + iconWidth + BubblePadding * 2;
+        var bubble = new Rectangle(isSent ? area.Right - Margin - 2 - width : area.X + Margin + 2, area.Y + Gap / 2, width, area.Height - Gap);
         PhoneDraw.Panel(b, bubble, isSent ? Theme.Sent : Color.White, 20, this.Bounds);
         if (row.ItemId is not null)
             this.DrawItem(b, row.ItemId, bubble.X + BubblePadding, bubble.Center.Y);
-        this.DrawLines(b, entry.Lines, bubble.X + BubblePadding + 2 + iconWidth, bubble.Center.Y - entry.Lines.Length * LineHeight / 2 + LineHeight / 2);
-
-        if (row.Detail is not null && this.IsInside(bubble.Bottom - LineHeight / 2))
-        {
-            int timeX = isSent ? bubble.X - 8 : bubble.Right + 8;
-            PhoneDraw.Text(b, row.Detail, timeX, bubble.Bottom - LineHeight / 2, Theme.SubText, alignRight: isSent, SmallScale);
-        }
+        this.DrawLines(b, entry.Lines, bubble.X + BubblePadding + iconWidth, bubble.Center.Y - entry.Lines.Length * LineHeight / 2 + LineHeight / 2);
     }
 
     private void DrawLines(SpriteBatch b, string[] lines, int x, int centerY, Color? color = null, float scale = 1f, bool isBold = false)
@@ -428,15 +506,15 @@ internal sealed class PhoneList
         }
     }
 
-    /// <summary>글이나 아이콘이 휴대폰 밖으로 삐져나가지 않는 자리인지. 조금 걸친 것은 제목 막대와 홈 버튼이 덮는다.</summary>
+    /// <summary>글이나 아이콘이 휴대폰 밖으로 삐져나가지 않는 자리인지. 조금 걸친 것은 제목 막대와 휴대폰의 테두리가 덮는다.</summary>
     private bool IsInside(int centerY)
     {
-        return centerY > this.Bounds.Y - IconSize / 2 && centerY < this.Bounds.Bottom + IconSize / 2;
+        return centerY > this.Bounds.Y - IconSize / 2 && centerY < this.Bounds.Bottom - IconSize / 4;
     }
 
     private static float GetScale(PhoneRow row)
     {
-        return row.IsSmall ? BodyScale : 1f;
+        return row.IsSmall ? BodyScale : row.Style == RowStyle.Header && row.Npc is not null && !Theme.IsPixel ? 1.09f : 1f;
     }
 
     private static bool HasIcon(PhoneRow row)

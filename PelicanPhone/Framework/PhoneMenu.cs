@@ -13,14 +13,17 @@ internal sealed class PhoneMenu : IClickableMenu
     private const int PhoneWidth = 520;
     private const int Bezel = 14;
     private const int TitleHeight = 76;
-    private const int FooterHeight = 34;
+    private const int FooterHeight = 30;
     private const int Padding = 16;
+    private const int ReplyBottomPadding = 20;
+
+    /// <summary>답 고르기를 고정하려면 대화가 적어도 이만큼 보여야 한다.</summary>
+    private const int MinChatHeight = 170;
     private const int ScrollStep = 112;
     private const int ThumbnailsPerRow = 3;
 
-    /// <summary>대화방 위쪽에 크게 보여주는 초상화 자리. 창이 이보다 낮으면 쓰지 않는다.</summary>
+    /// <summary>대화방 위쪽에 크게 보여주는 초상화 자리. 창이 낮으면 쓰지 않는다.</summary>
     private const int BannerHeight = 204;
-    private const int MinScreenHeightForBanner = 700;
     private const int PortraitSize = 192;
 
     private const int ThumbnailWidth = 120;
@@ -38,7 +41,17 @@ internal sealed class PhoneMenu : IClickableMenu
     private readonly Action<PhoneTheme> OnThemeChanged;
     private Wallpaper CurrentWallpaper;
     private readonly HomeScreen Home;
-    private readonly PhoneList List = new();
+    private readonly PhoneList List = new() { BottomPadding = FooterHeight };
+
+    /// <summary>대화방 아래에 고정한 답 고르기.</summary>
+    private readonly PhoneList Replies = new() { BottomPadding = ReplyBottomPadding };
+
+    /// <summary>답 고르기가 아래에 고정됐는지. 창이 낮으면 대화와 함께 스크롤된다.</summary>
+    private bool AreRepliesFixed;
+
+    /// <summary>보고 있는 화면의 줄. 창 크기가 바뀌면 다시 배치한다.</summary>
+    private List<PhoneRow> Rows = new();
+    private List<PhoneRow> ReplyRows = new();
     private Rectangle Screen;
     private Rectangle TitleBar;
     private Rectangle Footer;
@@ -66,7 +79,7 @@ internal sealed class PhoneMenu : IClickableMenu
     public Action? GoBack { get; private set; }
 
     /// <summary>배경화면 앱에서 한 번에 보이는 줄 수.</summary>
-    private int VisibleThumbnailRows => Math.Max(1, this.List.Bounds.Height / ThumbnailRowHeight);
+    private int VisibleThumbnailRows => Math.Max(1, (this.List.Bounds.Height - FooterHeight) / ThumbnailRowHeight);
 
     /// <param name="onWallpaperChanged">배경화면을 새로 고르면 저장하도록 호출된다.</param>
     /// <param name="onTextScaleChanged">글자 크기를 바꾸면 저장하도록 호출된다.</param>
@@ -142,7 +155,7 @@ internal sealed class PhoneMenu : IClickableMenu
             else if (this.Preview.Contains(x, y))
                 this.Camera.MoveFocus((x - this.Preview.Center.X) / 3, (y - this.Preview.Center.Y) / 3);
         }
-        else if (this.List.GetActionAt(x, y) is { } onClick)
+        else if ((this.AreRepliesFixed && this.Replies.Bounds.Contains(x, y) ? this.Replies : this.List).GetActionAt(x, y) is { } onClick)
         {
             Game1.playSound("smallSelect");
             onClick();
@@ -260,7 +273,9 @@ internal sealed class PhoneMenu : IClickableMenu
         void Reopen() => this.OpenChat(npcName, goBack);
 
         NPC? npc = Game1.getCharacterFromName(npcName);
-        this.Show(npc?.displayName ?? npcName, this.Pages.OpenChat(npcName, this.BuildRows(Reopen, this.Extensions.ChatRows.Select(build => (Action<IPhoneScreen>)(screen => build(screen, npcName)))), receiver => this.OpenGiftChoices(receiver, Reopen, goBack), Reopen), goBack, npc);
+        List<PhoneRow> rows = this.Pages.OpenChat(npcName, this.BuildRows(Reopen, this.Extensions.ChatRows.Select(build => (Action<IPhoneScreen>)(screen => build(screen, npcName)))));
+        List<PhoneRow> replies = npc is null ? new() : this.Pages.GetReplies(npc, receiver => this.OpenGiftChoices(receiver, Reopen, goBack), Reopen);
+        this.Show(npc?.displayName ?? npcName, rows, goBack, npc, replies);
     }
 
     /// <summary>보낼 선물을 고른다. 보내면 대화방으로 간다.</summary>
@@ -315,16 +330,23 @@ internal sealed class PhoneMenu : IClickableMenu
         this.Show(this.Home.GetName(this.CurrentApp!), this.Pages.GetMyPhoto(entry, extraRows, Reopen, ChooseReceiver, goBack), goBack);
     }
 
+    /// <param name="replies">대화방 아래에 고정할 줄.</param>
     /// <param name="chatNpc">대화방이면 대화하는 주민. 최근 말풍선부터 보여준다.</param>
-    private void Show(string title, List<PhoneRow> rows, Action goBack, NPC? chatNpc = null)
+    private void Show(string title, List<PhoneRow> rows, Action goBack, NPC? chatNpc = null, List<PhoneRow>? replies = null)
     {
         this.Title = title;
         this.TitleNpc = chatNpc;
         this.GoBack = goBack;
         this.IsShooting = false;
-        // 초상화가 있는 대화방은 제목 자리가 넓다
-        this.UpdateTitleBar();
-        this.List.SetRows(rows, scrollToEnd: chatNpc is not null);
+        this.Rows = rows;
+        this.ReplyRows = replies ?? new();
+        this.ArrangeRows();
+    }
+
+    /// <summary>내용을 다시 채워도 보던 자리에 머문다.</summary>
+    public void KeepScroll(Action refill)
+    {
+        this.List.KeepScroll(refill);
     }
 
     private void UpdateLayout()
@@ -335,29 +357,43 @@ internal sealed class PhoneMenu : IClickableMenu
 
         this.Screen = new Rectangle(this.xPositionOnScreen + Bezel, this.yPositionOnScreen + Bezel, this.width - Bezel * 2, this.height - Bezel * 2);
         this.Footer = new Rectangle(this.Screen.X, this.Screen.Bottom - FooterHeight, this.Screen.Width, FooterHeight);
-        this.UpdateTitleBar();
+        this.ArrangeRows();
         this.Home.UpdateLayout(this.Screen);
 
-        this.Preview = new Rectangle(this.Screen.Center.X - 210, this.Screen.Y + TitleHeight + Padding * 2, 420, 292);
+        this.Preview = new Rectangle(this.Screen.Center.X - 214, this.Screen.Y + TitleHeight + Padding * 2, 428, 292);
         this.Shutter = new Rectangle(this.Screen.Center.X - 40, Math.Min(this.Preview.Bottom + 72, this.Footer.Y - 88), 80, 80);
     }
 
-    private void UpdateTitleBar()
+    /// <summary>제목, 목록, 답 고르기의 자리를 정한다.</summary>
+    private void ArrangeRows()
     {
-        this.TitleBar = new Rectangle(this.Screen.X, this.Screen.Y, this.Screen.Width, this.HasBanner() ? BannerHeight : TitleHeight);
-        this.List.SetBounds(new Rectangle(this.Screen.X, this.TitleBar.Bottom, this.Screen.Width, this.Footer.Y - this.TitleBar.Bottom));
+        this.Replies.SetBounds(this.Screen);
+        this.Replies.SetRows(this.ReplyRows);
+        int repliesHeight = this.ReplyRows.Count > 0 ? this.Replies.ContentHeight : 0;
+
+        bool hasBanner = this.HasBanner && this.Screen.Height - BannerHeight - repliesHeight >= MinChatHeight;
+        this.TitleBar = new Rectangle(this.Screen.X, this.Screen.Y, this.Screen.Width, hasBanner ? BannerHeight : TitleHeight);
+        this.AreRepliesFixed = repliesHeight > 0 && this.Screen.Height - this.TitleBar.Height - repliesHeight >= MinChatHeight;
+
+        int bottom = this.Screen.Bottom - (this.AreRepliesFixed ? repliesHeight : 0);
+        this.Replies.SetBounds(new Rectangle(this.Screen.X, bottom, this.Screen.Width, this.Screen.Bottom - bottom));
+        this.List.SetBounds(new Rectangle(this.Screen.X, this.TitleBar.Bottom, this.Screen.Width, bottom - this.TitleBar.Bottom));
+        this.List.SetRows(this.AreRepliesFixed ? this.Rows : this.Rows.Concat(this.ReplyRows).ToList(), scrollToEnd: this.TitleNpc is not null);
     }
 
-    /// <summary>제목 자리에 초상화를 크게 보여줄지.</summary>
-    private bool HasBanner()
-    {
-        return PhoneTheme.Current.IsPixel && this.TitleNpc?.Portrait is not null && this.Screen.Height >= MinScreenHeightForBanner;
-    }
+    /// <summary>제목 자리에 초상화를 크게 보여줄 수 있는지.</summary>
+    private bool HasBanner => PhoneTheme.Current.IsPixel && this.TitleNpc?.Portrait is not null;
 
     private void DrawWallpaper(SpriteBatch b, Rectangle area)
     {
         PhoneTheme theme = PhoneTheme.Current;
         Photo? photo = this.Chats.Wallpaper;
+        // 파스텔 위젯은 배경을 따로 고르지 않았으면 바탕색을 쓴다
+        if (theme.IsPixel && photo is null && this.CurrentWallpaper == this.Wallpapers[0])
+        {
+            PhoneDraw.Fill(b, area, theme.Screen);
+            return;
+        }
         if (photo is not null)
             photo.DrawWallpaper(b, area);
         else
@@ -386,55 +422,67 @@ internal sealed class PhoneMenu : IClickableMenu
         else
             this.List.Draw(b);
 
-        if (this.HasBanner())
+        if (this.AreRepliesFixed)
+        {
+            Rectangle replies = this.Replies.Bounds;
+            PhoneDraw.Fill(b, replies, theme.Screen);
+            if (!theme.IsPixel)
+                PhoneDraw.Panel(b, new Rectangle(replies.X, replies.Y, replies.Width, replies.Height + 30), Color.White, 30, replies);
+            this.Replies.Draw(b);
+        }
+        // 화면 아래로 조금 넘친 글을 덮는다
+        PhoneDraw.Fill(b, new Rectangle(this.Screen.X + 30, this.Screen.Bottom, this.Screen.Width - 60, Bezel), theme.Body);
+
+        if (this.TitleBar.Height == BannerHeight)
             this.DrawBanner(b, this.TitleNpc!);
         else
             this.DrawTitleBar(b, app);
 
-        // 홈 버튼
-        PhoneDraw.Fill(b, this.Footer, theme.Screen);
+        // 홈 막대
         bool hovered = this.Footer.Contains(Game1.getMouseX(), Game1.getMouseY());
-        PhoneDraw.Panel(b, new Rectangle(this.Footer.Center.X - 60, this.Footer.Center.Y - 3, 120, 6), hovered ? theme.Accent : theme.Text, 3);
+        Color barColor = this.IsShooting ? Color.White : theme.Text;
+        // 어두운 사진 위에서도 보이도록 둘레를 밝게 한다
+        if (!this.IsShooting)
+            PhoneDraw.Panel(b, new Rectangle(this.Footer.Center.X - 63, this.Screen.Bottom - 23, 126, 11), theme.Screen * 0.8f, 5);
+        PhoneDraw.Panel(b, new Rectangle(this.Footer.Center.X - 60, this.Screen.Bottom - 20, 120, 5), hovered ? theme.Accent : barColor, 3);
     }
 
     private void DrawTitleBar(SpriteBatch b, PhoneApp app)
     {
         PhoneTheme theme = PhoneTheme.Current;
         PhoneDraw.Fill(b, this.TitleBar, theme.IsPixel ? theme.GetAppColor(app) : theme.Screen);
-        PhoneDraw.Chevron(b, new Point(this.TitleBar.X + 34, this.TitleBar.Center.Y), theme.Text, pointsLeft: true);
+        PhoneDraw.Chevron(b, new Point(this.TitleBar.X + 36, this.TitleBar.Center.Y), theme.Text, pointsLeft: true);
 
         string time = Game1.getTimeOfDayString(Game1.timeOfDay);
         int timeX = this.TitleBar.Right - 24;
-        PhoneDraw.Text(b, time, timeX, this.TitleBar.Center.Y, theme.SubText, alignRight: true);
+        PhoneDraw.Text(b, time, timeX, this.TitleBar.Center.Y, theme.SubText, alignRight: true, scale: theme.IsPixel ? 1f : 0.91f);
 
-        int titleX = this.TitleBar.X + 62;
+        int titleX = this.TitleBar.X + 64;
         if (this.TitleNpc is not null)
         {
-            PhoneDraw.Face(b, this.TitleNpc, new Rectangle(titleX, this.TitleBar.Center.Y - 25, 50, 50));
-            titleX += 64;
+            PhoneDraw.Face(b, this.TitleNpc, new Rectangle(titleX, this.TitleBar.Center.Y - 24, 48, 48), background: theme.GetAppColor(PhoneApp.Friends));
+            titleX += 62;
         }
-        PhoneDraw.Text(b, this.Title, titleX, this.TitleBar.Center.Y, theme.Text, scale: 1.4f / Math.Max(1f, PhoneDraw.TextScale), maxWidth: timeX - (int)PhoneDraw.GetTextWidth(time) - Padding - titleX, isBold: true);
+        PhoneDraw.Text(b, this.Title, titleX, this.TitleBar.Center.Y, theme.Text, scale: (this.TitleNpc is null || theme.IsPixel ? 1.4f : 1.22f) / Math.Max(1f, PhoneDraw.TextScale), maxWidth: timeX - (int)PhoneDraw.GetTextWidth(time) - Padding - titleX, isBold: true);
     }
 
-    /// <summary>대화방 위쪽에 하늘과 초상화를 그린다. 하늘은 시각을 따른다.</summary>
+    /// <summary>대화방 위쪽에 바다와 초상화를 그린다.</summary>
     private void DrawBanner(SpriteBatch b, NPC npc)
     {
         PhoneTheme theme = PhoneTheme.Current;
-        string sky = Game1.timeOfDay >= 2000 ? "night" : Game1.timeOfDay >= 1800 ? "sunset" : "day";
-        Wallpaper.GetBuiltIn(sky).Draw(b, this.TitleBar);
-        PhoneDraw.Fill(b, this.TitleBar, theme.Screen * 0.3f);
+        Wallpaper.GetBuiltIn("sky").Draw(b, this.TitleBar);
         // 모드의 초상화는 더 큰 그림일 수 있다. 한 줄에 두 칸인 것은 같다.
         int source = npc.Portrait.Width / 2;
-        b.Draw(npc.Portrait, new Rectangle(this.TitleBar.Right - PortraitSize - 20, this.TitleBar.Bottom - PortraitSize, PortraitSize, PortraitSize), new Rectangle(0, 0, source, source), Color.White);
+        b.Draw(npc.Portrait, new Rectangle(this.TitleBar.Right - PortraitSize - 22, this.TitleBar.Bottom - PortraitSize, PortraitSize, PortraitSize), new Rectangle(0, 0, source, source), Color.White);
 
         var back = new Rectangle(this.TitleBar.X + 16, this.TitleBar.Y + 16, 48, 48);
-        PhoneDraw.Panel(b, back, theme.Screen, 12);
+        PhoneDraw.Panel(b, back, theme.Quiet, 12);
         PhoneDraw.Chevron(b, back.Center, theme.Text, pointsLeft: true);
 
         float scale = 1.4f / Math.Max(1f, PhoneDraw.TextScale);
         int width = Math.Min((int)PhoneDraw.GetTextWidth(this.Title, scale) + 34, this.TitleBar.Width - PortraitSize - 44);
         var plate = new Rectangle(this.TitleBar.X + 16, this.TitleBar.Bottom - 72, width, 56);
-        PhoneDraw.Panel(b, plate, theme.Screen, 20);
+        PhoneDraw.Panel(b, plate, theme.Quiet, 12);
         PhoneDraw.Text(b, this.Title, plate.X + 14, plate.Center.Y, theme.Text, scale: scale, maxWidth: width - 28, isBold: true);
     }
 

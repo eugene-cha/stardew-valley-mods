@@ -8,23 +8,26 @@ namespace EugeneCha.PelicanPhone.Framework;
 /// <summary>시계와 앱이 있는 첫 화면. 화면 모양마다 배치가 다르다.</summary>
 internal sealed class HomeScreen
 {
-    private const int Margin = 16;
+    private const int Margin = 18;
     private const int Gap = 12;
     private const int Columns = 3;
     private const int IconSize = 48;
 
     // 맑은 카드의 배치
+    private const int CardMargin = 24;
+    private const int CardPadding = 22;
     private const int AppSize = 76;
-    private const int AppRowHeight = 132;
-    private const int MinAppRowHeight = 118;
-    private const int SummaryHeight = 116;
-    private const int BarHeight = 32;
+    private const int AppRowHeight = 124;
+    private const int MinAppRowHeight = 116;
+    private const int SummaryY = 178;
+    private const int SummaryHeight = 132;
+    private const int BarHeight = 39;
 
     // 파스텔 위젯의 배치. 창이 낮으면 같은 비율로 줄인다.
-    private const int ClockHeight = 190;
-    private const int WideHeight = 162;
-    private const int TileHeight = 160;
-    private const int SettingsHeight = 60;
+    private const int ClockHeight = 184;
+    private const int WideHeight = 156;
+    private const int TileHeight = 150;
+    private const int SettingsHeight = 58;
 
     private static readonly Color BadgeColor = new(201, 59, 53);
 
@@ -44,6 +47,7 @@ internal sealed class HomeScreen
     private Dictionary<PhoneApp, int> Badges = new();
     private string Today = "";
     private string Tomorrow = "";
+    private string TomorrowName = "";
     private Rectangle WeatherIcon;
     private (NPC Npc, int Days)? Birthday;
     private string LastMessage = "";
@@ -71,8 +75,9 @@ internal sealed class HomeScreen
         this.Badges[PhoneApp.Messages] = this.Chats.CountUnread();
 
         (string today, string tomorrow) = DayPlanner.GetWeather();
-        this.Today = DayPlanner.GetWeatherName(this.Translation, today);
-        this.Tomorrow = DayPlanner.GetWeatherName(this.Translation, tomorrow);
+        this.Today = this.Translation.Get($"home.today.{today}").Default(DayPlanner.GetWeatherName(this.Translation, today));
+        this.Tomorrow = this.Translation.Get($"home.tomorrow.{tomorrow}").Default(DayPlanner.GetWeatherName(this.Translation, tomorrow));
+        this.TomorrowName = DayPlanner.GetWeatherName(this.Translation, tomorrow);
         this.WeatherIcon = DayPlanner.GetWeatherIcon(today);
         this.Birthday = Friends.GetNextBirthday();
 
@@ -119,34 +124,36 @@ internal sealed class HomeScreen
             .Append(PhoneApp.Settings)
             .ToArray();
         int rowCount = (apps.Length + Columns - 1) / Columns;
-        int rowHeight = Math.Clamp((this.Screen.Height - 120 - BarHeight) / rowCount, MinAppRowHeight, AppRowHeight);
-        int cardHeight = rowCount * rowHeight + Margin;
-        this.AppCard = new Rectangle(this.Screen.X + Margin, this.Screen.Bottom - BarHeight - cardHeight, this.Screen.Width - Margin * 2, cardHeight);
+        int rowHeight = Math.Clamp((this.Screen.Height - 100 - BarHeight - CardPadding) / rowCount, MinAppRowHeight, AppRowHeight);
+        int cardHeight = rowCount * rowHeight + CardPadding + 4;
+        this.AppCard = new Rectangle(this.Screen.X + CardMargin, this.Screen.Bottom - BarHeight - cardHeight, this.Screen.Width - CardMargin * 2, cardHeight);
 
-        var summary = new Rectangle(this.AppCard.X, this.Screen.Y + 168, this.AppCard.Width, SummaryHeight);
+        var summary = new Rectangle(this.AppCard.X, this.Screen.Y + SummaryY, this.AppCard.Width, SummaryHeight);
         if (summary.Bottom + Gap <= this.AppCard.Y)
             this.Summary = summary;
 
-        int columnWidth = this.AppCard.Width / Columns;
+        int columnWidth = (this.AppCard.Width - Margin * 2) / Columns;
         for (int i = 0; i < apps.Length; i++)
         {
-            int x = this.AppCard.X + columnWidth * (i % Columns) + (columnWidth - AppSize) / 2;
-            int y = this.AppCard.Y + Margin + rowHeight * (i / Columns);
+            int x = this.AppCard.X + Margin + columnWidth * (i % Columns) + (columnWidth - AppSize) / 2;
+            int y = this.AppCard.Y + CardPadding + rowHeight * (i / Columns);
             this.Apps.Add((apps[i], new Rectangle(x, y, AppSize, AppSize)));
         }
     }
 
     private void LayOutWidgets()
     {
-        PhoneApp[] small = new[] { PhoneApp.Tasks, PhoneApp.Friends, PhoneApp.Camera, PhoneApp.Album }
-            .Concat(this.Extensions.Apps)
+        PhoneApp[] small = new[] { PhoneApp.Tasks, PhoneApp.Friends }
+            .Concat(this.Extensions.Apps.AsEnumerable().Reverse())
+            .Append(PhoneApp.Camera)
+            .Append(PhoneApp.Album)
             .ToArray();
         int smallRows = (small.Length + Columns - 1) / Columns;
         int width = this.Screen.Width - Margin * 2;
-        int available = this.Screen.Height - Margin * 2 - Gap * (smallRows + 2);
+        int available = this.Screen.Height - Margin * 2 - 4 - Gap * (smallRows + 2);
         float scale = Math.Min(1f, available / (float)(ClockHeight + WideHeight + TileHeight * smallRows + SettingsHeight));
         int x = this.Screen.X + Margin;
-        int y = this.Screen.Y + Margin;
+        int y = this.Screen.Y + Margin + 4;
 
         int height = (int)(ClockHeight * scale);
         this.Apps.Add((PhoneApp.Today, new Rectangle(x, y, width, height)));
@@ -177,23 +184,23 @@ internal sealed class HomeScreen
     private void DrawCards(SpriteBatch b)
     {
         PhoneTheme theme = PhoneTheme.Current;
-        int left = this.AppCard.X + Gap;
-        int textWidth = this.AppCard.Width - Gap * 2;
-        bool isTall = this.AppCard.Y - this.Screen.Y >= 160;
-        PhoneDraw.Text(b, Game1.getTimeOfDayString(Game1.timeOfDay), left, this.Screen.Y + (isTall ? 76 : 40), Color.White, scale: isTall ? 2.8f : 2f, maxWidth: textWidth, shadow: true);
-        PhoneDraw.Text(b, Utility.getDateString(), left, this.Screen.Y + (isTall ? 136 : 88), Color.White, maxWidth: textWidth, shadow: true);
+        int left = this.AppCard.X + 8;
+        int textWidth = this.AppCard.Width - 16;
+        bool isTall = this.AppCard.Y - this.Screen.Y >= 170;
+        PhoneDraw.Text(b, Game1.getTimeOfDayString(Game1.timeOfDay), left, this.Screen.Y + (isTall ? 82 : 42), Color.White, scale: (isTall ? 3.3f : 2.1f) / PhoneDraw.TextScale, maxWidth: textWidth, shadow: true);
+        PhoneDraw.Text(b, Utility.getDateString(), left, this.Screen.Y + (isTall ? 140 : 82), Color.White, scale: 1.05f, maxWidth: textWidth, shadow: true);
 
         if (this.Summary.Height > 0)
         {
-            PhoneDraw.Panel(b, this.Summary, this.IsHovered(this.Summary) ? Color.White : Color.White * 0.92f, 26);
-            int textX = this.Summary.X + 72;
-            int maxWidth = this.Summary.Right - Margin - textX;
-            int lineY = this.Summary.Y + this.Summary.Height / 4 + 2;
-            PhoneDraw.Sprite(b, Game1.mouseCursors, this.WeatherIcon, new Point(this.Summary.X + 40, lineY), 40);
-            PhoneDraw.Text(b, this.Translation.Get("home.weather", new { today = this.Today, tomorrow = this.Tomorrow }), textX, lineY, theme.Text, maxWidth: maxWidth);
-            lineY = this.Summary.Bottom - this.Summary.Height / 4 - 2;
-            PhoneDraw.Sprite(b, Game1.mouseCursors, PhonePages.GiftIcon, new Point(this.Summary.X + 40, lineY), 36);
-            PhoneDraw.Text(b, this.GetBirthdayText(), textX, lineY, theme.Text, maxWidth: maxWidth);
+            PhoneDraw.Panel(b, this.Summary, this.IsHovered(this.Summary) ? theme.Quiet : Color.White, 24);
+            int iconX = this.Summary.X + 44;
+            int textX = this.Summary.X + 82;
+            int maxWidth = this.Summary.Right - 12 - textX;
+            PhoneDraw.Sprite(b, Game1.mouseCursors, this.WeatherIcon, new Point(iconX, this.Summary.Y + 32), 48);
+            PhoneDraw.Text(b, this.Translation.Get("home.weather", new { today = this.Today, tomorrow = this.Tomorrow }), textX, this.Summary.Y + 32, theme.Text, maxWidth: maxWidth);
+            PhoneDraw.Fill(b, new Rectangle(this.Summary.X + 20, this.Summary.Y + 60, this.Summary.Width - 40, 2), new Color(232, 240, 238));
+            PhoneDraw.Sprite(b, Game1.mouseCursors, PhonePages.GiftIcon, new Point(iconX, this.Summary.Y + 95), 42);
+            PhoneDraw.Text(b, this.GetBirthdayText(), textX, this.Summary.Y + 95, theme.Text, maxWidth: maxWidth);
         }
 
         PhoneDraw.Panel(b, this.AppCard, Color.White * 0.94f, 30);
@@ -201,10 +208,10 @@ internal sealed class HomeScreen
         {
             PhoneDraw.Panel(b, bounds, this.GetTileColor(app, bounds), 22);
             app.DrawIcon(b, bounds.Center, IconSize);
-            PhoneDraw.CenteredText(b, this.GetName(app), bounds.Center.X, bounds.Bottom + 20, theme.Text, maxWidth: this.AppCard.Width / Columns - 8);
-            this.DrawBadge(b, app, bounds.Right - 6, bounds.Y + 6);
+            PhoneDraw.CenteredText(b, this.GetName(app), bounds.Center.X, bounds.Bottom + 19, theme.Text, scale: 0.96f, maxWidth: this.AppCard.Width / Columns - 8);
+            this.DrawBadge(b, app, bounds.Right - 7, bounds.Y + 7);
         }
-        PhoneDraw.Panel(b, new Rectangle(this.Screen.Center.X - 60, this.Screen.Bottom - BarHeight / 2 - 3, 120, 6), Color.White, 3);
+        PhoneDraw.Panel(b, new Rectangle(this.Screen.Center.X - 60, this.Screen.Bottom - 25, 120, 5), Color.White, 3);
     }
 
     private void DrawWidgets(SpriteBatch b)
@@ -245,7 +252,7 @@ internal sealed class HomeScreen
 
         int centerX = tile.Right - 16 - weatherWidth / 2;
         PhoneDraw.Sprite(b, Game1.mouseCursors, this.WeatherIcon, new Point(centerX, tile.Y + tile.Height * 2 / 5), tile.Height >= 150 ? 96 : 72);
-        PhoneDraw.CenteredText(b, this.Translation.Get("home.tomorrow", new { weather = this.Tomorrow }), centerX, tile.Bottom - tile.Height / 5, theme.Text, maxWidth: weatherWidth);
+        PhoneDraw.CenteredText(b, this.Translation.Get("home.tomorrow", new { weather = this.TomorrowName }), centerX, tile.Bottom - tile.Height / 5, theme.Text, maxWidth: weatherWidth);
     }
 
     private void DrawBirthdayTile(SpriteBatch b, Rectangle tile)
@@ -272,8 +279,8 @@ internal sealed class HomeScreen
         int left = tile.X + 16;
         int titleY = tile.Y + 12 + Math.Max(lineHeight, 32) / 2;
         PhoneApp.Messages.DrawIcon(b, new Point(left + 22, titleY + 2), 44);
-        PhoneDraw.Text(b, this.GetName(PhoneApp.Messages), left + 58, titleY, theme.Text, maxWidth: tile.Width - 130, isBold: true);
-        this.DrawBadge(b, PhoneApp.Messages, tile.Right - 32, titleY);
+        int unread = this.Badges.GetValueOrDefault(PhoneApp.Messages);
+        PhoneDraw.Text(b, unread > 0 ? $"{this.GetName(PhoneApp.Messages)} {unread}" : this.GetName(PhoneApp.Messages), left + 58, titleY, theme.Text, maxWidth: tile.Width - 90, isBold: true);
 
         // 남은 자리에 들어가는 만큼만 보여준다
         int top = titleY + Math.Max(lineHeight, 32) / 2 + 6;
@@ -289,8 +296,8 @@ internal sealed class HomeScreen
     {
         if (!this.Badges.TryGetValue(app, out int count) || count <= 0)
             return;
-        PhoneDraw.Panel(b, new Rectangle(centerX - 17, centerY - 17, 34, 34), BadgeColor, 17);
-        PhoneDraw.CenteredText(b, count > 9 ? "9+" : count.ToString(), centerX, centerY, Color.White, scale: Math.Min(1f, 1f / PhoneDraw.TextScale), maxWidth: 28);
+        PhoneDraw.Panel(b, new Rectangle(centerX - 15, centerY - 15, 30, 30), BadgeColor, 15);
+        PhoneDraw.CenteredText(b, count > 9 ? "9+" : count.ToString(), centerX, centerY, Color.White, scale: 1f / PhoneDraw.TextScale, maxWidth: 24);
     }
 
     private string GetBirthdayText()

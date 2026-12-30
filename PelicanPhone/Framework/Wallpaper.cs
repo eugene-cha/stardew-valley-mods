@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
+using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
 
@@ -10,10 +11,11 @@ internal sealed class Wallpaper
     private const string Folder = "wallpapers";
 
     /// <summary>기본 배경에 얹는 무늬.</summary>
-    private enum Pattern { Hills, Sun, Stars, Petals, Trees, Snow }
+    private enum Pattern { Ocean, Hills, Sun, Stars, Petals, Trees, Snow }
 
     private static readonly Wallpaper[] BuiltIn =
     {
+        new("sky", new Color(48, 170, 255), new Color(32, 146, 246), Pattern.Ocean),
         new("day", new Color(92, 158, 206), new Color(176, 216, 162), Pattern.Hills),
         new("sunset", new Color(108, 72, 128), new Color(248, 164, 106), Pattern.Sun),
         new("night", new Color(18, 22, 52), new Color(64, 74, 128), Pattern.Stars),
@@ -77,6 +79,16 @@ internal sealed class Wallpaper
         if (this.Image is not null)
         {
             b.Draw(this.Image, area, GetCoverSource(this.Image, area), Color.White);
+            return;
+        }
+
+        if (this.Decoration == Pattern.Ocean)
+        {
+            // 게임의 바다 그림에서 뭉게구름이 잘 보이는 곳
+            Rectangle source = area.Height > area.Width
+                ? new Rectangle(822, 220, 146 * area.Width / area.Height, 146)
+                : new Rectangle(761, 258, 210, 210 * area.Height / area.Width);
+            b.Draw(Game1.content.Load<Texture2D>("LooseSprites/Cloudy_Ocean_BG"), area, source, Color.White);
             return;
         }
 

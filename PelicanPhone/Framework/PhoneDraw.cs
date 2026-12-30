@@ -13,11 +13,11 @@ internal static class PhoneDraw
     /// <summary>이보다 큰 글씨는 게임의 큰 글꼴로 그려야 흐려지지 않는다.</summary>
     private const float LargeScale = 1.6f;
 
+    /// <summary>게임 글꼴의 줄에서 글자의 가운데가 놓이는 높이. 글자가 조금 위에 있다.</summary>
+    private const float GlyphCenter = 0.44f;
+
     /// <summary>둥근 모서리의 그림. 반지름마다 한 번만 만든다.</summary>
     private static readonly Dictionary<(int Radius, bool IsMask), Texture2D> Circles = new();
-
-    /// <summary>얼굴 뒤에 까는 색. 주민마다 늘 같은 색이다.</summary>
-    private static readonly Color[] FaceColors = { new(255, 221, 225), new(230, 224, 250), new(211, 233, 251), new(255, 233, 191), new(221, 240, 210) };
 
     private static PhoneTheme Theme => PhoneTheme.Current;
 
@@ -29,14 +29,14 @@ internal static class PhoneDraw
     {
         if (Theme.IsPixel && PixelFont.Find("", PixelTextHeight * scale * TextScale) is { } pixel)
             return pixel.Font.Height * pixel.Scale + 4;
-        return (int)(Game1.smallFont.LineSpacing * scale * TextScale);
+        return (int)(Game1.smallFont.LineSpacing * Theme.LineSpacing * Theme.TextSize * scale * TextScale);
     }
 
     public static float GetTextWidth(string text, float scale = 1f)
     {
         if (Theme.IsPixel && PixelFont.Find(text, PixelTextHeight * scale * TextScale) is { } pixel)
             return pixel.Font.Measure(text) * pixel.Scale;
-        return Game1.smallFont.MeasureString(text).X * scale * TextScale;
+        return Game1.smallFont.MeasureString(text).X * scale * Theme.TextSize * TextScale;
     }
 
     public static void Fill(SpriteBatch b, Rectangle area, Color color)
@@ -116,23 +116,27 @@ internal static class PhoneDraw
     }
 
     /// <summary>주민의 작은 얼굴. 둥근 모양에서는 뒤에 옅은 원을 깐다.</summary>
-    public static void Face(SpriteBatch b, NPC npc, Rectangle area, Rectangle? clip = null)
+    public static void Face(SpriteBatch b, NPC npc, Rectangle area, Rectangle? clip = null, Color? background = null)
     {
         if (!Theme.IsPixel)
-            Panel(b, area, FaceColors[Math.Abs(npc.Name.Sum(letter => letter)) % FaceColors.Length], area.Width / 2, clip);
+            Panel(b, area, background ?? Theme.FaceColor, area.Width / 2, clip);
         Rectangle source = npc.getMugShotSourceRect();
         source.Height = Math.Min(source.Height, source.Width);
         Sprite(b, npc.Sprite.Texture, source, area.Center, Theme.IsPixel ? 48 : area.Width * 3 / 4);
     }
 
-    /// <summary>앞뒤로 넘기는 화살표. 게임 글꼴의 부등호는 가늘어 네모로 그린다.</summary>
+    /// <summary>앞뒤로 넘기는 화살표. 게임 글꼴의 부등호와 모양이 달라 네모로 그린다.</summary>
     public static void Chevron(SpriteBatch b, Point center, Color color, bool pointsLeft)
     {
-        for (int i = -2; i <= 2; i++)
-        {
-            int x = (Math.Abs(i) - 1) * (pointsLeft ? 4 : -4);
-            Fill(b, new Rectangle(center.X + x - 3, center.Y + i * 4 - 2, 6, 4), color);
-        }
+        foreach ((int x, int y, int height) in new[] { (2, -11, 4), (-2, -7, 4), (-6, -3, 6), (-2, 3, 4), (2, 7, 4) })
+            Fill(b, new Rectangle(center.X + (pointsLeft ? x : -x - 4), center.Y + y, 4, height), color);
+    }
+
+    /// <summary>다시 고르기를 뜻하는 둥근 화살표.</summary>
+    public static void RefreshIcon(SpriteBatch b, Point center, Color color)
+    {
+        foreach ((int x, int y, int width, int height) in new[] { (3, 1, 5, 1), (2, 2, 1, 1), (1, 3, 1, 5), (2, 8, 1, 1), (3, 9, 5, 1), (8, 8, 1, 1), (9, 6, 1, 2), (8, 2, 1, 2), (9, 0, 1, 5), (6, 4, 3, 1) })
+            Fill(b, new Rectangle(center.X - 11 + x * 2, center.Y - 11 + y * 2, width * 2, height * 2), color);
     }
 
     /// <summary>픽셀 그림을 키워 그리되 <paramref name="clip"/>에 걸치는 픽셀만 남긴다.</summary>
@@ -225,6 +229,7 @@ internal static class PhoneDraw
             return;
         }
 
+        scale *= Theme.TextSize;
         SpriteFont font = Game1.smallFont;
         if (scale > LargeScale)
         {
@@ -233,13 +238,9 @@ internal static class PhoneDraw
         }
         scale = Math.Min(scale, maxWidth / Math.Max(1f, font.MeasureString(text).X));
         Vector2 size = font.MeasureString(text) * scale;
-        var position = new Vector2(x - size.X * align, centerY - size.Y / 2);
+        var position = new Vector2(x - size.X * align, centerY - size.Y * GlyphCenter);
         if (shadow)
-        {
-            // 밝은 배경에서도 읽히도록 두 겹으로 진하게 넣는다
-            b.DrawString(font, text, position + new Vector2(3f, 3f), Color.Black * 0.45f, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
-            b.DrawString(font, text, position + new Vector2(1f, 2f), Color.Black * 0.6f, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
-        }
+            b.DrawString(font, text, position + new Vector2(0f, 2f), new Color(10, 60, 110) * 0.55f, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
         b.DrawString(font, text, position, color, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
     }
 }

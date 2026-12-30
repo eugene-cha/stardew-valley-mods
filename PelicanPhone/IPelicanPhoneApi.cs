@@ -76,9 +76,10 @@ public interface IPhoneScreen
 
     void AddButton(string text, Action onClick);
 
-    /// <summary>아래에 작은 글씨가 붙은 아이콘 버튼.</summary>
-    /// <param name="icon">게임 커서 그림(LooseSprites/Cursors) 안의 아이콘 위치.</param>
-    void AddIconButton(string text, Rectangle icon, Action? onClick = null);
+    /// <summary>글 아래에 옆으로 늘어놓는 작은 버튼. 이어서 부르면 옆에 놓인다.</summary>
+    /// <param name="icon">글씨 앞에 그릴, 게임 커서 그림(LooseSprites/Cursors) 안의 아이콘 위치.</param>
+    /// <param name="isActive">좋아요를 누른 것처럼 켜진 버튼인지.</param>
+    void AddSmallButton(string text, Rectangle? icon = null, Action? onClick = null, bool isActive = false);
 
     void AddPhoto(string photo, Action? onClick = null);
 

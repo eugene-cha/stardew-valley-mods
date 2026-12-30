@@ -32,14 +32,14 @@ public sealed class Photo
     }
 
     /// <summary>작은 사진의 크기. 큰 사진은 두 배다.</summary>
-    public const int Width = 224;
+    public const int Width = 228;
     public const int Height = 160;
 
-    private const int Border = 7;
+    public const int Border = 7;
     private const int WallHeight = 28;
 
     /// <summary>카메라 사진에서 보여줄 범위 (게임 그림의 픽셀 단위).</summary>
-    private const int FrameWidth = 140;
+    private const int FrameWidth = 143;
     private const int FrameHeight = 98;
 
     /// <summary>게임의 벽지와 바닥 중 어느 주민의 집에나 어울리는 것.</summary>

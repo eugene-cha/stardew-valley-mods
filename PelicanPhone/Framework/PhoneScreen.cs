@@ -33,9 +33,9 @@ public sealed class PhoneScreen : IPhoneScreen
         this.Rows.Add(new PhoneRow { Text = text, Style = RowStyle.Button, OnClick = onClick });
     }
 
-    public void AddIconButton(string text, Rectangle icon, Action? onClick = null)
+    public void AddSmallButton(string text, Rectangle? icon = null, Action? onClick = null, bool isActive = false)
     {
-        this.Rows.Add(new PhoneRow { Text = text, CursorIcon = icon, Style = RowStyle.IconButton, OnClick = onClick });
+        this.Rows.Add(new PhoneRow { Text = text, CursorIcon = icon, IsHighlighted = isActive, Style = RowStyle.Pill, OnClick = onClick });
     }
 
     public void AddPhoto(string photo, Action? onClick = null)
@@ -65,7 +65,7 @@ public sealed class PhoneScreen : IPhoneScreen
 
     public void Refresh()
     {
-        this.Reopen();
+        this.Menu.KeepScroll(this.Reopen);
     }
 
     private static NPC? GetNpc(string? name)

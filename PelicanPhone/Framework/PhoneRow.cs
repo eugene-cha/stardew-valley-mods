@@ -25,14 +25,17 @@ internal enum RowStyle
     /// <summary>누르는 버튼.</summary>
     Button,
 
-    /// <summary>아래에 작은 글씨가 붙은 아이콘 버튼.</summary>
-    IconButton,
+    /// <summary>글 아래에 옆으로 늘어놓는 작은 버튼.</summary>
+    Pill,
 
     /// <summary>골라서 보낼 답.</summary>
     Choice,
 
-    /// <summary>덜 중요한 버튼.</summary>
-    QuietButton,
+    /// <summary>답 고르기의 제목. 오른쪽의 <see cref="PhoneRow.Detail"/>을 누르면 다른 답이 나온다.</summary>
+    ReplyTitle,
+
+    /// <summary>대화방 아래의 버튼. 이어지면 폭을 나눠 옆으로 놓는다.</summary>
+    Action,
 
     /// <summary><c>&lt;</c>와 <c>&gt;</c>로 값을 바꾸는 줄. 값은 <see cref="PhoneRow.Detail"/>이다.</summary>
     Stepper
@@ -56,7 +59,10 @@ internal sealed class PhoneRow
     /// <summary>글을 조금 작게 쓸지. 긴 본문에 쓴다.</summary>
     public bool IsSmall { get; init; }
 
-    /// <summary>눈에 띄게 보여줄 줄인지 (오늘 생일, 새 메시지 등).</summary>
+    /// <summary>글 앞에 다시 고르기 화살표를 그릴지.</summary>
+    public bool HasRefreshIcon { get; init; }
+
+    /// <summary>눈에 띄게 보여줄 줄인지 (오늘 생일, 새 메시지, 좋아요를 누른 버튼 등).</summary>
     public bool IsHighlighted { get; init; }
 
     /// <summary><see cref="SubText"/> 앞에 그릴 하트 수.</summary>

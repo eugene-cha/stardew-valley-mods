@@ -41,7 +41,7 @@ internal sealed class PhoneApp
 
         if (this == Settings)
         {
-            var metal = new Color(104, 112, 126);
+            var metal = PhoneTheme.Current.IsPixel ? new Color(76, 95, 90) : new Color(106, 117, 128);
             Block(-2, -8, 4, 16, metal);
             Block(-8, -2, 16, 4, metal);
             Block(-6, -6, 3, 3, metal);
@@ -50,19 +50,22 @@ internal sealed class PhoneApp
             Block(3, 3, 3, 3, metal);
             Block(-5, -4, 10, 8, metal);
             Block(-4, -5, 8, 10, metal);
-            Block(-2, -2, 4, 4, new Color(236, 238, 242));
+            Block(-2, -2, 4, 4, PhoneTheme.Current.GetAppColor(this));
         }
         else if (this == Camera)
         {
-            Block(-3, -6, 6, 2, new Color(98, 110, 136));
-            Block(-8, -4, 16, 10, new Color(74, 86, 112));
-            Block(-4, -3, 8, 8, new Color(236, 240, 247));
-            Block(-2, -1, 4, 4, new Color(120, 178, 214));
-            Block(-2, -1, 2, 2, Color.White);
-            Block(5, -3, 2, 1, new Color(214, 60, 52));
+            var body = new Color(74, 86, 112);
+            Block(-3, -6, 6, 2, body);
+            Block(-8, -4, 16, 10, body);
+            Block(-3, -2, 6, 6, Color.White);
+            Block(-2, -1, 4, 4, new Color(95, 168, 216));
         }
         else if (this.IconItemId is null)
-            PhoneDraw.Sprite(b, Game1.mouseCursors, this.CursorIcon, center, size);
+            {
+            // 픽셀이 뭉개지지 않게 정수 배로 키운다
+            int scale = Math.Max(1, Math.Min((size + 4) / this.CursorIcon.Width, (size + 8) / this.CursorIcon.Height));
+            PhoneDraw.Sprite(b, Game1.mouseCursors, this.CursorIcon, center, Math.Max(this.CursorIcon.Width, this.CursorIcon.Height) * scale);
+        }
         else
         {
             ParsedItemData data = ItemRegistry.GetDataOrErrorItem(this.IconItemId);

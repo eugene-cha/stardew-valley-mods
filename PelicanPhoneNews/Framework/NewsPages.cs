@@ -47,14 +47,6 @@ internal sealed class NewsPages
     private void BuildPost(IPhoneScreen screen, NewsPost post)
     {
         this.AddPost(screen, post, null);
-        if (post.NpcName != "")
-        {
-            screen.AddIconButton(this.Translation.Get("news.like"), post.Liked ? FullHeart : EmptyHeart, post.Liked ? null : () =>
-            {
-                this.News.Like(post);
-                screen.Refresh();
-            });
-        }
 
         screen.AddHeader(this.Translation.Get("news.comments"));
         List<NewsComment> comments = VillageNews.GetComments(post);
@@ -67,16 +59,23 @@ internal sealed class NewsPages
     private void AddPost(IPhoneScreen screen, NewsPost post, Action? onClick)
     {
         bool isMine = post.NpcName == "";
-        int comments = VillageNews.GetComments(post).Count;
         screen.AddHeader(
             isMine ? Game1.player.Name : GetDisplayName(post.NpcName),
             $"{this.Phone.FormatDate(post.Day)}, {this.Phone.FormatTime(post.Time)}",
-            comments > 0 ? this.Translation.Get("news.count", new { count = comments }).ToString() : null,
-            isMine ? null : post.NpcName,
-            post.Liked ? 1 : 0,
-            onClick);
+            npcName: isMine ? null : post.NpcName,
+            onClick: onClick);
         if (post.Photo is not null)
             screen.AddPhoto(post.Photo, onClick);
         screen.AddRow(post.Text, onClick: onClick, isSmall: true);
+
+        if (!isMine)
+        {
+            screen.AddSmallButton(this.Translation.Get("news.like"), post.Liked ? FullHeart : EmptyHeart, post.Liked ? null : () =>
+            {
+                this.News.Like(post);
+                screen.Refresh();
+            }, isActive: post.Liked);
+        }
+        screen.AddSmallButton(this.Translation.Get("news.count", new { count = VillageNews.GetComments(post).Count }), onClick: onClick);
     }
 }

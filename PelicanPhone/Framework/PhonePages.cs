@@ -163,8 +163,7 @@ internal sealed class PhonePages
 
     /// <summary>한 주민과의 대화방을 열고 읽음 처리한다.</summary>
     /// <param name="extraRows">다른 모드가 말풍선 아래에 더한 내용.</param>
-    /// <param name="onAnswered">답을 보낸 뒤 할 일.</param>
-    public List<PhoneRow> OpenChat(string npcName, List<PhoneRow> extraRows, Action<NPC> onGift, Action onAnswered)
+    public List<PhoneRow> OpenChat(string npcName, List<PhoneRow> extraRows)
     {
         this.Chats.MarkRead(npcName);
 
@@ -183,26 +182,44 @@ internal sealed class PhonePages
                 continue;
             rows.Add(new PhoneRow
             {
-                Text = message.Text,
-                // 보상은 아이콘 때문에 말풍선이 넓어 시각을 붙일 자리가 없다
-                Detail = !message.FromMe && message.ItemId is not null ? null : this.Text.FormatTime(message.Time),
+                Text = message.FromMe && message.ItemId is not null ? this.Translation.Get("chat.sent-item", new { item = AddObjectParticle(message.Text) }) : message.Text,
                 ItemId = message.ItemId,
-                Npc = message.FromMe ? null : npc,
                 Style = message.FromMe ? RowStyle.Sent : RowStyle.Received
             });
         }
         rows.AddRange(extraRows);
-        if (npc is not null)
-        {
-            List<(string Text, Action Send)> choices = this.Conversation.GetChoices(npc);
-            foreach ((string text, Action send) in choices)
-                rows.Add(new PhoneRow { Text = text, Style = RowStyle.Choice, OnClick = () => { send(); onAnswered(); } });
-            if (choices.Count > 0)
-                rows.Add(new PhoneRow { Text = this.Translation.Get("chat.other-replies"), Style = RowStyle.QuietButton, OnClick = () => { this.Conversation.ShowOtherChoices(); onAnswered(); } });
-        }
-        if (this.HasGifts && npc is not null)
-            rows.Add(new PhoneRow { Text = this.Translation.Get("friends.gift"), CursorIcon = GiftIcon, Style = RowStyle.IconButton, OnClick = () => onGift(npc) });
         return rows;
+    }
+
+    /// <summary>대화방 아래에 놓는 답 고르기와 선물하기.</summary>
+    /// <param name="onAnswered">답을 보내거나 다른 답을 본 뒤 할 일.</param>
+    public List<PhoneRow> GetReplies(NPC npc, Action<NPC> onGift, Action onAnswered)
+    {
+        var rows = new List<PhoneRow>();
+        List<(string Text, Action Send)> choices = this.Conversation.GetChoices(npc);
+        void ShowOthers()
+        {
+            this.Conversation.ShowOtherChoices();
+            onAnswered();
+        }
+
+        // 맑은 카드는 제목 줄에, 파스텔 위젯은 아래 버튼에 다른 답 보기를 둔다
+        bool hasTitle = !PhoneTheme.Current.IsPixel;
+        if (choices.Count > 0 && hasTitle)
+            rows.Add(new PhoneRow { Text = this.Translation.Get("chat.choose-reply"), Detail = this.Translation.Get("chat.other-replies"), Style = RowStyle.ReplyTitle, OnClick = ShowOthers });
+        foreach ((string text, Action send) in choices)
+            rows.Add(new PhoneRow { Text = text, Style = RowStyle.Choice, OnClick = () => { send(); onAnswered(); } });
+        if (choices.Count > 0 && !hasTitle)
+            rows.Add(new PhoneRow { Text = this.Translation.Get("chat.other-replies"), HasRefreshIcon = true, Style = RowStyle.Action, OnClick = ShowOthers });
+        if (this.HasGifts)
+            rows.Add(new PhoneRow { Text = this.Translation.Get("friends.gift"), CursorIcon = GiftIcon, Style = RowStyle.Action, OnClick = () => onGift(npc) });
+        return rows;
+    }
+
+    /// <summary>한글로 끝나는 이름 뒤에 을/를을 붙인다.</summary>
+    private static string AddObjectParticle(string name)
+    {
+        return name.Length > 0 && name[^1] is >= '가' and <= '힣' ? name + ((name[^1] - '가') % 28 > 0 ? "을" : "를") : name;
     }
 
     /// <summary>받은 사진과 내가 찍은 사진 목록.</summary>
