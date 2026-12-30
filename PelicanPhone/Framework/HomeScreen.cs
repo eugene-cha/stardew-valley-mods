@@ -198,7 +198,7 @@ internal sealed class HomeScreen
             int maxWidth = this.Summary.Right - 12 - textX;
             PhoneDraw.Sprite(b, Game1.mouseCursors, this.WeatherIcon, new Point(iconX, this.Summary.Y + 32), 48);
             PhoneDraw.Text(b, this.Translation.Get("home.weather", new { today = this.Today, tomorrow = this.Tomorrow }), textX, this.Summary.Y + 32, theme.Text, maxWidth: maxWidth);
-            PhoneDraw.Fill(b, new Rectangle(this.Summary.X + 20, this.Summary.Y + 60, this.Summary.Width - 40, 2), new Color(232, 240, 238));
+            PhoneDraw.Fill(b, new Rectangle(this.Summary.X + 20, this.Summary.Y + 60, this.Summary.Width - 40, 2), theme.Quiet);
             PhoneDraw.Sprite(b, Game1.mouseCursors, PhonePages.GiftIcon, new Point(iconX, this.Summary.Y + 95), 42);
             PhoneDraw.Text(b, this.GetBirthdayText(), textX, this.Summary.Y + 95, theme.Text, maxWidth: maxWidth);
         }
