@@ -2,7 +2,7 @@
   "Name": "Shadows After Dark - Every Night",
   "Author": "Eugene Cha",
   "Version": "%ProjectVersion%",
-  "Description": "An unofficial add-on for After Dark Series - ???. The stranger shows up every night, follows you around, grows bolder as you let him closer, and sends unsigned letters. Your partner may notice.",
+  "Description": "An unofficial add-on for After Dark Series - ???. The stranger shows up every night, follows you around, grows bolder as you let him closer, and sends unsigned letters. She is a woman if your farmer is a man. Your partner may notice.",
   "UniqueID": "EugeneCha.ShadowsEveryNight",
   "EntryDll": "ShadowsEveryNight.dll",
   "MinimumApiVersion": "4.1.10",

@@ -139,7 +139,9 @@ internal sealed class Follower
         int wanted = Math.Max(1, GetWantedDistance() + approach);
         // 많이 가까워지면 돌아봐도 멈추지 않고 다가온다
         bool isStopped = approach > -2 && Night.IsWatching(target, stranger);
-        if (isStopped || distance <= wanted)
+        if (approach > 0 && distance < wanted - 2)
+            this.WalkAway(stranger, target, wanted);
+        else if (isStopped || distance <= wanted)
         {
             Stop(stranger);
             stranger.faceGeneralDirection(target.getStandingPosition());
@@ -162,10 +164,30 @@ internal sealed class Follower
     private void WalkTo(NPC stranger, Farmer target, float distance, int wanted)
     {
         stranger.speed = distance > wanted + 8 ? 6 : distance > wanted + 3 ? 4 : 2;
-
         Vector2 direction = Vector2.Normalize(stranger.Tile - target.Tile);
-        if (FindOpenTile(target.currentLocation, target.Tile + direction * wanted, 2) is not { } end)
+        if (FindOpenTile(target.currentLocation, target.Tile + direction * wanted, 2) is { } end)
+            this.Walk(stranger, target, end);
+    }
+
+    /// <summary>밀어냈을 때 물러난다. 반대쪽이 막혔으면 옆으로 비켜 가고, 갈 곳이 없으면 화면 밖으로 사라진다.</summary>
+    private void WalkAway(NPC stranger, Farmer target, int wanted)
+    {
+        stranger.speed = 4;
+        Vector2 offset = stranger.Tile - target.Tile;
+        double angle = Math.Atan2(offset.Y, offset.X);
+        foreach (double turn in new[] { 0, 0.8, -0.8, 1.6, -1.6 })
+        {
+            var direction = new Vector2((float)Math.Cos(angle + turn), (float)Math.Sin(angle + turn));
+            if (FindOpenTile(target.currentLocation, target.Tile + direction * wanted, 2) is not { } end)
+                continue;
+            this.Walk(stranger, target, end);
             return;
+        }
+        this.Appear(stranger, target);
+    }
+
+    private void Walk(NPC stranger, Farmer target, Vector2 end)
+    {
         // 가던 곳이 그대로면 길을 다시 찾지 않는다
         if (this.IsStuck(stranger))
         {

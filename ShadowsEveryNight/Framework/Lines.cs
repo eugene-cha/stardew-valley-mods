@@ -3,7 +3,7 @@ using StardewValley;
 
 namespace EugeneCha.ShadowsEveryNight.Framework;
 
-/// <summary>번역 파일에서 그림자의 말을 고른다. 키는 <c>종류.상황.번호</c>이다.</summary>
+/// <summary>번역 파일에서 그림자의 말을 고른다. 키는 <c>종류.상황.번호</c>이고, 그림자가 여자일 때 다르게 쓸 글은 뒤에 <c>.her</c>가 붙는다.</summary>
 internal sealed class Lines
 {
     /// <summary>종류마다 다시 쓰지 않고 기억할 말의 수.</summary>
@@ -12,18 +12,25 @@ internal sealed class Lines
     /// <summary>지금 상황에 맞는 말을 고를 확률. 나머지는 언제나 할 수 있는 말이다.</summary>
     private const int SituationChance = 60;
 
+    private const string HerSuffix = ".her";
+
     private readonly ITranslationHelper Translation;
     private readonly Memory Memory;
+    private readonly Disguise Disguise;
 
-    public Lines(ITranslationHelper translation, Memory memory)
+    public Lines(ITranslationHelper translation, Memory memory, Disguise disguise)
     {
         this.Translation = translation;
         this.Memory = memory;
+        this.Disguise = disguise;
     }
 
     public string Get(string key)
     {
-        return this.Translation.Get(key);
+        if (!this.Disguise.IsHer)
+            return this.Translation.Get(key);
+        Translation her = this.Translation.Get(key + HerSuffix);
+        return her.HasValue() ? her : Disguise.Rewrite(this.Translation.Get(key));
     }
 
     /// <summary>최근에 하지 않은 말을 하나 고른다.</summary>
@@ -78,8 +85,8 @@ internal sealed class Lines
     private List<(string Key, string Text)> GetLines(IEnumerable<string> prefixes)
     {
         return this.Translation.GetTranslations()
-            .Where(line => prefixes.Any(prefix => line.Key.StartsWith(prefix)))
-            .Select(line => (line.Key, Text: line.ToString()))
+            .Where(line => !line.Key.EndsWith(HerSuffix) && prefixes.Any(prefix => line.Key.StartsWith(prefix)))
+            .Select(line => (line.Key, Text: this.Get(line.Key)))
             .ToList();
     }
 

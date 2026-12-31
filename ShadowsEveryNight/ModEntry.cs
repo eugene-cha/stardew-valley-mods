@@ -6,9 +6,10 @@ using StardewValley.Menus;
 
 namespace EugeneCha.ShadowsEveryNight;
 
-/// <summary>모드의 시작점. 원본 모드의 파일은 고치지 않고, 게임에 나온 그림자를 움직이고 말을 더한다.</summary>
+/// <summary>모드의 시작점. 원본 모드의 파일은 고치지 않고, 게임에 나온 그림자의 모습을 바꾸고, 움직이고, 말을 더한다.</summary>
 internal sealed class ModEntry : Mod
 {
+    private Disguise Disguise = null!;
     private Night Night = null!;
     private Follower Follower = null!;
     private Bond Bond = null!;
@@ -19,7 +20,8 @@ internal sealed class ModEntry : Mod
     public override void Entry(IModHelper helper)
     {
         var memory = new Memory($"{this.ModManifest.UniqueID}/State", this.Monitor);
-        var lines = new Lines(helper.Translation, memory);
+        this.Disguise = new Disguise(helper);
+        var lines = new Lines(helper.Translation, memory, this.Disguise);
         this.Bond = new Bond(lines, memory);
         this.Witness = new Witness(lines, memory, this.Bond);
         this.Night = new Night(helper.ReadConfig<ModConfig>());
@@ -37,12 +39,14 @@ internal sealed class ModEntry : Mod
 
     private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
     {
+        this.Disguise.OnAssetRequested(e);
         if (e.NameWithoutLocale.IsEquivalentTo("Data/mail"))
             e.Edit(asset => this.Letters.AddTo(asset.AsDictionary<string, string>().Data));
     }
 
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
+        this.Disguise.StartDay(this.Bond.Stage);
         this.Voice.StartDay();
         this.Bond.StartDay();
         this.Witness.StartDay();
