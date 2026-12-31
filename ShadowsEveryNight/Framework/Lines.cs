@@ -1,0 +1,86 @@
+using StardewModdingAPI;
+using StardewValley;
+
+namespace EugeneCha.ShadowsEveryNight.Framework;
+
+/// <summary>번역 파일에서 그림자의 말을 고른다. 키는 <c>종류.상황.번호</c>이다.</summary>
+internal sealed class Lines
+{
+    /// <summary>종류마다 다시 쓰지 않고 기억할 말의 수.</summary>
+    private const int MaxRecent = 40;
+
+    /// <summary>지금 상황에 맞는 말을 고를 확률. 나머지는 언제나 할 수 있는 말이다.</summary>
+    private const int SituationChance = 60;
+
+    private readonly ITranslationHelper Translation;
+    private readonly Memory Memory;
+
+    public Lines(ITranslationHelper translation, Memory memory)
+    {
+        this.Translation = translation;
+        this.Memory = memory;
+    }
+
+    public string Get(string key)
+    {
+        return this.Translation.Get(key);
+    }
+
+    /// <summary>최근에 하지 않은 말을 하나 고른다.</summary>
+    /// <param name="type">말의 종류 (<c>talk</c>, <c>bubble</c>, <c>letter</c>).</param>
+    /// <param name="situations">지금 맞는 상황들.</param>
+    /// <returns>키와 글. 이 언어로 쓴 글이 없으면 <c>null</c>.</returns>
+    public (string Key, string Text)? Pick(string type, params string[] situations)
+    {
+        var fitting = this.GetFresh(situations.Select(situation => $"{type}.{situation}."));
+        var always = this.GetFresh(new[] { $"{type}.any." });
+        if (fitting.Count == 0 && always.Count == 0)
+            return this.PickAndRemember(this.GetOldest(situations.Append("any").Select(situation => $"{type}.{situation}.")));
+        return this.PickAndRemember(fitting.Count > 0 && (always.Count == 0 || Game1.random.Next(100) < SituationChance) ? fitting : always);
+    }
+
+    /// <summary>키가 이렇게 시작하는 글에서만 고른다.</summary>
+    public (string Key, string Text)? PickFrom(string prefix)
+    {
+        return this.PickAndRemember(this.GetLines(new[] { prefix }));
+    }
+
+    private (string Key, string Text)? PickAndRemember(List<(string Key, string Text)> lines)
+    {
+        if (lines.Count == 0)
+            return null;
+
+        var line = lines[Game1.random.Next(lines.Count)];
+        List<string> recent = this.Memory.Get().RecentLines;
+        recent.Remove(line.Key);
+        recent.Add(line.Key);
+        string type = line.Key[..(line.Key.IndexOf('.') + 1)];
+        List<string> sameType = recent.Where(key => key.StartsWith(type)).ToList();
+        if (sameType.Count > MaxRecent)
+            recent.Remove(sameType[0]);
+        this.Memory.Save();
+        return line;
+    }
+
+    private List<(string Key, string Text)> GetLines(IEnumerable<string> prefixes)
+    {
+        return this.Translation.GetTranslations()
+            .Where(line => prefixes.Any(prefix => line.Key.StartsWith(prefix)))
+            .Select(line => (line.Key, Text: line.ToString()))
+            .ToList();
+    }
+
+    private List<(string Key, string Text)> GetFresh(IEnumerable<string> prefixes)
+    {
+        List<string> recent = this.Memory.Get().RecentLines;
+        return this.GetLines(prefixes).Where(line => !recent.Contains(line.Key)).ToList();
+    }
+
+    /// <summary>모두 최근에 썼을 때, 가장 오래전에 쓴 절반.</summary>
+    private List<(string Key, string Text)> GetOldest(IEnumerable<string> prefixes)
+    {
+        List<string> recent = this.Memory.Get().RecentLines;
+        List<(string Key, string Text)> lines = this.GetLines(prefixes);
+        return lines.OrderBy(line => recent.IndexOf(line.Key)).Take((lines.Count + 1) / 2).ToList();
+    }
+}
