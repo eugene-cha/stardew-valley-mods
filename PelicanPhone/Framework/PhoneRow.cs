@@ -10,7 +10,7 @@ internal enum RowStyle
     /// <summary>장소 이름 같은 제목.</summary>
     Header,
 
-    /// <summary>대화방의 날짜.</summary>
+    /// <summary>대화방의 날짜. 글 없이 보낸 사진의 시각도 이렇게 쓴다.</summary>
     Date,
 
     /// <summary>주민이 보낸 말풍선.</summary>

@@ -228,7 +228,7 @@ internal sealed class PhonePages
             {
                 Text = GetDisplayName(npcName),
                 SubText = this.Summarize(last),
-                Detail = unread > 0 ? this.Translation.Get("messages.unread", new { count = unread }) : PhoneText.FormatDate(last.Day),
+                Detail = unread > 0 ? this.Translation.Get("messages.unread", new { count = unread }) : last.Day == Game1.Date.TotalDays ? this.Text.FormatTime(last.Time) : PhoneText.FormatDate(last.Day),
                 Npc = Game1.getCharacterFromName(npcName),
                 IsHighlighted = unread > 0,
                 OnClick = () => onOpen(npcName)
@@ -246,19 +246,31 @@ internal sealed class PhonePages
         NPC? npc = Game1.getCharacterFromName(npcName);
         var rows = new List<PhoneRow>();
         int? day = null;
-        foreach (ChatMessage message in this.Chats.GetChat(npcName))
+        List<ChatMessage> messages = this.Chats.GetChat(npcName).ToList();
+        for (int i = 0; i < messages.Count; i++)
         {
+            ChatMessage message = messages[i];
             if (message.Day != day)
                 rows.Add(new PhoneRow { Text = PhoneText.FormatDate(message.Day), Style = RowStyle.Date });
             day = message.Day;
 
+            // 같은 사람이 같은 시각에 이어서 보냈으면 마지막에만 시각을 쓴다
+            ChatMessage? next = i + 1 < messages.Count ? messages[i + 1] : null;
+            bool isLast = next is null || (next.Day, next.Time, next.FromMe) != (message.Day, message.Time, message.FromMe);
+            string? time = isLast ? this.Text.FormatTime(message.Time) : null;
+
             if (message.Photo is not null)
                 rows.Add(new PhoneRow { Photo = message.Photo, Style = RowStyle.Photo });
             if (message.Text == "")
+            {
+                if (time is not null)
+                    rows.Add(new PhoneRow { Text = time, Style = RowStyle.Date });
                 continue;
+            }
             rows.Add(new PhoneRow
             {
                 Text = message.FromMe && message.ItemId is not null ? this.Translation.Get("chat.sent-item", new { item = AddObjectParticle(message.Text) }) : message.Text,
+                Detail = time,
                 ItemId = message.ItemId,
                 Style = message.FromMe ? RowStyle.Sent : RowStyle.Received
             });

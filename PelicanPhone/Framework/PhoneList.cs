@@ -24,6 +24,10 @@ internal sealed class PhoneList
     private const int FaceSize = 54;
     private const int BubblePadding = 18;
     private const int BubbleTextWidth = 284;
+
+    /// <summary>말풍선과 시각 사이.</summary>
+    private const int TimeGap = 8;
+
     private const int PhotoGap = 6;
     private const int IconRowHeight = 84;
     private const int PillHeight = 44;
@@ -332,7 +336,10 @@ internal sealed class PhoneList
             case RowStyle.Stepper:
                 return new Entry(row, PhoneDraw.Wrap(row.Text, width - StepValueWidth - StepButtonSize * 2), "", y, Math.Max(72, LineHeight * 2));
             case RowStyle.Received or RowStyle.Sent:
-                string[] bubbleLines = PhoneDraw.Wrap(row.Text, BubbleTextWidth - (row.ItemId is null ? 0 : IconSize + 12));
+                // 글자가 크면 시각이 들어갈 만큼 말풍선을 좁힌다
+                int timeWidth = row.Detail is null ? 0 : (int)PhoneDraw.GetTextWidth(row.Detail, SmallScale) + TimeGap;
+                int textWidth = Math.Min(BubbleTextWidth, this.Bounds.Width - (Margin + 2 + BubblePadding) * 2 - timeWidth);
+                string[] bubbleLines = PhoneDraw.Wrap(row.Text, textWidth - (row.ItemId is null ? 0 : IconSize + 12));
                 int textHeight = Math.Max(row.ItemId is null ? 0 : IconSize, bubbleLines.Length * LineHeight);
                 return new Entry(row, bubbleLines, "", y, textHeight + 24 + Gap);
         }
@@ -517,6 +524,10 @@ internal sealed class PhoneList
         if (row.ItemId is not null)
             this.DrawItem(b, row.ItemId, bubble.X + BubblePadding, bubble.Center.Y);
         this.DrawLines(b, entry.Lines, bubble.X + BubblePadding + iconWidth, bubble.Center.Y - entry.Lines.Length * LineHeight / 2 + LineHeight / 2);
+
+        int timeY = bubble.Bottom - PhoneDraw.GetLineHeight(SmallScale) / 2 - 2;
+        if (row.Detail is not null && this.IsInside(timeY))
+            PhoneDraw.Text(b, row.Detail, isSent ? bubble.X - TimeGap : bubble.Right + TimeGap, timeY, Theme.SubText, alignRight: isSent, scale: SmallScale);
     }
 
     private void DrawLines(SpriteBatch b, string[] lines, int x, int centerY, Color? color = null, float scale = 1f, bool isBold = false)
