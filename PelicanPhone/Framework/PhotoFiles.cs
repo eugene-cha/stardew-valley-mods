@@ -49,16 +49,25 @@ internal static class PhotoFiles
         }
     }
 
-    /// <returns>저장한 파일 이름.</returns>
-    public static string Save(Color[] pixels, int width, int height)
+    /// <returns>저장한 파일 이름. 저장 공간이 없거나 폴더에 쓸 수 없으면 <c>null</c>.</returns>
+    public static string? Save(Color[] pixels, int width, int height)
     {
         var texture = new Texture2D(Game1.graphics.GraphicsDevice, width, height);
         texture.SetData(pixels);
 
         string name = $"{Game1.Date.TotalDays}-{Guid.NewGuid():N}.png";
-        Directory.CreateDirectory(Folder);
-        using (FileStream stream = File.Create(Path.Combine(Folder, name)))
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            using FileStream stream = File.Create(Path.Combine(Folder, name));
             texture.SaveAsPng(stream, width, height);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            texture.Dispose();
+            Monitor.Log($"Can't save the photo to '{Folder}'.\n{ex}", LogLevel.Warn);
+            return null;
+        }
         AddToCache(name, texture);
         return name;
     }
@@ -107,8 +116,17 @@ internal static class PhotoFiles
 
         foreach (string path in Directory.GetFiles(Folder, "*.png"))
         {
-            if (!usedNames.Contains(Path.GetFileName(path)))
+            if (usedNames.Contains(Path.GetFileName(path)))
+                continue;
+            try
+            {
                 File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // 다른 프로그램이 열고 있으면 다음 날 아침에 다시 지운다
+                Monitor.Log($"Can't delete the photo '{path}'.\n{ex}", LogLevel.Trace);
+            }
         }
     }
 }

@@ -60,6 +60,8 @@ internal sealed class PhoneMenu : IClickableMenu
 
     /// <summary>카메라 앱의 미리보기와 찍기 버튼.</summary>
     private Rectangle Preview;
+    private Rectangle PreviousPose;
+    private Rectangle NextPose;
     private Rectangle Shutter;
 
     /// <summary>열려 있는 앱. 홈 화면이면 <c>null</c>.</summary>
@@ -76,6 +78,9 @@ internal sealed class PhoneMenu : IClickableMenu
 
     /// <summary>카메라 앱에서 찍기 전 화면인지.</summary>
     private bool IsShooting;
+
+    /// <summary>찍은 사진을 저장하지 못했는지.</summary>
+    private bool HasShutterFailed;
 
     private readonly SplashScreen Splash = new();
 
@@ -161,8 +166,16 @@ internal sealed class PhoneMenu : IClickableMenu
             // 창이 낮으면 찍기 버튼이 미리보기 위에 겹치므로 버튼을 먼저 확인한다
             if (this.Shutter.Contains(x, y))
             {
-                Game1.playSound("cameraNoise");
-                this.OpenMyPhoto(this.Chats.AddMyPhoto(Game1.currentLocation.DisplayName ?? Game1.currentLocation.Name, this.Camera.Take()), () => this.OpenApp(PhoneApp.Camera));
+                Photo? photo = this.Camera.Take();
+                this.HasShutterFailed = photo is null;
+                Game1.playSound(photo is null ? "cancel" : "cameraNoise");
+                if (photo is not null)
+                    this.OpenMyPhoto(this.Chats.AddMyPhoto(Game1.currentLocation.DisplayName ?? Game1.currentLocation.Name, photo), () => this.OpenApp(PhoneApp.Camera));
+            }
+            else if (Camera.CanPose && (this.PreviousPose.Contains(x, y) || this.NextPose.Contains(x, y)))
+            {
+                Game1.playSound("smallSelect");
+                this.Camera.ChangePose(this.PreviousPose.Contains(x, y) ? -1 : 1);
             }
             else if (this.Preview.Contains(x, y))
                 this.Camera.MoveFocus((x - this.Preview.Center.X) / 3, (y - this.Preview.Center.Y) / 3);
@@ -264,7 +277,10 @@ internal sealed class PhoneMenu : IClickableMenu
         else if (app == PhoneApp.Album)
             rows = this.Pages.GetAlbum((_, message) => this.OpenAlbumPhoto(message, this.ReturnHere(() => this.OpenApp(app))), () => this.OpenApp(app), selected => this.KeepScroll(() => this.SelectPhotos(selected)));
         else if (app == PhoneApp.Camera)
+        {
             this.Camera.Start();
+            this.HasShutterFailed = false;
+        }
         else if (app == PhoneApp.Settings)
             rows = this.Pages.GetSettings(this.ApplySettings, () => this.OpenApp(PhoneApp.Wallpapers), this.OpenBirthdayPicker);
         else if (app.Extension is not null)
@@ -473,6 +489,8 @@ internal sealed class PhoneMenu : IClickableMenu
 
         this.Preview = new Rectangle(this.Screen.Center.X - 214, this.Screen.Y + TitleHeight + Padding * 2, 428, 292);
         this.Shutter = new Rectangle(this.Screen.Center.X - 40, Math.Min(this.Preview.Bottom + 72, this.Footer.Y - 88), 80, 80);
+        this.PreviousPose = new Rectangle(this.Shutter.X - 84, this.Shutter.Center.Y - 24, 48, 48);
+        this.NextPose = new Rectangle(this.Shutter.Right + 36, this.Shutter.Center.Y - 24, 48, 48);
     }
 
     /// <summary>제목, 목록, 답 고르기의 자리를 정한다.</summary>
@@ -646,10 +664,22 @@ internal sealed class PhoneMenu : IClickableMenu
         PhoneDraw.Fill(b, this.List.Bounds, body);
         this.Camera.DrawPreview(b, this.Preview);
         PhoneDraw.Fill(b, new Rectangle(this.Preview.X, this.Preview.Bottom, this.Preview.Width, 3), body);
-        PhoneDraw.CenteredText(b, this.Translation.Get("camera.hint"), this.Screen.Center.X, this.Preview.Bottom + 32, Color.White, scale: 0.8f, maxWidth: this.Screen.Width - Padding * 2);
+        PhoneDraw.CenteredText(b, this.Translation.Get(this.HasShutterFailed ? "camera.failed" : "camera.hint"), this.Screen.Center.X, this.Preview.Bottom + 32, Color.White, scale: 0.8f, maxWidth: this.Screen.Width - Padding * 2);
 
         bool hovered = this.Shutter.Contains(Game1.getMouseX(), Game1.getMouseY());
         PhoneDraw.Panel(b, this.Shutter, Color.White * 0.5f, 40);
         PhoneDraw.Panel(b, new Rectangle(this.Shutter.X + 8, this.Shutter.Y + 8, this.Shutter.Width - 16, this.Shutter.Height - 16), hovered ? PhoneTheme.Current.Highlight : Color.White, 32);
+        if (!Camera.CanPose)
+            return;
+
+        // 찍기 버튼의 양옆에서 포즈를 고른다. 창이 낮으면 이름은 뺀다.
+        foreach ((Rectangle button, bool pointsLeft) in new[] { (this.PreviousPose, true), (this.NextPose, false) })
+        {
+            bool isHovered = button.Contains(Game1.getMouseX(), Game1.getMouseY());
+            PhoneDraw.Panel(b, button, Color.White * (isHovered ? 0.35f : 0.2f), PhoneTheme.Current.IsPixel ? 12 : 24);
+            PhoneDraw.Chevron(b, button.Center, Color.White, pointsLeft);
+        }
+        if (this.Shutter.Bottom + 48 < this.Footer.Y)
+            PhoneDraw.CenteredText(b, this.Translation.Get($"camera.pose.{this.Camera.Pose}"), this.Screen.Center.X, this.Shutter.Bottom + 30, Color.White);
     }
 }

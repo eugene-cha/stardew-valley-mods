@@ -46,6 +46,7 @@ internal sealed class ModEntry : Mod
         helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
         helper.Events.GameLoop.TimeChanged += this.OnTimeChanged;
+        helper.Events.Display.RenderingWorld += (_, _) => this.Camera.Value.OnWorldDrawing();
         helper.Events.Display.RenderedWorld += (_, e) => this.Camera.Value.OnWorldDrawn(e.SpriteBatch);
         helper.Events.Input.ButtonsChanged += this.OnButtonsChanged;
     }
@@ -73,9 +74,11 @@ internal sealed class ModEntry : Mod
             this.TakeReply(id);
         this.Greeter.PlanDay();
 
+        // 저장된 것을 읽지 못한 적이 있으면 아직 쓰는 사진일 수 있으니 지우지 않는다
         HashSet<string> photoFiles = this.Chats.GetPhotoFiles();
         photoFiles.UnionWith(this.Extensions.KeptPhotos.SelectMany(getPhotos => getPhotos()).Select(photo => Photo.Parse(photo).File).OfType<string>());
-        PhotoFiles.DeleteUnused(photoFiles);
+        if (!this.Chats.WasBroken)
+            PhotoFiles.DeleteUnused(photoFiles);
 
         string[] names = Friends.GetAll()
             .Where(npc => Friends.GetDaysToBirthday(npc) == 0)

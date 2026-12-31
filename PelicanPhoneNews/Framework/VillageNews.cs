@@ -13,7 +13,7 @@ internal sealed class VillageNews
     /// <summary>다시 쓰지 않고 기억할 글의 수. 한 달 남짓이다.</summary>
     private const int MaxRecentLines = 90;
 
-    /// <summary>플레이어의 사진에 답글을 달 만한 호감도 (하트 2개).</summary>
+    /// <summary>플레이어의 사진에 답글을 달거나 큰일을 이야기할 만한 호감도 (하트 2개).</summary>
     private const int MinCommenterFriendship = 500;
 
     private const int MaxPlayerComments = 4;
@@ -24,6 +24,9 @@ internal sealed class VillageNews
 
     /// <summary>전용 글이 없는 주민까지 넣어 글쓴이를 고를 확률.</summary>
     private const int AnyAuthorChance = 15;
+
+    /// <summary>플레이어의 큰일을 이야기하는 글의 수.</summary>
+    private const int MaxLifePosts = 2;
 
     private const string GreenRain = "green";
 
@@ -167,6 +170,20 @@ internal sealed class VillageNews
             count--;
         }
 
+        // 플레이어의 큰일은 친한 주민들이 이야기한다. 연인이나 배우자는 뺀다.
+        string? life = this.Phone.GetLifeEvent();
+        if (life is not null)
+        {
+            foreach (NPC npc in writers.Where(npc => IsGoodFriend(npc.Name)).OrderBy(_ => random.Next()).Take(MaxLifePosts))
+            {
+                Line? line = this.Lines.Find(line => line.Author == npc.Name && line.Kind == life) ?? this.Lines.Find(line => line.Author == "any" && line.Kind == life);
+                if (line is null)
+                    continue;
+                this.AddLine(line, npc.Name, today, PickTime(random, 9, 20), null, random, names);
+                count--;
+            }
+        }
+
         List<string> recentAuthors = this.State.Posts.Where(post => post.Day >= today - 2).Select(post => post.NpcName).ToList();
         for (; count > 0; count--)
         {
@@ -187,6 +204,13 @@ internal sealed class VillageNews
             this.AddLine(line, author, today, PickTime(random, line), null, random, names);
         }
         this.Log.Save();
+    }
+
+    /// <summary>플레이어의 일을 제 일처럼 이야기할 만한 사이인지. 연인과 배우자는 아니다.</summary>
+    private static bool IsGoodFriend(string npcName)
+    {
+        Friendship friendship = Game1.player.friendshipData[npcName];
+        return friendship.Points >= MinCommenterFriendship && !friendship.IsDating() && !friendship.IsEngaged() && !friendship.IsMarried();
     }
 
     /// <summary>이 계절이나 평소에 쓰는 글 중 최근에 쓰지 않은 것. 녹색 비가 오는 날에는 모두 그 이야기만 한다.</summary>
@@ -285,7 +309,7 @@ internal sealed class VillageNews
             string friendName = line.Kind["birthday-".Length..];
             return IsNeighbor(npcName, friendName) ? this.Phone.TakePhoto(npcName, "selfie", time, friendName: friendName) : null;
         }
-        bool isEveryday = line.Kind is GreenRain || line.Kind == Game1.Date.SeasonKey || line.Kind.StartsWith("daily");
+        bool isEveryday = line.Kind is GreenRain or "dating" or "wedding" or "baby" || line.Kind == Game1.Date.SeasonKey || line.Kind.StartsWith("daily");
         return isEveryday && Game1.random.Next(100) < ExtraPhotoChance ? this.Phone.TakePhoto(npcName, "any", time) : null;
     }
 

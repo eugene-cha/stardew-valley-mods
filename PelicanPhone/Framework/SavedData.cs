@@ -16,6 +16,12 @@ internal sealed class SavedData<T> where T : class, new()
     private readonly string Key;
     private readonly IMonitor Monitor;
 
+    /// <summary>읽지 못한 글을 옮겨 둔 자리. 나중에 되살릴 수 있게 남긴다.</summary>
+    private string BrokenKey => $"{this.Key}/Broken";
+
+    /// <summary>읽지 못해서 새로 시작한 적이 있는지.</summary>
+    public bool WasBroken => Game1.player.modData.ContainsKey(this.BrokenKey);
+
     /// <summary>마지막으로 읽은 글과 내용. 분할 화면에서는 플레이어마다 다르다.</summary>
     private readonly PerScreen<(string? Json, T Value)> Cache = new(() => (null, new T()));
 
@@ -41,7 +47,8 @@ internal sealed class SavedData<T> where T : class, new()
             }
             catch (JsonException ex)
             {
-                this.Monitor.Log($"Can't read {this.Key} for {Game1.player.Name}, so it was reset.\n{ex}", LogLevel.Error);
+                Game1.player.modData[this.BrokenKey] = json;
+                this.Monitor.Log($"Can't read {this.Key} for {Game1.player.Name}, so it was reset. The old text is kept in {this.BrokenKey}.\n{ex}", LogLevel.Error);
             }
         }
         this.Cache.Value = (json, value);

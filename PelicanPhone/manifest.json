@@ -2,7 +2,7 @@
   "Name": "Pelican Phone",
   "Author": "Eugene Cha",
   "Version": "%ProjectVersion%",
-  "Description": "A phone which lists your remaining farm work and upcoming birthdays, and sends gifts if Gift Delivery is installed.",
+  "Description": "A phone with your remaining farm work, the weather and upcoming birthdays. Chat with villagers, take photos of your farm, and keep them in an album. Sends gifts if Gift Delivery is installed.",
   "UniqueID": "EugeneCha.PelicanPhone",
   "EntryDll": "PelicanPhone.dll",
   "MinimumApiVersion": "4.1.10",

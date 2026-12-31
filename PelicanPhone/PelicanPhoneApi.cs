@@ -71,6 +71,11 @@ public sealed class PelicanPhoneApi : IPelicanPhoneApi
         return Tone.IsCasual(Game1.getCharacterFromName(npcName));
     }
 
+    public string? GetLifeEvent()
+    {
+        return PlayerLife.GetToday(this.Chats);
+    }
+
     public string GetPhotoReaction(string npcName, string photo)
     {
         return this.Lines.PickPhotoReaction(Game1.getCharacterFromName(npcName), Photo.Parse(photo));

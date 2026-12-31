@@ -2,7 +2,7 @@
   "Name": "Pelican Phone - Village News",
   "Author": "Eugene Cha",
   "Version": "%ProjectVersion%",
-  "Description": "Adds an app to Pelican Phone where villagers post news and photos, and comment on yours.",
+  "Description": "Adds an app to Pelican Phone where villagers post news and photos, celebrate the big moments of your life, and comment on your photos.",
   "UniqueID": "EugeneCha.PelicanPhoneNews",
   "EntryDll": "PelicanPhoneNews.dll",
   "MinimumApiVersion": "4.1.10",
@@ -10,7 +10,7 @@
   "Dependencies": [
     {
       "UniqueID": "EugeneCha.PelicanPhone",
-      "MinimumVersion": "0.25.0"
+      "MinimumVersion": "0.27.0"
     }
   ]
 }

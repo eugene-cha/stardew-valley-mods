@@ -3,13 +3,14 @@ using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
 
-/// <summary>친한 주민이 먼저 보내는 연락. 하루에 한 통까지 오고, 플레이어의 생일에만 여러 통이 온다.</summary>
+/// <summary>친한 주민이 먼저 보내는 연락. 하루에 한 통까지 오고, 플레이어의 생일이나 큰일에만 여러 통이 온다.</summary>
 internal sealed class Greeter
 {
     /// <summary>먼저 연락할 만큼 친한 호감도 (하트 4개).</summary>
     private const int MinFriendship = 1000;
 
-    private const int MaxBirthdayGreetings = 3;
+    /// <summary>생일이나 큰일을 축하하는 주민의 수.</summary>
+    private const int MaxCelebrations = 3;
     private const int SelfieChance = 25;
 
     private readonly VillagerLines Lines;
@@ -40,11 +41,21 @@ internal sealed class Greeter
 
         Random random = Utility.CreateDaySaveRandom(1557);
         WorldDate today = Game1.Date;
+        string? life = PlayerLife.GetToday(this.Chats);
+        if (life is not null)
+        {
+            // 연인이나 배우자가 남의 일처럼 축하하지 않게 뺀다
+            foreach (NPC npc in friends.Where(npc => !Friends.IsPartner(npc)).OrderBy(_ => random.Next()).Take(MaxCelebrations))
+                this.Plans.Add((PickTime(random, 9, 19), npc, life));
+        }
+
         if (this.Chats.Birthday.Equals($"{today.SeasonKey} {today.DayOfMonth}", StringComparison.OrdinalIgnoreCase))
         {
-            foreach (NPC npc in friends.Take(MaxBirthdayGreetings))
+            foreach (NPC npc in friends.Take(MaxCelebrations))
                 this.Plans.Add((PickTime(random, 7, 12), npc, "birthday"));
         }
+        else if (this.Plans.Count > 0)
+            return;
         else if (friends.Find(npc => Friends.GetDaysToBirthday(npc) == 1) is { } birthdayFriend && random.Next(100) < 70)
             this.Plans.Add((PickTime(random, 9, 19), birthdayFriend, "eve"));
         else

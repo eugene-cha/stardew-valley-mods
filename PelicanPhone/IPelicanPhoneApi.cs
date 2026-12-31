@@ -42,6 +42,9 @@ public interface IPelicanPhoneApi
     /// <summary>플레이어가 이 주민에게 반말을 쓰는지.</summary>
     bool IsCasual(string npcName);
 
+    /// <summary>오늘 주민들이 이야기할 플레이어의 큰일: <c>dating</c>(연애 시작), <c>wedding</c>(결혼), <c>baby</c>(아이). 없으면 <c>null</c>.</summary>
+    string? GetLifeEvent();
+
     /// <summary>카메라로 찍은 사진을 본 주민의 말.</summary>
     string GetPhotoReaction(string npcName, string photo);
 

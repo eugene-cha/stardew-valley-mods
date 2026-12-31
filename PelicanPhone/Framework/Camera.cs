@@ -17,10 +17,33 @@ internal sealed class Camera
     /// <summary>배경화면에서 앱 아이콘에 가리지 않도록 찍는 대상을 두는 높이.</summary>
     private const int FocusHeight = 215;
 
+    /// <summary>플레이어의 포즈: 번역 키, 게임의 농부 그림 번호, 보는 방향.</summary>
+    private static readonly (string Id, int Frame, int Direction)[] Poses =
+    {
+        ("stand", 0, Game1.down),
+        ("wave", 3, Game1.down),
+        ("smile", 102, Game1.down),
+        ("cheer", 57, Game1.down),
+        ("surprise", 94, Game1.down),
+        ("harp", 98, Game1.down),
+        ("crouch", 95, Game1.down),
+        ("side", 6, Game1.right),
+        ("back", 12, Game1.up)
+    };
+
+    private int PoseIndex;
+
+    /// <summary>지금 포즈의 번역 키.</summary>
+    public string Pose => Poses[this.PoseIndex].Id;
+
+    /// <summary>말을 타거나 앉아 있거나 물에 있으면 그 모습 그대로 찍는다.</summary>
+    public static bool CanPose => !Game1.player.isRidingHorse() && !Game1.player.IsSitting() && !Game1.player.swimming.Value && !Game1.player.bathingClothes.Value;
+
     private Color[] Pixels = Array.Empty<Color>();
     private Point Size;
     private Texture2D? View;
     private int FramesToWait;
+    private bool FocusNext;
 
     /// <summary>찍을 곳의 가운데 (게임 그림의 픽셀 단위).</summary>
     private Point Focus;
@@ -31,16 +54,35 @@ internal sealed class Camera
     /// <summary>찍을 화면을 읽었는지.</summary>
     public bool IsReady => this.View is not null;
 
-    /// <summary>플레이어가 카메라를 보게 하고 화면을 새로 읽는다.</summary>
+    /// <summary>플레이어가 카메라를 보고 서게 한 뒤 화면을 새로 읽는다.</summary>
     public void Start()
     {
         this.View?.Dispose();
         this.View = null;
-        if (!Game1.player.isRidingHorse() && !Game1.player.IsSitting())
-            Game1.player.faceDirection(Game1.down);
-
+        this.PoseIndex = 0;
+        this.FocusNext = true;
         // 돌아선 모습이 그려진 다음 화면을 읽는다
         this.FramesToWait = 2;
+    }
+
+    /// <summary>포즈를 바꾼다. 새 모습을 읽을 때까지는 앞의 모습을 보여준다.</summary>
+    public void ChangePose(int step)
+    {
+        this.PoseIndex = (this.PoseIndex + step + Poses.Length) % Poses.Length;
+        this.FramesToWait = 2;
+    }
+
+    /// <summary>게임 화면을 그리기 직전에 호출한다. 멀티플레이에서는 그사이에도 자세가 풀리므로 그릴 때마다 정한다.</summary>
+    public void OnWorldDrawing()
+    {
+        if (this.FramesToWait > 0 && CanPose)
+            SetPose(Poses[this.PoseIndex].Frame, Poses[this.PoseIndex].Direction);
+    }
+
+    private static void SetPose(int frame, int direction)
+    {
+        Game1.player.faceDirection(direction);
+        Game1.player.FarmerSprite.setCurrentSingleFrame(frame);
     }
 
     /// <summary>게임 화면을 다 그린 뒤 호출한다.</summary>
@@ -54,7 +96,13 @@ internal sealed class Camera
         this.ReadScreen(b.GraphicsDevice);
         b.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
 
-        this.Focus = GetCenter(Game1.player);
+        if (CanPose)
+            SetPose(Poses[0].Frame, Poses[0].Direction);
+
+        // 포즈만 바꿨으면 고른 곳을 그대로 찍는다
+        if (this.FocusNext)
+            this.Focus = GetCenter(Game1.player);
+        this.FocusNext = false;
         this.People.Clear();
         foreach (NPC npc in Game1.currentLocation.characters)
         {
@@ -78,8 +126,8 @@ internal sealed class Camera
             PhoneDraw.Pixels(b, this.View, Photo.GetFrame(this.Focus, this.Size), area.X, area.Y, 3, area);
     }
 
-    /// <summary>사진을 찍어 파일로 남긴다.</summary>
-    public Photo Take()
+    /// <summary>사진을 찍어 파일로 남긴다. 저장하지 못하면 <c>null</c>.</summary>
+    public Photo? Take()
     {
         Rectangle frame = Photo.GetFrame(this.Focus, this.Size);
         Point focus = frame.Center;
@@ -92,10 +140,12 @@ internal sealed class Camera
         for (int y = 0; y < height; y++)
             Array.Copy(this.Pixels, (top + y) * this.Size.X + left, image, y * width, width);
 
+        if (PhotoFiles.Save(image, width, height) is not { } file)
+            return null;
         return new Photo
         {
             Kind = Photo.Scene.Camera,
-            File = PhotoFiles.Save(image, width, height),
+            File = file,
             FocusX = focus.X - left,
             FocusY = focus.Y - top,
             People = this.People.Where(person => frame.Contains(person.Position)).Select(person => person.Name).ToList()
@@ -127,6 +177,7 @@ internal sealed class Camera
                 this.Pixels[y * this.Size.X + x] = new Color(color.R, color.G, color.B);
             }
         }
+        this.View?.Dispose();
         this.View = new Texture2D(device, this.Size.X, this.Size.Y);
         this.View.SetData(this.Pixels);
     }

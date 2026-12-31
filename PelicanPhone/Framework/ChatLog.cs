@@ -48,6 +48,9 @@ public sealed class PhoneState
     /// <summary>주민이 먼저 연락한 마지막 날. 하루에 두 번 오지 않게 한다.</summary>
     public int LastGreetingDay { get; set; }
 
+    /// <summary>마지막으로 확인한 플레이어의 연인과 아이. 확인한 적이 없으면 <c>null</c>.</summary>
+    public LifeState? Life { get; set; }
+
     /// <summary>답이나 사진으로 호감도가 오른 마지막 날.</summary>
     public int LastBonusDay { get; set; }
 
@@ -72,8 +75,8 @@ internal sealed class ChatLog
     /// <summary>주민마다 남겨둘 말풍선 수. 넘으면 오래된 것부터 지운다.</summary>
     public const int MaxMessages = 40;
 
-    /// <summary>안부에 답할 수 있는 날 수. 날씨, 축제, 생일 이야기는 그날에만 답한다.</summary>
-    private const int DaysToAnswerHello = 3;
+    /// <summary>안부와 축하에 답할 수 있는 날 수. 날씨, 축제, 생일 이야기는 그날에만 답한다.</summary>
+    private const int DaysToAnswer = 3;
 
     private readonly SavedData<PhoneState> State;
     private readonly SavedData<PhotoState> Photos;
@@ -122,6 +125,19 @@ internal sealed class ChatLog
         }
     }
 
+    public LifeState? Life
+    {
+        get => this.Load().Life;
+        set
+        {
+            this.Load().Life = value;
+            this.Save();
+        }
+    }
+
+    /// <summary>대화나 사진첩을 읽지 못한 적이 있는지. 그러면 어느 사진 파일을 쓰는지 알 수 없다.</summary>
+    public bool WasBroken => this.State.WasBroken || this.Photos.WasBroken;
+
     public int LastBonusDay
     {
         get => this.Load().LastBonusDay;
@@ -155,7 +171,7 @@ internal sealed class ChatLog
     public ChatMessage? GetTopicMessage(string npcName)
     {
         return this.GetChat(npcName).LastOrDefault(message => message.Topic is not null
-            && Game1.Date.TotalDays - message.Day < (message.Topic == "hello" ? DaysToAnswerHello : 1));
+            && Game1.Date.TotalDays - message.Day < (message.Topic is "hello" or PlayerLife.Dating or PlayerLife.Wedding or PlayerLife.Baby ? DaysToAnswer : 1));
     }
 
     public void ClearTopic(string npcName)
