@@ -167,6 +167,10 @@ internal sealed class ModEntry : Mod
 
     private void NotifyMessage(string npcName)
     {
+        // 그 대화방을 보고 있으면 말풍선이 바로 보인다
+        if ((Game1.activeClickableMenu as PhoneMenu)?.OnMessageReceived(npcName) == true)
+            return;
+
         string npc = Game1.getCharacterFromName(npcName)?.displayName ?? npcName;
         this.NotifyWithKey(this.Helper.Translation.Get("hud.message", new { npc }));
     }

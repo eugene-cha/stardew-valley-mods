@@ -130,6 +130,13 @@
   "album.delete": "지우기",
   "album.confirm-delete": "이 사진을 지울까요? 되돌릴 수 없어요.",
   "album.keep": "그만두기",
+  "album.select": "고르기",
+  "album.select-title": "사진 고르기",
+  "album.select-all": "모두 고르기",
+  "album.select-none": "모두 풀기",
+  "album.select-hint": "지울 사진을 눌러 고르세요",
+  "album.delete-selected": "{{count}}장 지우기",
+  "album.confirm-delete-selected": "고른 사진 {{count}}장을 지울까요? 되돌릴 수 없어요.",
   "album.open-chat": "대화 보기",
 
   // 카메라

@@ -81,6 +81,9 @@ internal sealed class PhoneMenu : IClickableMenu
 
     private bool IsSplashing => this.CurrentApp is not null && this.Splash.IsShowing;
 
+    /// <summary>메시지가 왔을 때 보고 있는 화면을 바꾸는 일. 그 대화방을 보고 있었으면 참을 돌려준다.</summary>
+    private Func<string, bool>? ReceiveMessage;
+
     /// <summary>뒤로 갈 때 할 일. 홈 화면이면 <c>null</c>.</summary>
     public Action? GoBack { get; private set; }
 
@@ -230,6 +233,7 @@ internal sealed class PhoneMenu : IClickableMenu
         this.CurrentApp = null;
         this.Home.OpenedAt = Environment.TickCount64;
         this.GoBack = null;
+        this.ReceiveMessage = null;
         this.RefreshHome();
     }
 
@@ -258,7 +262,7 @@ internal sealed class PhoneMenu : IClickableMenu
         else if (app == PhoneApp.Messages)
             rows = this.Pages.GetChats(npcName => this.OpenChat(npcName, () => this.OpenApp(app)));
         else if (app == PhoneApp.Album)
-            rows = this.Pages.GetAlbum((npcName, message) => this.OpenPhoto(npcName, message, this.ReturnHere(() => this.OpenApp(app))), () => this.OpenApp(app));
+            rows = this.Pages.GetAlbum((_, message) => this.OpenAlbumPhoto(message, this.ReturnHere(() => this.OpenApp(app))), () => this.OpenApp(app), selected => this.KeepScroll(() => this.SelectPhotos(selected)));
         else if (app == PhoneApp.Camera)
             this.Camera.Start();
         else if (app == PhoneApp.Settings)
@@ -267,6 +271,21 @@ internal sealed class PhoneMenu : IClickableMenu
             rows = this.BuildRows(() => this.OpenApp(app), app.Extension.Build);
         this.Show(this.Home.GetName(app), rows, app == PhoneApp.Wallpapers ? () => this.OpenApp(PhoneApp.Settings) : this.OpenHome);
         this.IsShooting = app == PhoneApp.Camera;
+        if (app == PhoneApp.Messages)
+        {
+            this.ReceiveMessage = _ =>
+            {
+                this.KeepScroll(() => this.OpenApp(app));
+                return false;
+            };
+        }
+    }
+
+    /// <summary>멀티플레이에서는 휴대폰을 보는 동안에도 메시지가 온다. 보고 있는 대화방이나 목록에 바로 보여준다.</summary>
+    /// <returns>그 주민의 대화방을 보고 있어서 따로 알리지 않아도 되는지.</returns>
+    public bool OnMessageReceived(string npcName)
+    {
+        return this.ReceiveMessage?.Invoke(npcName) == true;
     }
 
     /// <summary>바뀐 설정으로 화면을 다시 배치하고 저장한다.</summary>
@@ -291,6 +310,17 @@ internal sealed class PhoneMenu : IClickableMenu
         List<PhoneRow> rows = this.Pages.OpenChat(npcName, () => this.KeepScroll(Reopen), message => this.OpenChatPhoto(npcName, message, this.ReturnHere(Reopen)), this.BuildRows(Reopen, this.Extensions.ChatRows.Select(build => (Action<IPhoneScreen>)(screen => build(screen, npcName)))));
         List<PhoneRow> replies = npc is null ? new() : this.Pages.GetReplies(npc, receiver => this.OpenGiftChoices(receiver, Reopen, goBack), Reopen);
         this.Show(npc?.displayName ?? npcName, rows, goBack, npc, replies);
+        this.ReceiveMessage = sender =>
+        {
+            if (sender != npcName)
+                return false;
+            // 옛 대화를 보고 있었으면 그 자리에 둔다
+            if (this.List.IsAtEnd)
+                Reopen();
+            else
+                this.KeepScroll(Reopen);
+            return true;
+        };
     }
 
     private void OpenChatPhoto(string npcName, ChatMessage message, Action goBack)
@@ -334,23 +364,61 @@ internal sealed class PhoneMenu : IClickableMenu
         return this.BuildRows(reopen, new[] { build });
     }
 
-    private void OpenPhoto(string npcName, ChatMessage message, Action goBack)
+    /// <summary>사진첩의 사진 한 장을 연다. 앞뒤 사진으로 넘길 수 있다.</summary>
+    /// <param name="openAlbum">사진첩을 보던 자리로 돌아가는 일.</param>
+    private void OpenAlbumPhoto(ChatMessage message, Action openAlbum)
     {
-        if (message.FromMe)
+        List<(string NpcName, ChatMessage Message)> photos = this.Pages.GetAlbumPhotos();
+        int index = photos.FindIndex(entry => entry.Message == message);
+        Action? Step(int newIndex) => index >= 0 && newIndex >= 0 && newIndex < photos.Count ? () => this.OpenAlbumPhoto(photos[newIndex].Message, openAlbum) : null;
+        void GoBack()
         {
-            this.OpenMyPhoto(message, goBack);
-            return;
+            openAlbum();
+            this.List.ShowPhoto(message.Photo!);
         }
 
-        void Reopen() => this.OpenPhoto(npcName, message, goBack);
-        void ConfirmDeletion() => this.Show(this.Title, this.Pages.GetDeleteConfirmation(npcName, message, goBack, Reopen), Reopen);
-
-        this.Show(this.Translation.Get("app.album"), this.Pages.GetPhoto(npcName, message, Reopen, () => this.OpenChat(npcName, Reopen), ConfirmDeletion), goBack);
+        (Action?, Action?) steps = (Step(index - 1), Step(index + 1));
+        if (message.FromMe)
+            this.OpenMyPhoto(message, GoBack, steps);
+        else
+            this.OpenPhoto(message.Photo!.NpcName, message, GoBack, steps);
     }
 
-    private void OpenMyPhoto(ChatMessage entry, Action goBack)
+    /// <summary>사진첩에서 지울 사진을 고른다. 나눠 보는 방법을 바꾸면, 보이지 않는 사진을 지우지 않게 처음부터 다시 고른다.</summary>
+    private void SelectPhotos(HashSet<ChatMessage> selected)
     {
-        void Reopen() => this.OpenMyPhoto(entry, goBack);
+        void Reopen() => this.SelectPhotos(selected);
+        void Toggle(ChatMessage message)
+        {
+            if (!selected.Remove(message))
+                selected.Add(message);
+            this.KeepScroll(Reopen);
+        }
+        void Cancel() => this.KeepScroll(() => this.OpenApp(PhoneApp.Album));
+        void ConfirmDeletion()
+        {
+            Action goBack = this.ReturnHere(Reopen);
+            this.Show(this.Title, this.Pages.GetDeleteConfirmation(selected, () => this.OpenApp(PhoneApp.Album), goBack), goBack);
+        }
+
+        this.Show(
+            this.Translation.Get("album.select-title"),
+            this.Pages.GetAlbum((_, message) => Toggle(message), () => this.SelectPhotos(new()), all => this.KeepScroll(() => this.SelectPhotos(all)), selected),
+            Cancel,
+            replies: this.Pages.GetSelectionButtons(selected.Count, ConfirmDeletion, Cancel));
+    }
+
+    private void OpenPhoto(string npcName, ChatMessage message, Action goBack, (Action? Previous, Action? Next) steps)
+    {
+        void Reopen() => this.OpenPhoto(npcName, message, goBack, steps);
+        void ConfirmDeletion() => this.Show(this.Title, this.Pages.GetDeleteConfirmation(npcName, message, goBack, Reopen), Reopen);
+
+        this.Show(this.Translation.Get("app.album"), this.Pages.GetPhoto(npcName, message, steps, Reopen, () => this.OpenChat(npcName, Reopen), ConfirmDeletion), goBack);
+    }
+
+    private void OpenMyPhoto(ChatMessage entry, Action goBack, (Action? Previous, Action? Next) steps = default)
+    {
+        void Reopen() => this.OpenMyPhoto(entry, goBack, steps);
         void ChooseReceiver() => this.Show(this.Translation.Get("album.send"), this.Pages.GetPhotoReceivers(entry.Photo!, npcName => this.OpenChat(npcName, Reopen)), Reopen);
         void ConfirmDeletion() => this.Show(this.Title, this.Pages.GetDeleteConfirmation("", entry, goBack, Reopen), Reopen);
 
@@ -358,7 +426,7 @@ internal sealed class PhoneMenu : IClickableMenu
         List<PhoneRow> extraRows = this.BuildRows(Reopen, this.Extensions.PhotoActions
             .Where(action => action.IsAvailable(photo))
             .Select(action => (Action<IPhoneScreen>)(screen => screen.AddButton(action.GetText(), () => action.OnClick(screen, photo, entry.Text)))));
-        this.Show(this.Home.GetName(this.CurrentApp!), this.Pages.GetMyPhoto(entry, extraRows, Reopen, ChooseReceiver, ConfirmDeletion), goBack);
+        this.Show(this.Home.GetName(this.CurrentApp!), this.Pages.GetMyPhoto(entry, steps, extraRows, Reopen, ChooseReceiver, ConfirmDeletion), goBack);
     }
 
     /// <param name="replies">대화방 아래에 고정할 줄.</param>
@@ -368,6 +436,7 @@ internal sealed class PhoneMenu : IClickableMenu
         this.Title = title;
         this.TitleNpc = chatNpc;
         this.GoBack = goBack;
+        this.ReceiveMessage = null;
         this.IsShooting = false;
         this.Rows = rows;
         this.ReplyRows = replies ?? new();

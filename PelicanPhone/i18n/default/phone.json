@@ -130,6 +130,13 @@
   "album.delete": "Delete",
   "album.confirm-delete": "Delete this photo? This can't be undone.",
   "album.keep": "Keep it",
+  "album.select": "Select",
+  "album.select-title": "Select photos",
+  "album.select-all": "Select all",
+  "album.select-none": "Clear all",
+  "album.select-hint": "Tap the photos to delete",
+  "album.delete-selected": "Delete {{count}}",
+  "album.confirm-delete-selected": "Delete the {{count}} selected photos? This can't be undone.",
   "album.open-chat": "Open chat",
 
   // camera

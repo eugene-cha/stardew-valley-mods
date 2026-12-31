@@ -196,8 +196,15 @@ internal sealed class ChatLog
     /// <summary>사진첩에서 지운다.</summary>
     public void RemovePhoto(ChatMessage entry)
     {
+        this.RemovePhotos(new HashSet<ChatMessage> { entry });
+    }
+
+    /// <summary>사진첩에서 여러 장을 한 번에 지운다.</summary>
+    public void RemovePhotos(HashSet<ChatMessage> entries)
+    {
         PhotoState photos = this.LoadPhotos();
-        (entry.FromMe ? photos.Mine : photos.Received).Remove(entry);
+        photos.Mine.RemoveAll(entries.Contains);
+        photos.Received.RemoveAll(entries.Contains);
         this.Photos.Save();
     }
 

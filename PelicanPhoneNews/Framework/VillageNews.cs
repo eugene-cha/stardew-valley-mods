@@ -91,11 +91,13 @@ internal sealed class VillageNews
             .ToList();
     }
 
-    public void Like(NewsPost post)
+    /// <summary>좋아요를 누르거나 취소한다. 취소해도 이미 오른 호감도는 그대로고, 하루에 한 번만 오른다.</summary>
+    public void ToggleLike(NewsPost post)
     {
-        post.Liked = true;
+        post.Liked = !post.Liked;
         this.Log.Save();
-        this.Phone.AddFriendshipBonus(post.NpcName);
+        if (post.Liked)
+            this.Phone.AddFriendshipBonus(post.NpcName);
     }
 
     public bool IsPosted(string photo)

@@ -101,7 +101,7 @@ internal sealed class PhoneRow
     /// <summary>사진. <see cref="RowStyle.Photo"/>가 아니면 왼쪽에 작게 보여준다.</summary>
     public Photo? Photo { get; init; }
 
-    /// <summary><see cref="RowStyle.Stepper"/>에서 값을 앞뒤로 바꾸는 일. 더 바꿀 수 없으면 없다.</summary>
+    /// <summary><see cref="RowStyle.Stepper"/>에서 값을, <see cref="RowStyle.Photo"/>에서 사진을 앞뒤로 바꾸는 일. 더 바꿀 수 없으면 없다.</summary>
     public Action? OnPrevious { get; init; }
     public Action? OnNext { get; init; }
 

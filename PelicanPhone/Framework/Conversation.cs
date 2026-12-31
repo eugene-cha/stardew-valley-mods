@@ -1,4 +1,5 @@
 using StardewModdingAPI;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
@@ -13,8 +14,8 @@ internal sealed class Conversation
     private readonly ChatLog Chats;
     private readonly VillagerLines Lines;
 
-    /// <summary>다른 답을 몇 번 봤는지.</summary>
-    private int Round;
+    /// <summary>주민마다 다른 답을 몇 번 봤는지.</summary>
+    private readonly PerScreen<Dictionary<string, int>> Rounds = new(() => new());
 
     public Conversation(ITranslationHelper translation, ChatLog chats, VillagerLines lines)
     {
@@ -32,6 +33,7 @@ internal sealed class Conversation
 
         // 메시지마다 다른 답에서 시작하고, 화면을 다시 열어도 그대로다
         int start = (int)((uint)Game1.hash.GetDeterministicHashCode($"{npc.Name} {message.Day} {message.Time}") % 1000);
+        int round = this.Rounds.Value.GetValueOrDefault(npc.Name);
         void Add(string kind, string mood, int index)
         {
             List<string> texts = this.GetUnsentTexts(npc, $"choice.{kind}");
@@ -42,23 +44,23 @@ internal sealed class Conversation
         if (topic is "eve" or "birthday")
         {
             for (int i = 0; i < 4; i++)
-                Add(topic, topic, this.Round * 4 + i);
+                Add(topic, topic, round * 4 + i);
             return choices;
         }
-        Add($"{topic}.warm", "warm", this.Round);
-        Add($"{topic}.ask", "ask", this.Round);
-        if (Friends.IsPartner(npc) && this.Round % 2 == 0)
-            Add("love", "love", this.Round / 2);
+        Add($"{topic}.warm", "warm", round);
+        Add($"{topic}.ask", "ask", round);
+        if (Friends.IsPartner(npc) && round % 2 == 0)
+            Add("love", "love", round / 2);
         else
-            Add($"{topic}.joke", "joke", this.Round);
-        Add($"{topic}.cool", "cool", this.Round);
+            Add($"{topic}.joke", "joke", round);
+        Add($"{topic}.cool", "cool", round);
         return choices;
     }
 
     /// <summary>다른 답을 보여준다. 모두 보면 처음으로 돌아온다.</summary>
-    public void ShowOtherChoices()
+    public void ShowOtherChoices(string npcName)
     {
-        this.Round++;
+        this.Rounds.Value[npcName] = this.Rounds.Value.GetValueOrDefault(npcName) + 1;
     }
 
     /// <summary>1번부터 이어지는 답 중 이 대화방에서 최근에 보내지 않은 것. 모두 보냈으면 전부다.</summary>
@@ -83,7 +85,7 @@ internal sealed class Conversation
     {
         this.Chats.AddMine(npc.Name, text, null);
         this.Chats.ClearTopic(npc.Name);
-        this.Round = 0;
+        this.Rounds.Value.Remove(npc.Name);
         this.Chats.AddMessage(npc.Name, this.Lines.Pick(npc, "answer", mood), null);
         if (mood != "cool")
             this.AddBonus(npc);

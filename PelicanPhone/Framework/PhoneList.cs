@@ -66,6 +66,9 @@ internal sealed class PhoneList
     /// <summary>목록이 보이는 자리.</summary>
     public Rectangle Bounds { get; private set; }
 
+    /// <summary>맨 아래까지 내려왔는지.</summary>
+    public bool IsAtEnd => this.Scroll >= this.MaxScroll;
+
     private int MaxScroll => Math.Max(0, this.ContentHeight - this.Bounds.Height);
 
     private static PhoneTheme Theme => PhoneTheme.Current;
@@ -162,6 +165,14 @@ internal sealed class PhoneList
         this.Scroll = Math.Clamp(scroll, 0, this.MaxScroll);
     }
 
+    /// <summary>격자에서 그 사진이 보이지 않으면 가운데에 오게 한다.</summary>
+    public void ShowPhoto(Photo photo)
+    {
+        Entry entry = this.Entries.Find(entry => entry.Row?.Photo == photo);
+        if (entry.Row is not null && (entry.Y < this.Scroll || entry.Y + entry.Height > this.Scroll + this.Bounds.Height - this.BottomPadding))
+            this.ScrollTo(entry.Y - (this.Bounds.Height - entry.Height) / 2);
+    }
+
     public PhoneRow? GetRowAt(int x, int y)
     {
         return this.GetEntryAt(x, y).Row;
@@ -171,9 +182,11 @@ internal sealed class PhoneList
     public Action? GetActionAt(int x, int y)
     {
         Entry entry = this.GetEntryAt(x, y);
-        // 답 고르기의 제목은 오른쪽만 눌린다
-        if (entry.Row?.Style == RowStyle.ReplyTitle && x < this.Bounds.Center.X)
+        // 답 고르기와 카드 밖의 제목은 오른쪽의 글만 눌린다
+        if ((entry.Row?.Style == RowStyle.ReplyTitle || entry.Row?.Style == RowStyle.Header && entry.Card < 0) && x < this.Bounds.Center.X)
             return null;
+        if (entry.Row is { Style: RowStyle.Photo, OnClick: null } photo)
+            return x < this.Bounds.Center.X ? photo.OnPrevious : photo.OnNext;
         if (entry.Row is not { Style: RowStyle.Stepper } row)
             return entry.Row?.OnClick;
 
@@ -246,6 +259,8 @@ internal sealed class PhoneList
                     break;
                 case RowStyle.Header when entry.Card < 0:
                     this.DrawLines(b, entry.Lines, area.X + Margin + 4, area.Center.Y - (entry.Lines.Length - 1) * LineHeight / 2, Theme.SubText);
+                    if (row.Detail is not null && this.IsInside(area.Center.Y))
+                        PhoneDraw.Text(b, row.Detail, area.Right - Margin - 8, area.Center.Y, row.OnClick is null ? Theme.SubText : isHovered && Game1.getMouseX() > area.Center.X ? Theme.Accent : Theme.Text, alignRight: true, scale: 0.9f);
                     break;
                 default:
                     this.DrawRow(b, entry, area, isHovered);
@@ -430,9 +445,23 @@ internal sealed class PhoneList
         Color background = this.GetBackground(entry);
         var frame = new Rectangle(area.Center.X - Photo.Width, area.Y + PhotoGap - Photo.Border * 2, Photo.Width * 2, Photo.Height * 2);
         entry.Row.Photo?.Draw(b, frame.X, frame.Y, 2, Rectangle.Intersect(new Rectangle(area.X, area.Y, area.Width, frame.Bottom - area.Y), this.Bounds), background);
-        if (Theme.IsPixel)
+        Rectangle image = Photo.GetImageArea(frame.X, frame.Y, 2);
+        if (!Theme.IsPixel)
+            PhoneDraw.CornerMask(b, image, background, 16, this.Bounds);
+        if (!this.IsInside(image.Center.Y))
             return;
-        PhoneDraw.CornerMask(b, Photo.GetImageArea(frame.X, frame.Y, 2), background, 16, this.Bounds);
+
+        // 앞뒤 사진으로 넘기는 버튼. 사진의 왼쪽 반과 오른쪽 반 어디를 눌러도 넘어간다.
+        int mouseX = Game1.getMouseX();
+        foreach ((Action? action, bool pointsLeft) in new[] { (entry.Row.OnPrevious, true), (entry.Row.OnNext, false) })
+        {
+            if (action is null)
+                continue;
+            bool isHovered = image.Contains(mouseX, Game1.getMouseY()) && mouseX < image.Center.X == pointsLeft;
+            var button = new Rectangle(pointsLeft ? image.X + 10 : image.Right - 10 - StepButtonSize, image.Center.Y - StepButtonSize / 2, StepButtonSize, StepButtonSize);
+            PhoneDraw.Panel(b, button, Color.White * (isHovered ? 0.95f : 0.7f), Theme.IsPixel ? 12 : StepButtonSize / 2);
+            PhoneDraw.Chevron(b, button.Center, Theme.Text, pointsLeft);
+        }
     }
 
     private void DrawThumbnail(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)
@@ -440,9 +469,16 @@ internal sealed class PhoneList
         Rectangle image = Photo.GetImageArea(0, 0, Photo.ThumbnailUnit);
         row.Photo!.Draw(b, area.X - image.X, area.Y - image.Y, Photo.ThumbnailUnit, this.Bounds, Theme.Screen);
         image = new Rectangle(area.X, area.Y, image.Width, image.Height);
-        if (isHovered)
-            PhoneDraw.Fill(b, Rectangle.Intersect(image, this.Bounds), Color.White * 0.2f);
+        if (isHovered || row.IsHighlighted)
+            PhoneDraw.Fill(b, Rectangle.Intersect(image, this.Bounds), Color.White * (row.IsHighlighted ? 0.45f : 0.2f));
         PhoneDraw.CornerMask(b, image, Theme.Screen, 12, this.Bounds);
+        // 지우려고 고른 사진에는 체크를 붙인다
+        var check = new Rectangle(image.Right - 38, image.Bottom - 38, 32, 32);
+        if (row.IsHighlighted && this.IsInside(check.Center.Y))
+        {
+            PhoneDraw.Panel(b, check, Theme.Accent, Theme.IsPixel ? 12 : 16, this.Bounds);
+            PhoneDraw.PillIcon(b, PillIcon.Saved, check.Center, Color.White);
+        }
     }
 
     /// <summary>오른쪽에 보여줄 말의 폭.</summary>

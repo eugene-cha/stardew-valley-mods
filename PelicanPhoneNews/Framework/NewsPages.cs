@@ -70,9 +70,9 @@ internal sealed class NewsPages
 
         if (!isMine)
         {
-            screen.AddSmallButton(this.Translation.Get("news.like"), post.Liked ? FullHeart : EmptyHeart, post.Liked ? null : () =>
+            screen.AddSmallButton(this.Translation.Get("news.like"), post.Liked ? FullHeart : EmptyHeart, () =>
             {
-                this.News.Like(post);
+                this.News.ToggleLike(post);
                 screen.Refresh();
             }, isActive: post.Liked);
         }
