@@ -115,13 +115,12 @@
   "messages.unread": "{{count}} new",
 
   // album
-  "album.none": "No photos yet. Try the camera!",
+  "album.none": "No photos yet. Take one, or save one from a chat!",
   "album.filter.all": "All",
   "album.filter.mine": "Mine",
-  "album.filter.villagers": "By villager",
+  "album.filter.received": "Received",
   "album.filter.mine.none": "No photos of yours yet. Try the camera!",
-  "album.filter.villagers.none": "No photos from villagers yet.",
-  "album.count": "{{count}} photos",
+  "album.filter.received.none": "No saved photos. Save one from a chat!",
   "album.set-wallpaper": "Use as wallpaper",
   "album.unset-wallpaper": "Remove wallpaper",
   "album.people": "With {{names}}",
@@ -333,6 +332,8 @@
   "chat.other-replies": "Other replies",
   "chat.choose-reply": "Choose a reply",
   "chat.sent-item": "Sent {{item}}",
+  "chat.save-photo": "Save to album",
+  "chat.photo-saved": "Saved",
 
   // what villagers say to answers and photos
   "answer.warm.1": "Thanks for the reply! That made my day.",

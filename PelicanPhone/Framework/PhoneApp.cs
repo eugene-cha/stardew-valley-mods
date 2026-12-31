@@ -33,11 +33,12 @@ internal sealed class PhoneApp
     /// <summary>다른 모드가 더한 앱이면 그 내용.</summary>
     public AppExtension? Extension { get; init; }
 
-    public void DrawIcon(SpriteBatch b, Point center, int size)
+    /// <param name="opacity">로딩 화면의 바탕에 흐리게 그릴 때의 진하기.</param>
+    public void DrawIcon(SpriteBatch b, Point center, int size, float opacity = 1f)
     {
         int unit = size / 16;
-        // 게임에 카메라와 톱니바퀴 그림이 없어 네모로 그린다
-        void Block(int x, int y, int width, int height, Color color) => PhoneDraw.Fill(b, new Rectangle(center.X + x * unit, center.Y + y * unit, width * unit, height * unit), color);
+        // 게임에 카메라와 톱니바퀴 그림이 없어 네모로 그린다. 네모가 겹친 곳이 진해지지 않게 바탕색과 섞는다.
+        void Block(int x, int y, int width, int height, Color color) => PhoneDraw.Fill(b, new Rectangle(center.X + x * unit, center.Y + y * unit, width * unit, height * unit), Color.Lerp(PhoneTheme.Current.GetAppColor(this), color, opacity));
 
         if (this == Settings)
         {
@@ -64,12 +65,12 @@ internal sealed class PhoneApp
             {
             // 픽셀이 뭉개지지 않게 정수 배로 키운다
             int scale = Math.Max(1, Math.Min((size + 4) / this.CursorIcon.Width, (size + 8) / this.CursorIcon.Height));
-            PhoneDraw.Sprite(b, Game1.mouseCursors, this.CursorIcon, center, Math.Max(this.CursorIcon.Width, this.CursorIcon.Height) * scale);
+            PhoneDraw.Sprite(b, Game1.mouseCursors, this.CursorIcon, center, Math.Max(this.CursorIcon.Width, this.CursorIcon.Height) * scale, opacity);
         }
         else
         {
             ParsedItemData data = ItemRegistry.GetDataOrErrorItem(this.IconItemId);
-            PhoneDraw.Sprite(b, data.GetTexture(), data.GetSourceRect(), center, size);
+            PhoneDraw.Sprite(b, data.GetTexture(), data.GetSourceRect(), center, size, opacity);
         }
     }
 }

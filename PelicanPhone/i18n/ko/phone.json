@@ -115,13 +115,12 @@
   "messages.unread": "새 글 {{count}}",
 
   // 사진첩
-  "album.none": "아직 사진이 없어요. 카메라로 찍어 보세요!",
+  "album.none": "아직 사진이 없어요. 카메라로 찍거나 받은 사진을 저장해 보세요!",
   "album.filter.all": "전체",
   "album.filter.mine": "내 사진",
-  "album.filter.villagers": "주민별",
+  "album.filter.received": "받은 사진",
   "album.filter.mine.none": "아직 찍은 사진이 없어요. 카메라로 찍어 보세요!",
-  "album.filter.villagers.none": "아직 받은 사진이 없어요.",
-  "album.count": "{{count}}장",
+  "album.filter.received.none": "저장한 사진이 없어요. 대화방에서 받은 사진을 저장해 보세요!",
   "album.set-wallpaper": "배경화면으로 쓰기",
   "album.unset-wallpaper": "배경화면에서 내리기",
   "album.people": "함께 찍은 사람: {{names}}",
@@ -471,6 +470,8 @@
   "chat.other-replies": "다른 답",
   "chat.choose-reply": "답장 고르기",
   "chat.sent-item": "{{item}} 보냈어요",
+  "chat.save-photo": "사진첩에 저장",
+  "chat.photo-saved": "저장됨",
 
   // 답이나 사진을 받은 주민의 말. 전용 글이 없는 주민은 공통 글을 쓴다
   // warm: 반가운 답에, cool: 시큰둥한 답에, eve와 birthday: 생일 답에, any: 사진에, me: 자기가 나온 사진에

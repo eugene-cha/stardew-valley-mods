@@ -41,7 +41,7 @@ internal sealed class PhonePages
     private int FriendFilter;
 
     /// <summary>사진첩을 나눠 보는 방법.</summary>
-    private static readonly string[] AlbumFilters = { "all", "mine", "villagers" };
+    private static readonly string[] AlbumFilters = { "all", "mine", "received" };
 
     /// <summary>지금 고른 <see cref="AlbumFilters"/>의 번호.</summary>
     private int AlbumFilter;
@@ -233,8 +233,9 @@ internal sealed class PhonePages
     }
 
     /// <summary>한 주민과의 대화방을 열고 읽음 처리한다.</summary>
+    /// <param name="onPhotoSaved">사진을 사진첩에 저장하거나 뺀 뒤 할 일.</param>
     /// <param name="extraRows">다른 모드가 말풍선 아래에 더한 내용.</param>
-    public List<PhoneRow> OpenChat(string npcName, List<PhoneRow> extraRows)
+    public List<PhoneRow> OpenChat(string npcName, Action onPhotoSaved, List<PhoneRow> extraRows)
     {
         this.Chats.MarkRead(npcName);
 
@@ -256,6 +257,8 @@ internal sealed class PhonePages
 
             if (message.Photo is not null)
                 rows.Add(new PhoneRow { Photo = message.Photo, Style = RowStyle.Photo });
+            if (message.Photo is not null && !message.FromMe)
+                rows.Add(this.GetSaveButton(message, onPhotoSaved));
             if (message.Text == "")
             {
                 if (time is not null)
@@ -272,6 +275,26 @@ internal sealed class PhonePages
         }
         rows.AddRange(extraRows);
         return rows;
+    }
+
+    /// <summary>받은 사진을 사진첩에 저장하는 버튼. 저장한 뒤 다시 누르면 사진첩에서 뺀다.</summary>
+    private PhoneRow GetSaveButton(ChatMessage message, Action onChanged)
+    {
+        ChatMessage? saved = this.Chats.FindSaved(message);
+        return new PhoneRow
+        {
+            Text = this.Translation.Get(saved is null ? "chat.save-photo" : "chat.photo-saved"),
+            Style = RowStyle.Pill,
+            IsHighlighted = saved is not null,
+            OnClick = () =>
+            {
+                if (saved is null)
+                    this.Chats.SavePhoto(message);
+                else
+                    this.Chats.RemovePhoto(saved);
+                onChanged();
+            }
+        };
     }
 
     /// <summary>대화방 아래에 놓는 답 고르기와 선물하기.</summary>
@@ -305,8 +328,8 @@ internal sealed class PhonePages
         return name.Length > 0 && name[^1] is >= '가' and <= '힣' ? name + ((name[^1] - '가') % 28 > 0 ? "을" : "를") : name;
     }
 
-    /// <summary>받은 사진과 내가 찍은 사진 목록. 주민별로 볼 때는 사진을 보낸 주민을 보여준다.</summary>
-    public List<PhoneRow> GetAlbum(Action<string, ChatMessage> onOpen, Action<string> onOpenVillager, Action onFiltered)
+    /// <summary>저장한 받은 사진과 내가 찍은 사진 목록.</summary>
+    public List<PhoneRow> GetAlbum(Action<string, ChatMessage> onOpen, Action onFiltered)
     {
         List<(string NpcName, ChatMessage Message)> photos = this.Chats.GetPhotos();
         if (photos.Count == 0)
@@ -314,44 +337,24 @@ internal sealed class PhonePages
 
         List<PhoneRow> rows = this.GetFilters("album.filter", AlbumFilters, this.AlbumFilter, i => this.AlbumFilter = i, onFiltered);
         string filter = AlbumFilters[this.AlbumFilter];
-        if (filter == "villagers")
-        {
-            rows.AddRange(photos.Where(entry => !entry.Message.FromMe).GroupBy(entry => entry.NpcName).Select(group => new PhoneRow
+        List<PhoneRow> shown = photos
+            .Where(entry => filter == "all" || entry.Message.FromMe == (filter == "mine"))
+            .Select(entry => new PhoneRow
             {
-                Text = GetDisplayName(group.Key),
-                Detail = this.Translation.Get("album.count", new { count = group.Count() }),
-                Npc = Game1.getCharacterFromName(group.Key),
-                OnClick = () => onOpenVillager(group.Key)
-            }));
-        }
-        else
-        {
-            rows.AddRange(photos.Where(entry => filter == "all" || entry.Message.FromMe).Select(entry => new PhoneRow
-            {
-                Text = entry.Message.FromMe ? entry.Message.Text : GetDisplayName(entry.NpcName),
+                Text = GetPhotoTitle(entry.NpcName, entry.Message),
                 SubText = PhoneText.FormatDate(entry.Message.Day),
                 Photo = entry.Message.Photo,
                 OnClick = () => onOpen(entry.NpcName, entry.Message)
-            }));
-        }
-        if (rows.Count == AlbumFilters.Length)
-            rows.AddRange(this.Message($"album.filter.{filter}.none"));
+            })
+            .ToList();
+        rows.AddRange(shown.Count > 0 ? shown : this.Message($"album.filter.{filter}.none"));
         return rows;
     }
 
-    /// <summary>한 주민이 보낸 사진.</summary>
-    public List<PhoneRow> GetVillagerPhotos(string npcName, Action<string, ChatMessage> onOpen)
+    /// <summary>내 사진은 찍은 장소, 받은 사진은 보낸 주민.</summary>
+    private static string GetPhotoTitle(string npcName, ChatMessage message)
     {
-        return this.Chats.GetPhotos()
-            .Where(entry => entry.NpcName == npcName)
-            .Select(entry => new PhoneRow
-            {
-                Text = PhoneText.FormatDate(entry.Message.Day),
-                SubText = entry.Message.Text,
-                Photo = entry.Message.Photo,
-                OnClick = () => onOpen(npcName, entry.Message)
-            })
-            .ToList();
+        return message.FromMe ? message.Text : GetDisplayName(npcName);
     }
 
     /// <summary>목록을 나눠 보는 작은 버튼들.</summary>
@@ -374,7 +377,7 @@ internal sealed class PhonePages
 
     /// <summary>사진 한 장과 함께 온 글.</summary>
     /// <param name="onWallpaperChanged">배경화면으로 정하거나 해제한 뒤 할 일.</param>
-    public List<PhoneRow> GetPhoto(string npcName, ChatMessage message, Action onWallpaperChanged, Action onOpenChat)
+    public List<PhoneRow> GetPhoto(string npcName, ChatMessage message, Action onWallpaperChanged, Action onOpenChat, Action onDelete)
     {
         return new List<PhoneRow>
         {
@@ -382,7 +385,8 @@ internal sealed class PhonePages
             new() { Photo = message.Photo, Style = RowStyle.Photo },
             new() { Text = message.Text },
             this.GetWallpaperButton(message.Photo!, onWallpaperChanged),
-            new() { Text = this.Translation.Get("album.open-chat"), Style = RowStyle.Button, OnClick = onOpenChat }
+            new() { Text = this.Translation.Get("album.open-chat"), Style = RowStyle.Button, OnClick = onOpenChat },
+            new() { Text = this.Translation.Get("album.delete"), Style = RowStyle.Button, OnClick = onDelete }
         };
     }
 
@@ -408,11 +412,11 @@ internal sealed class PhonePages
     /// <summary>사진을 지우기 전에 한 번 더 묻는다.</summary>
     /// <param name="onDeleted">지운 뒤 할 일.</param>
     /// <param name="onCancelled">지우지 않을 때 할 일.</param>
-    public List<PhoneRow> GetDeleteConfirmation(ChatMessage entry, Action onDeleted, Action onCancelled)
+    public List<PhoneRow> GetDeleteConfirmation(string npcName, ChatMessage entry, Action onDeleted, Action onCancelled)
     {
         return new List<PhoneRow>
         {
-            new() { Text = entry.Text, Detail = PhoneText.FormatDate(entry.Day), Style = RowStyle.Header },
+            new() { Text = GetPhotoTitle(npcName, entry), Detail = PhoneText.FormatDate(entry.Day), Style = RowStyle.Header },
             new() { Photo = entry.Photo, Style = RowStyle.Photo },
             new() { Text = this.Translation.Get("album.confirm-delete") },
             new()
@@ -421,7 +425,7 @@ internal sealed class PhonePages
                 Style = RowStyle.Button,
                 OnClick = AfterDelay(() =>
                 {
-                    this.Chats.RemoveMyPhoto(entry);
+                    this.Chats.RemovePhoto(entry);
                     onDeleted();
                 })
             },

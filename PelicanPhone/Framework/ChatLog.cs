@@ -59,7 +59,7 @@ public sealed class PhoneState
 /// <summary>플레이어 한 명의 사진첩. 계속 쌓이므로, 메시지마다 함께 다시 쓰지 않게 대화와 따로 저장한다.</summary>
 public sealed class PhotoState
 {
-    /// <summary>대화방에서는 지워졌지만 사진첩에 남기는, 주민이 보낸 사진.</summary>
+    /// <summary>플레이어가 저장한, 주민이 보낸 사진.</summary>
     public List<ChatMessage> Received { get; set; } = new();
 
     /// <summary>카메라로 찍은 사진. 오래된 것이 앞에 온다.</summary>
@@ -69,7 +69,7 @@ public sealed class PhotoState
 /// <summary>주고받은 메시지와 사진을 플레이어의 <c>modData</c>에 보관한다.</summary>
 internal sealed class ChatLog
 {
-    /// <summary>주민마다 남겨둘 말풍선 수. 넘으면 오래된 것부터 지우고, 주민이 보낸 사진은 사진첩에 남긴다.</summary>
+    /// <summary>주민마다 남겨둘 말풍선 수. 넘으면 오래된 것부터 지운다.</summary>
     public const int MaxMessages = 40;
 
     private readonly SavedData<PhoneState> State;
@@ -170,9 +170,24 @@ internal sealed class ChatLog
         return entry;
     }
 
-    public void RemoveMyPhoto(ChatMessage entry)
+    /// <summary>주민이 보낸 사진을 사진첩에 남긴다. 저장하지 않은 사진은 오래된 대화와 함께 지워진다.</summary>
+    public void SavePhoto(ChatMessage message)
     {
-        this.LoadPhotos().Mine.Remove(entry);
+        this.LoadPhotos().Received.Add(new ChatMessage { Day = message.Day, Time = message.Time, Text = message.Text, Photo = message.Photo });
+        this.Photos.Save();
+    }
+
+    /// <summary>대화방의 사진을 이미 저장했으면 사진첩에 있는 것.</summary>
+    public ChatMessage? FindSaved(ChatMessage message)
+    {
+        return this.LoadPhotos().Received.Find(saved => saved.Day == message.Day && saved.Time == message.Time && saved.Photo!.IsSame(message.Photo!));
+    }
+
+    /// <summary>사진첩에서 지운다.</summary>
+    public void RemovePhoto(ChatMessage entry)
+    {
+        PhotoState photos = this.LoadPhotos();
+        (entry.FromMe ? photos.Mine : photos.Received).Remove(entry);
         this.Photos.Save();
     }
 
@@ -205,14 +220,12 @@ internal sealed class ChatLog
             .ToList();
     }
 
-    /// <summary>받은 사진과 내가 찍은 사진을 최근 것부터 가져온다. 내 사진은 주민 이름이 비어 있다.</summary>
+    /// <summary>저장한 받은 사진과 내가 찍은 사진을 최근 것부터 가져온다. 내 사진은 주민 이름이 비어 있다.</summary>
     public List<(string NpcName, ChatMessage Message)> GetPhotos()
     {
         PhotoState photos = this.LoadPhotos();
-        return this.Load().Chats
-            .SelectMany(chat => chat.Value.Select(message => (NpcName: chat.Key, Message: message)))
-            .Where(entry => IsReceivedPhoto(entry.Message))
-            .Concat(photos.Received.Select(message => (NpcName: message.Photo!.NpcName, Message: message)))
+        return photos.Received
+            .Select(message => (NpcName: message.Photo!.NpcName, Message: message))
             .Concat(photos.Mine.Select(message => (NpcName: "", Message: message)))
             .OrderByDescending(entry => entry.Message.Day)
             .ThenByDescending(entry => entry.Message.Time)
@@ -246,22 +259,8 @@ internal sealed class ChatLog
             chats[npcName] = chat = new List<ChatMessage>();
         chat.Add(message);
         if (chat.Count > MaxMessages)
-        {
-            int extra = chat.Count - MaxMessages;
-            List<ChatMessage> photos = chat.Take(extra).Where(IsReceivedPhoto).ToList();
-            chat.RemoveRange(0, extra);
-            if (photos.Count > 0)
-            {
-                this.LoadPhotos().Received.AddRange(photos);
-                this.Photos.Save();
-            }
-        }
+            chat.RemoveRange(0, chat.Count - MaxMessages);
         this.Save();
-    }
-
-    private static bool IsReceivedPhoto(ChatMessage message)
-    {
-        return message.Photo is not null && !message.FromMe;
     }
 
     private PhoneState Load()
