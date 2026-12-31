@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using StardewModdingAPI;
@@ -36,6 +37,9 @@ public sealed class PhoneState
     /// <summary>주민 이름과 대화. 오래된 말풍선이 앞에 온다.</summary>
     public Dictionary<string, List<ChatMessage>> Chats { get; set; } = new();
 
+    /// <summary>대화방에서는 지워졌지만 사진첩에 남기는, 주민이 보낸 사진.</summary>
+    public List<ChatMessage> OldPhotos { get; set; } = new();
+
     /// <summary>카메라로 찍은 사진. 오래된 것이 앞에 온다.</summary>
     public List<ChatMessage> MyPhotos { get; set; } = new();
 
@@ -59,13 +63,11 @@ public sealed class PhoneState
 /// <summary>주고받은 메시지와 사진을 플레이어의 <c>modData</c>에 보관한다.</summary>
 internal sealed class ChatLog
 {
-    /// <summary>주민마다 남겨둘 말풍선 수. 넘으면 오래된 것부터 지운다.</summary>
+    /// <summary>주민마다 남겨둘 말풍선 수. 넘으면 오래된 것부터 지우고, 주민이 보낸 사진은 사진첩에 남긴다.</summary>
     public const int MaxMessages = 40;
 
-    /// <summary>남겨둘 내 사진 수.</summary>
-    public const int MaxMyPhotos = 60;
-
-    private static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
+    /// <summary>한글을 <c>\uXXXX</c>로 바꾸지 않고 그대로 써서 세이브를 작게 한다.</summary>
+    private static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private readonly string Key;
     private readonly IMonitor Monitor;
@@ -165,8 +167,6 @@ internal sealed class ChatLog
         List<ChatMessage> photos = this.Load().MyPhotos;
         var entry = new ChatMessage { Day = Game1.Date.TotalDays, Time = Game1.timeOfDay, FromMe = true, Text = place, Photo = photo };
         photos.Add(entry);
-        if (photos.Count > MaxMyPhotos)
-            photos.RemoveAt(0);
         this.Save();
         return entry;
     }
@@ -211,7 +211,8 @@ internal sealed class ChatLog
     {
         return this.Load().Chats
             .SelectMany(chat => chat.Value.Select(message => (NpcName: chat.Key, Message: message)))
-            .Where(entry => entry.Message.Photo is not null && !entry.Message.FromMe)
+            .Where(entry => IsReceivedPhoto(entry.Message))
+            .Concat(this.Load().OldPhotos.Select(message => (NpcName: message.Photo!.NpcName, Message: message)))
             .Concat(this.Load().MyPhotos.Select(message => (NpcName: "", Message: message)))
             .OrderByDescending(entry => entry.Message.Day)
             .ThenByDescending(entry => entry.Message.Time)
@@ -245,8 +246,17 @@ internal sealed class ChatLog
             chats[npcName] = chat = new List<ChatMessage>();
         chat.Add(message);
         if (chat.Count > MaxMessages)
-            chat.RemoveRange(0, chat.Count - MaxMessages);
+        {
+            int extra = chat.Count - MaxMessages;
+            this.Load().OldPhotos.AddRange(chat.Take(extra).Where(IsReceivedPhoto));
+            chat.RemoveRange(0, extra);
+        }
         this.Save();
+    }
+
+    private static bool IsReceivedPhoto(ChatMessage message)
+    {
+        return message.Photo is not null && !message.FromMe;
     }
 
     /// <summary>저장된 글이 바뀌었을 때만 다시 읽는다. 다른 세이브를 불러와도 여기서 갱신된다.</summary>

@@ -9,7 +9,11 @@ namespace EugeneCha.PelicanPhone.Framework;
 /// <remarks>모드를 새로 설치해도 지워지지 않게, SMAPI가 모드의 데이터를 두는 폴더에 넣는다.</remarks>
 internal static class PhotoFiles
 {
-    private static readonly Dictionary<string, Texture2D?> Cache = new();
+    /// <summary>메모리에 둘 그림의 수. 한 화면에 보이는 수보다 넉넉해야 한다.</summary>
+    private const int MaxCached = 40;
+
+    /// <summary>최근에 본 그림. 오래 안 본 것이 앞에 온다.</summary>
+    private static readonly List<(string Name, Texture2D? Texture)> Cache = new();
     private static string Root = "";
     private static IMonitor Monitor = null!;
 
@@ -55,16 +59,23 @@ internal static class PhotoFiles
         Directory.CreateDirectory(Folder);
         using (FileStream stream = File.Create(Path.Combine(Folder, name)))
             texture.SaveAsPng(stream, width, height);
-        Cache[name] = texture;
+        AddToCache(name, texture);
         return name;
     }
 
     /// <summary>그림을 불러온다. 파일이 없거나 읽을 수 없으면 <c>null</c>이다.</summary>
     public static Texture2D? Load(string name)
     {
-        if (Cache.TryGetValue(name, out Texture2D? texture))
-            return texture;
+        int index = Cache.FindIndex(entry => entry.Name == name);
+        if (index >= 0)
+        {
+            (string Name, Texture2D? Texture) entry = Cache[index];
+            Cache.RemoveAt(index);
+            Cache.Add(entry);
+            return entry.Texture;
+        }
 
+        Texture2D? texture = null;
         string path = Path.Combine(Folder, name);
         try
         {
@@ -74,7 +85,18 @@ internal static class PhotoFiles
         {
             Monitor.Log($"Can't load the photo '{path}'.\n{ex}", LogLevel.Warn);
         }
-        return Cache[name] = texture;
+        AddToCache(name, texture);
+        return texture;
+    }
+
+    /// <summary>그림이 너무 많아지면 가장 오래 안 본 것을 메모리에서 내린다. 파일은 그대로 있다.</summary>
+    private static void AddToCache(string name, Texture2D? texture)
+    {
+        Cache.Add((name, texture));
+        if (Cache.Count <= MaxCached)
+            return;
+        Cache[0].Texture?.Dispose();
+        Cache.RemoveAt(0);
     }
 
     /// <summary>지웠거나, 저장하지 않고 끝낸 날에 찍어 더는 쓰지 않는 파일을 정리한다.</summary>

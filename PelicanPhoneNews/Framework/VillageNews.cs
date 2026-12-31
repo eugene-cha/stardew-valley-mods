@@ -25,7 +25,9 @@ internal sealed class VillageNews
     /// <summary>전용 글이 없는 주민까지 넣어 글쓴이를 고를 확률.</summary>
     private const int AnyAuthorChance = 15;
 
-    private sealed record Line(string Key, string Author, string Kind, string Text, string? PhotoTag, List<(string NpcName, string Text)> Comments);
+    private const string GreenRain = "green";
+
+    private sealed record Line(string Key, string Author, string Kind, string Text, string? PhotoTag, bool IsSunny, List<(string NpcName, string Text)> Comments);
 
     private readonly List<Line> Lines = new();
     private readonly ITranslationHelper Translation;
@@ -153,7 +155,7 @@ internal sealed class VillageNews
         this.State.LastPlannedDay = today;
         Random random = Utility.CreateDaySaveRandom(2718);
         HashSet<string> names = writers.Select(npc => npc.Name).ToHashSet();
-        int count = random.Next(2, 4);
+        int count = Game1.isGreenRain ? 4 : random.Next(2, 4);
 
         // 축제와 생일 이야기는 빠뜨리지 않는다
         string date = $"{Game1.Date.SeasonKey}{Game1.Date.DayOfMonth}";
@@ -185,12 +187,14 @@ internal sealed class VillageNews
         this.Log.Save();
     }
 
-    /// <summary>이 계절이나 평소에 쓰는 글 중 최근에 쓰지 않은 것.</summary>
+    /// <summary>이 계절이나 평소에 쓰는 글 중 최근에 쓰지 않은 것. 녹색 비가 오는 날에는 모두 그 이야기만 한다.</summary>
     private List<Line> GetFreshLines(string npcName)
     {
         string owner = this.Lines.Exists(line => line.Author == npcName) ? npcName : "any";
         return this.Lines
-            .Where(line => line.Author == owner && (line.Kind == Game1.Date.SeasonKey || line.Kind.StartsWith("daily")) && !this.State.RecentLines.Contains(line.Key))
+            .Where(line => line.Author == owner && !this.State.RecentLines.Contains(line.Key))
+            .Where(line => Game1.isGreenRain ? line.Kind == GreenRain : line.Kind == Game1.Date.SeasonKey || line.Kind.StartsWith("daily"))
+            .Where(line => !line.IsSunny || !IsWet())
             .Where(line => CanTakePhoto(line.PhotoTag))
             .ToList();
     }
@@ -221,7 +225,7 @@ internal sealed class VillageNews
         this.Log.Save();
     }
 
-    /// <summary>번역에서 글과 답글을 모은다. 글 뒤의 <c>| 사진</c>은 selfie, home, any 또는 물건 ID이고, 뒤에 장소와 시간대(day, evening, night)를 붙일 수 있다. <c>@</c>로 시작하는 장소는 하늘이나 먼 풍경이라 맑은 날에만 올린다.</summary>
+    /// <summary>번역에서 글과 답글을 모은다. 글 뒤의 <c>| 사진</c>은 selfie, home, any 또는 물건 ID이고, 뒤에 장소와 시간대(day, evening, night)를 붙일 수 있다. 맑은 날에만 어울리는 글은 끝에 <c>| sunny</c>를 붙인다. <c>@</c>로 시작하는 장소는 하늘이나 먼 풍경이라 맑은 날에만 올린다.</summary>
     private void LoadLines()
     {
         this.Lines.Clear();
@@ -233,7 +237,7 @@ internal sealed class VillageNews
             if (key.Length == 4)
                 comments.Add((string.Join('.', key[..3]), key[3], text[0]));
             else
-                this.Lines.Add(new Line(entry.Key, key[1], key[2], text[0], text.Length > 1 ? text[1] : null, new List<(string, string)>()));
+                this.Lines.Add(new Line(entry.Key, key[1], key[2], text[0], text.Length > 1 && text[1] != "" ? text[1] : null, text[^1] == "sunny", new List<(string, string)>()));
         }
         foreach (var comment in comments)
             this.Lines.Find(line => line.Key == comment.PostKey)?.Comments.Add((comment.NpcName, comment.Text));
@@ -279,7 +283,7 @@ internal sealed class VillageNews
             string friendName = line.Kind["birthday-".Length..];
             return IsNeighbor(npcName, friendName) ? this.Phone.TakePhoto(npcName, "selfie", time, friendName: friendName) : null;
         }
-        bool isEveryday = line.Kind == Game1.Date.SeasonKey || line.Kind.StartsWith("daily");
+        bool isEveryday = line.Kind is GreenRain || line.Kind == Game1.Date.SeasonKey || line.Kind.StartsWith("daily");
         return isEveryday && Game1.random.Next(100) < ExtraPhotoChance ? this.Phone.TakePhoto(npcName, "any", time) : null;
     }
 
@@ -301,7 +305,12 @@ internal sealed class VillageNews
         if (tag?.Contains('@') != true)
             return true;
         bool isGreen = tag.Contains("@hills") || tag.Contains("@mountains") || tag.Contains("@valley");
-        return !Game1.isRaining && !Game1.isSnowing && (!isGreen || Game1.season is Season.Spring or Season.Summer);
+        return !IsWet() && (!isGreen || Game1.season is Season.Spring or Season.Summer);
+    }
+
+    private static bool IsWet()
+    {
+        return Game1.isRaining || Game1.isSnowing;
     }
 
     /// <summary>하늘 이야기는 정해진 시간대에, 나머지는 낮이나 저녁에 올린다.</summary>

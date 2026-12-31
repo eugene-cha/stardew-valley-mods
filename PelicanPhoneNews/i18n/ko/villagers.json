@@ -20,6 +20,7 @@
   "post.Robin.birthday-Linus.Linus": "잘 덮고 있네. 오늘 밤은 별이 더 많구먼.",
   "post.Robin.birthday-Sebastian": "우리 아들 생일! 파티는 싫다길래 케이크만 문 앞에 뒀어.",
   "post.Robin.birthday-Sebastian.Sebastian": "...맛있네. 고마워, 엄마.",
+  "post.Robin.green": "나무가 하룻밤에 이만큼 자랐어! 목수로서는 조금 신나는데?",
 
   "post.Demetrius.spring": "뒷산의 새싹을 스무 곳에서 채집했다. 작년보다 사흘 빠르다. 흥미롭군. | (O)22",
   "post.Demetrius.spring.Maru": "아빠, 표본에 이름표 붙이는 거 도와드릴게요!",
@@ -35,6 +36,9 @@
   "post.Demetrius.daily2.Maru": "다음은 저울이에요!",
   "post.Demetrius.daily3": "별의 수를 세는 중이다. 오차는 천 개 이내다. | any @stars night",
   "post.Demetrius.gift": "@에게 귀한 것을 받았다. 연구해야 할지 아껴야 할지 고민이다.",
+  "post.Demetrius.green": "녹색 비 표본 쉰두 개. 로빈이 부엌에서 치우라고 하네.",
+  "post.Demetrius.green.Robin": "냄비에 담아 둔 것도 치워. 저녁 해야 돼.",
+  "post.Demetrius.green.Maru": "아빠, 현미경은 내가 먼저 쓸래!",
 
   "post.Maru.spring": "봄맞이로 로봇 관절에 기름칠을 했어. 삐걱 소리가 사라졌다! | (O)338",
   "post.Maru.spring.Sebastian": "새벽에 하지만 않으면 좋겠어.",
@@ -59,10 +63,11 @@
   "post.Maru.birthday-Robin.Robin": "우리 딸이 만든 거야! 다들 구경하러 와!",
   "post.Maru.birthday-Harvey": "하비 선생님 생일이에요! 비행기 모양 케이크 준비했어요!",
   "post.Maru.birthday-Harvey.Harvey": "날개는 아까워서 못 먹겠습니다. 정말 고마워요.",
+  "post.Maru.green": "녹색 빗방울 속에 작은 포자가 있어! 오늘은 잠 못 자겠다!",
 
   "post.Sebastian.spring": "다들 꽃구경 가자는데, 내 방 모니터 화면도 꽃밭이야.",
   "post.Sebastian.spring.Sam": "그건 배경화면이잖아.",
-  "post.Sebastian.summer": "낮에는 너무 밝다. 해 지고 나서 오토바이 탔어. 바람은 좋더라.",
+  "post.Sebastian.summer": "낮에는 너무 밝다. 해 지고 나서 오토바이 탔어. 바람은 좋더라. | | sunny",
   "post.Sebastian.summer.Abigail": "다음엔 나도 태워 줘! 약속했다?",
   "post.Sebastian.summer.Bryle": "헬멧은 썼겠지? 경호원의 잔소리다.",
   "post.Sebastian.fall": "낙엽 밟는 소리랑 흐린 하늘. 이 정도면 밖에 나올 만해. | selfie Mountain",
@@ -81,6 +86,7 @@
   "post.Sebastian.birthday-Sam.Sam": "진짜지? 열 번 할 거야!",
   "post.Sebastian.birthday-Abigail": "애비 생일. 게임 새로 샀어. 같이 깨자.",
   "post.Sebastian.birthday-Abigail.Abigail": "이번엔 내가 먼저 깬다!",
+  "post.Sebastian.green": "창문이 없는데도 밖이 녹색인 걸 알겠어. 다들 위에서 난리야.",
 
   "post.Linus.spring": "숲이 다시 밥상을 차려 주었네. 욕심내지 않으면 모두가 넉넉하지. | (O)20",
   "post.Linus.spring.Leah": "저도 오늘 몇 개만 데려왔어요. 봄 냄새가 나요.",
@@ -99,6 +105,7 @@
   "post.Linus.gift": "@의 마음이 담긴 선물일세. 가진 것이 적으니 더 크게 보이는구먼.",
   "post.Linus.birthday-Leo": "작은 친구 레오가 태어난 날일세. 새들도 노래하더군.",
   "post.Linus.birthday-Leo.Leo": "들었어! 다 같이 불러 줬어!",
+  "post.Linus.green": "천막이 풀에 덮였네. 오늘은 숲이 이불을 덮어 줬구먼.",
 
   "post.Pierre.spring": "봄 씨앗 들어왔습니다! 품질은 제가 보장하죠. 늦으면 없어요! | (O)472",
   "post.Pierre.spring.Caroline": "여보, 여기까지 광고를 올려야겠어?",
@@ -117,6 +124,8 @@
   "post.Pierre.gift": "@ 님이 준 선물! 이건 팔지 않습니다. 정말입니다.",
   "post.Pierre.fall16": "올해 진열은 자신 있습니다! 우승 자리는 비워 두시죠. | (O)276",
   "post.Pierre.fall16.Marnie": "올해는 치즈가 이길 것 같은데요?",
+  "post.Pierre.green": "잡초를 사겠다는 사람은 없겠지? ...혹시 있어?",
+  "post.Pierre.green.Abigail": "아빠, 잡초는 아무도 안 사.",
 
   "post.Caroline.spring": "온실의 차나무에 새잎이 났어. 첫 잎은 향이 달라. | (O)614",
   "post.Caroline.spring.Jodi": "이번 주에 차 마시러 갈게!",
@@ -135,6 +144,7 @@
   "post.Caroline.gift": "@에게 받은 선물. 이런 날은 차를 제일 좋은 잔에 마셔야지.",
   "post.Caroline.birthday-Pierre": "남편 생일이야. 오늘만큼은 가게 이야기 금지!",
   "post.Caroline.birthday-Pierre.Pierre": "그럼 할인 행사 이야기도 안 되나?",
+  "post.Caroline.green": "온실 유리가 온통 녹색이야. 무섭지만 조금은 예쁘네.",
 
   "post.Abigail.spring": "묘지 옆에 핀 꽃이 제일 예쁜 거 나만 알아? | (O)18",
   "post.Abigail.spring.Sebastian": "나도 알아.",
@@ -158,6 +168,8 @@
   "post.Abigail.birthday-Krobus.Krobus": "축하받는 건 처음이야. 어떻게 해야 해?",
   "post.Abigail.birthday-Wizard": "탑에 사는 마법사 아저씨 생일이래! 몇백 살일까?",
   "post.Abigail.birthday-Wizard.Wizard": "별의 나이를 묻는 것과 같네. 축하는 받아 두지.",
+  "post.Abigail.green": "아빠가 문을 잠갔어. 창문은 안 잠갔고. 흐흐.",
+  "post.Abigail.green.Caroline": "창문도 잠갔단다, 우리 딸.",
 
   "post.Alex.spring": "봄 훈련 첫날! 공 백 개 던졌어. 팔은 멀쩡해. 거의. | selfie Town",
   "post.Alex.spring.Haley": "사진은 잘 나왔네. 누가 찍었는지 몰라도!",
@@ -175,6 +187,8 @@
   "post.Alex.gift": "@한테 받은 거야! 역시 스타 선수한테는 팬이 있다니까. 고마워!",
   "post.Alex.birthday-Evelyn": "우리 할머니 생신! 오늘은 제가 쿠키 구웠어요. 조금 까매요.",
   "post.Alex.birthday-Evelyn.Evelyn": "세상에서 제일 맛있는 쿠키란다, 얘야.",
+  "post.Alex.green": "풀이 내 키만 해. 저 속에서 공 잃어버리면 끝이야.",
+  "post.Alex.green.Haley": "무섭다고 문자 보낸 거 다 말할까?",
 
   "post.George.spring": "창문을 열었더니 꽃가루가 들어오더군. 닫았네.",
   "post.George.spring.Evelyn": "여보, 십 분만 더 열어 두지 그랬어요.",
@@ -190,6 +204,7 @@
   "post.George.daily2": "아침 국이 싱겁길래 한마디 했더니 점심이 없더군.",
   "post.George.daily2.Evelyn": "저녁은 있어요.",
   "post.George.gift": "@의 선물일세. 쓸데없이... 흠. 창가에 올려 두었네.",
+  "post.George.green": "텔레비전이 안 나와서 봤더니 풀이 안테나를 감았더군. 망할 풀.",
 
   "post.Evelyn.spring": "광장 튤립이 고개를 들었단다. 인사하고 지나가렴, 얘들아. | (O)591",
   "post.Evelyn.spring.Lewis": "덕분에 마을이 환해졌습니다.",
@@ -212,6 +227,7 @@
   "post.Evelyn.birthday-Alex.Alex": "할머니 최고! 하나는 제가 다 먹을게요!",
   "post.Evelyn.birthday-George": "오늘은 우리 영감 생일이란다. 겉으로는 저래도 좋아하고 있어요.",
   "post.Evelyn.birthday-George.George": "...누가 좋아한다고 했소. 케이크나 주시오.",
+  "post.Evelyn.green": "화단이 하룻밤 새 숲이 됐단다. 꽃은 풀 속에서 잘 있더구나.",
 
   "post.Lewis.spring": "광장 화단이 자리를 잡았네. 모두 꽃은 눈으로만 봐 주게. | (O)591",
   "post.Lewis.spring.Evelyn": "이번 봄은 색이 참 곱게 나왔지요.",
@@ -228,6 +244,8 @@
   "post.Lewis.daily2": "잃어버린 물건이 하나 있는데... 아니, 아무 일도 아닐세. 찾았네.",
   "post.Lewis.daily2.Marnie": "...다행이네요, 이장님.",
   "post.Lewis.gift": "@에게 받은 선물일세. 우리 마을에 좋은 농부가 왔다는 증거지.",
+  "post.Lewis.green": "주민 여러분, 침착하십시오. 저도 침착합니다. 아마 그렇습니다.",
+  "post.Lewis.green.Marnie": "아침에 제일 크게 소리 지른 사람이 누구더라?",
 
   "post.Clint.spring": "새 계절이라 화로를 청소했어. 재가... 많이 나오더라.",
   "post.Clint.spring.Gus": "끝나면 목이나 축이러 오게나.",
@@ -243,6 +261,7 @@
   "post.Clint.daily2": "글을 썼다가 지웠다가 했어. 그냥 오늘 저녁은 냉동식품이라고.",
   "post.Clint.daily2.Marnie": "다음엔 우리 집에서 저녁 먹어요!",
   "post.Clint.gift": "@의 선물이야. 나한테 온 거 맞아. 두 번 확인했어.",
+  "post.Clint.green": "대장간 앞에 풀이 나서 아무도 안 와. 원래도 별로 안 오지만.",
 
   "post.Penny.spring": "아이들과 꽃 이름 외우기를 했어요. 다섯 개나 맞혔답니다! | (O)18",
   "post.Penny.spring.Jas": "저는 여섯 개였어요, 선생님!",
@@ -264,6 +283,7 @@
   "post.Penny.birthday-Pam.Pam": "울리지 마라, 우리 딸! 고맙다!",
   "post.Penny.birthday-Maru": "오늘은 마루의 생일이에요! 제 가장 똑똑한 친구를 축하해 주세요.",
   "post.Penny.birthday-Maru.Maru": "페니! 저녁에 같이 별 보러 가자!",
+  "post.Penny.green": "아이들이 녹색 비로 동화를 지었어요. 주인공은 풀로 만든 용이래요.",
 
   "post.Pam.spring": "날 풀렸다! 겨울 외투는 저리 치우고 시원한 거나 한잔하자고. | (O)346",
   "post.Pam.spring.Gus": "자네 자리는 늘 비워 뒀네.",
@@ -278,6 +298,7 @@
   "post.Pam.daily2": "옛날 노래가 나오길래 춤췄다. 허리는 내일 생각하지 뭐.",
   "post.Pam.daily2.Evelyn": "호호, 젊음이 부럽구나.",
   "post.Pam.gift": "@한테 받았다! 이런 친구 있으면 나와 보라고 해!",
+  "post.Pam.green": "버스 바퀴에 풀이 감겨서 오늘은 쉰다. 뭐, 나쁘지 않지!",
 
   "post.Emily.spring": "오늘은 연두색 날이야! 연두색 옷, 연두색 양말, 연두색 마음! | selfie",
   "post.Emily.spring.Haley": "언니, 양말은 노란색이야.",
@@ -300,6 +321,7 @@
   "post.Emily.birthday-Gus.Gus": "이런, 손님보다 직원 복이 더 많은 주인일세.",
   "post.Emily.birthday-Sandy": "내 친구 샌디 생일! 사막까지 들리게 축하해 줘!",
   "post.Emily.birthday-Sandy.Sandy": "들렸어! 버스보다 빨리 왔네!",
+  "post.Emily.green": "온 세상이 숲의 색이야! 이런 날에는 녹색 옷을 입어야지!",
 
   "post.Haley.spring": "꽃밭에서 찍은 백 장 중에 고른 한 장. 빛이 다 했어. | selfie Forest",
   "post.Haley.spring.Emily": "우리 동생, 오늘 기운이 분홍색이야!",
@@ -321,6 +343,7 @@
   "post.Haley.spring24.Alex": "내가 맨 앞이지?",
   "post.Haley.birthday-Emily": "우리 언니 생일! 이상하지만 세상에서 제일 착한 사람이야.",
   "post.Haley.birthday-Emily.Emily": "헤일리! 지금 안으러 간다!",
+  "post.Haley.green": "창문으로만 찍었는데 빛이 이상하게 예뻐. 인정하기 싫지만.",
 
   "post.Jas.spring": "나비를 따라갔는데 꽃밭이 나왔어요. 비밀 장소예요! | (O)597",
   "post.Jas.spring.Vincent": "나는 어딘지 알아요!",
@@ -339,6 +362,8 @@
   "post.Jas.gift": "@ 님이 선물 주셨어요! 제 보물 상자 맨 위에 넣었어요!",
   "post.Jas.birthday-Shane": "오늘은 삼촌 생일이에요! 제가 왕관을 만들었어요!",
   "post.Jas.birthday-Shane.Shane": "쓰고 있다. 안 벗을 거다.",
+  "post.Jas.green": "밖이 요정 나라 같아요. 마니 이모가 창문으로만 보래요.",
+  "post.Jas.green.Marnie": "이모가 따뜻한 우유 데워 줄게!",
 
   "post.Vincent.spring": "벌레를 세 마리나 잡았어요! 다 이름이 있어요. 전부 철수예요.",
   "post.Vincent.spring.Jas": "저는 나비 이름을 지었어요. 공주님이에요!",
@@ -360,6 +385,8 @@
   "post.Vincent.spring13.Abigail": "미안하지만 우승은 내 거야!",
   "post.Vincent.birthday-Jas": "오늘 재스 생일이에요! 제일 예쁜 돌 줬어요!",
   "post.Vincent.birthday-Jas.Jas": "고마워! 보물 상자에 넣었어!",
+  "post.Vincent.green": "풀이 형보다 커요! 저 안에 벌레가 백 마리 있을 거예요!",
+  "post.Vincent.green.Jodi": "나가면 간식 없어!",
 
   "post.Jodi.spring": "봄맞이 대청소 끝! 침대 밑에서 양말 다섯 짝이 나왔어. 다 다른 색이야.",
   "post.Jodi.spring.Sam": "하나는 찾던 거야!",
@@ -379,6 +406,7 @@
   "post.Jodi.birthday-Kent.Kent": "고맙다. 전부 맛있었다.",
   "post.Jodi.birthday-Caroline": "내 친구 캐롤라인 생일! 오늘 차는 내가 끓일게.",
   "post.Jodi.birthday-Caroline.Caroline": "조디, 네가 끓이면 뭐든 맛있어!",
+  "post.Jodi.green": "현관에 녹색 발자국. 범인은 누군지 알고 있어.",
 
   "post.Kent.spring": "마당에 묘목을 심었다. 자라는 걸 지켜볼 시간이 있어서 좋다. | (O)309",
   "post.Kent.spring.Jodi": "물은 내가 줄게. 같이 키우자.",
@@ -393,6 +421,7 @@
   "post.Kent.daily2": "오늘 저녁은 내가 했다. 달걀은 조금 탔다. 다들 먹어 줬다. | (O)194",
   "post.Kent.daily2.Sam": "탄 데가 제일 맛있었어.",
   "post.Kent.gift": "@에게 받았다. 고맙다. 잘 간직하겠다.",
+  "post.Kent.green": "가족들이 다 집에 있다. 그거면 된다. 비가 무슨 색이든.",
 
   "post.Sam.spring": "새 노래 제목은 꽃가루 알레르기. 재채기가 박자야. | selfie",
   "post.Sam.spring.Harvey": "노래는 좋지만 약도 드세요.",
@@ -413,6 +442,8 @@
   "post.Sam.birthday-Vincent.Vincent": "두 번 져 줘, 형!",
   "post.Sam.birthday-Jodi": "엄마 생일! 오늘 설거지는 내가 해. 접시는... 되도록 안 깰게.",
   "post.Sam.birthday-Jodi.Jodi": "벌써 두 개 깨지는 소리 들었어. 고마워, 아들!",
+  "post.Sam.green": "녹색 비를 주제로 노래를 만들었어! 제목은 '이끼 폭풍'!",
+  "post.Sam.green.Sebastian": "제목은 다시 생각하자.",
 
   "post.Leah.spring": "숲에서 나물을 뜯어 샐러드를 했어. 봄은 씹으면 아삭해. | (O)196 Forest",
   "post.Leah.spring.Elliott": "봄을 씹는다니, 그 표현을 빌려도 되겠소?",
@@ -430,6 +461,7 @@
   "post.Leah.gift": "@에게 받은 선물이야. 다음 그림의 주인공으로 정했어!",
   "post.Leah.birthday-Elliott": "오늘은 엘리엇의 생일이야. 해변까지 축하 인사 부탁해! | any Beach",
   "post.Leah.birthday-Elliott.Elliott": "이 다정함은 어떤 문장으로도 부족하오.",
+  "post.Leah.green": "커다란 고사리를 그렸어. 종이가 모자라서 두 장을 이어 붙였지.",
 
   "post.Shane.spring": "닭들이 봄이라고 신났다. 나는 아직 졸린데. | (O)176",
   "post.Shane.spring.Marnie": "그래도 제일 먼저 일어나서 모이 줬잖니!",
@@ -447,6 +479,8 @@
   "post.Shane.gift": "@한테 받은 거. 나한테 왜 잘해 주는지는 모르겠지만... 고맙다.",
   "post.Shane.birthday-Marnie": "이모 생일이다. 닭들이 알을 선물로 낳았다. 나는 케이크 샀다.",
   "post.Shane.birthday-Marnie.Marnie": "어머, 둘 다 최고야! 눈물 나네.",
+  "post.Shane.green": "닭들을 다 안에 넣었어. 찰리는 녹색 비가 싫대. 나도.",
+  "post.Shane.green.Jas": "찰리한테 괜찮다고 해 주세요!",
 
   "post.Marnie.spring": "병아리가 깨어났어! 하루 종일 삐약삐약, 귀가 행복해. | (O)176",
   "post.Marnie.spring.Shane": "이름은 내가 지을 거야.",
@@ -463,6 +497,7 @@
   "post.Marnie.gift": "@에게 받은 선물이야! 염소가 못 먹게 높은 데 올려놨어.",
   "post.Marnie.birthday-Lewis": "이장님 생신이래요! 다들 광장에서 마주치면 축하해 드려요!",
   "post.Marnie.birthday-Lewis.Lewis": "허허, 조용히 넘어가려 했네만. 고맙네, 마니.",
+  "post.Marnie.green": "풀이 이렇게 많은데 소들이 안 먹어. 역시 동물이 더 똑똑해.",
 
   "post.Elliott.spring": "해변에도 봄이 왔다. 파도 소리마저 부드러워졌으니. | selfie Beach",
   "post.Elliott.spring.Leah": "그 문장, 다음 책에 들어가는 거죠?",
@@ -482,6 +517,7 @@
   "post.Elliott.birthday-Willy.Willy": "자네 말솜씨에 물고기도 홀리겠구먼! 고맙네.",
   "post.Elliott.birthday-Leah": "오늘은 레아의 생일이오. 숲도 붓을 들고 축하하는군.",
   "post.Elliott.birthday-Leah.Leah": "시인 친구가 있으면 이런 게 좋다니까! 고마워!",
+  "post.Elliott.green": "바다까지 녹색으로 물들었어. 오늘은 단 한 줄도 지어낼 필요가 없었지.",
 
   "post.Gus.spring": "봄나물이 들어왔네! 오늘 수프는 향부터 다르다네. | (O)199",
   "post.Gus.spring.Pam": "술안주로도 되나?",
@@ -500,6 +536,7 @@
   "post.Gus.summer11.Pam": "이상한 거 넣은 사람은 설거지야!",
   "post.Gus.birthday-Clint": "오늘은 클린트 생일일세! 첫 잔은 내가 사지.",
   "post.Gus.birthday-Clint.Clint": "아... 기억해 줬구나. 고마워.",
+  "post.Gus.green": "녹색 비 얘기로 주점이 떠들썩하네. 녹색 음료는 그만 찾게들!",
 
   "post.Dwarf.spring": "땅 위에 풀이 돋았다 들었네. 땅속은 여전하다네. | (O)80",
   "post.Dwarf.spring.Linus": "나와서 한번 보게. 볕이 좋다네.",
@@ -514,6 +551,7 @@
   "post.Dwarf.daily2": "드워프 말로 안녕은 돌을 세 번 두드리는 거라네. 똑똑똑.",
   "post.Dwarf.daily2.Maru": "저도 지금 책상을 세 번 두드렸어요!",
   "post.Dwarf.gift": "@에게 받은 물건일세! 드워프의 보물 창고에 넣어 두었네.",
+  "post.Dwarf.green": "동굴 벽에 이끼가 잔뜩 자랐네. 폭탄으로도 안 떨어지는군!",
 
   "post.Wizard.spring": "새싹이 돋는 소리는 주문과 닮았네. 귀를 기울여 보게. | (O)16",
   "post.Wizard.spring.Emily": "들려요! 연두색 소리예요!",
@@ -529,6 +567,7 @@
   "post.Wizard.daily2.Sebastian": "...틀린 말은 아니네.",
   "post.Wizard.daily3": "별들이 자리를 바꾸었네. 눈치챈 이는 몇 없겠지. | any @stars night",
   "post.Wizard.gift": "@의 선물에 깃든 기운이 범상치 않군. 탑 꼭대기에 두겠네.",
+  "post.Wizard.green": "두려워들 말게. 오래된 힘이 잠시 숨을 쉬러 나온 것뿐일세.",
 
   "post.Sandy.spring": "사막에도 꽃이 피는 거 알아? 못 믿겠으면 놀러 와! | (O)90 Desert",
   "post.Sandy.spring.Emily": "다음 쉬는 날에 갈게! 옷도 가져갈게!",
@@ -543,6 +582,7 @@
   "post.Sandy.daily2": "야자수 아래에서 코코넛 마시는 중. 일하는 중이기도 해! | (O)88",
   "post.Sandy.daily2.Emily": "최고의 직장이야!",
   "post.Sandy.gift": "@한테 받은 선물! 가게 제일 잘 보이는 데 뒀어. 비매품이야!",
+  "post.Sandy.green": "녹색 비 구경하고 싶은 사람? 난 여기서 선인장이나 볼게!",
 
   "post.Willy.spring": "봄 바다에 정어리가 돌아왔구먼. 바다도 약속은 지킨다네. | (O)131 Beach",
   "post.Willy.spring.Elliott": "창가에서 보았습니다. 은빛 물결이더군요.",
@@ -562,6 +602,7 @@
   "post.Willy.summer28.Penny": "일 년에 하루, 제일 기다리던 밤이에요.",
   "post.Willy.winter8": "얼음낚시 하는 날일세! 따뜻한 양말이 미끼보다 중요하다네. | (O)144",
   "post.Willy.winter8.Elliott": "양말을 세 켤레 신었습니다.",
+  "post.Willy.green": "물색이 이상하네. 이런 날은 바다도 쉬게 두는 게 좋지.",
 
   "post.Krobus.spring": "위쪽에서 꽃잎이 떨어졌어. 하수구에도 봄이 온다는 걸 알았어. | (O)376",
   "post.Krobus.spring.Evelyn": "다음에는 화분을 내려 주마, 얘야.",
@@ -579,6 +620,7 @@
   "post.Krobus.gift": "@에게 선물을 받았어. 받는다는 건 따뜻한 일이구나.",
   "post.Krobus.birthday-Dwarf": "오늘은 드워프의 생일이래. 멀리서 축하할게.",
   "post.Krobus.birthday-Dwarf.Dwarf": "흠... 고맙네, 이웃.",
+  "post.Krobus.green": "물에서 숲 냄새가 나. 하수도에서 숲을 맡은 건 신기한 일이야.",
 
   "post.Leo.spring": "새들이 돌아왔어! 다들 여행 이야기를 해 줬어. | (O)444",
   "post.Leo.spring.Shane": "닭들도 듣고 싶어 하더라.",
@@ -593,6 +635,7 @@
   "post.Leo.daily2": "나무 꼭대기에서 점심 먹었어. 망고는 높은 데서 먹어야 맛있어! | (O)834",
   "post.Leo.daily2.Linus": "옳거니. 바람이 양념이라네.",
   "post.Leo.gift": "@한테 받았어! 새들한테도 보여 줬어. 다들 좋은 거래!",
+  "post.Leo.green": "풀숲이 꼭 옛날 우리 집 같아. 조금 반가웠어.",
 
   "post.Harvey.spring": "꽃가루가 많은 시기입니다. 재채기가 계속되면 진료소로 오세요.",
   "post.Harvey.spring.Evelyn": "꽃을 심는 손이 조금 미안해지네요, 선생님.",
@@ -607,5 +650,7 @@
   "post.Harvey.daily2": "오늘 커피는 두 잔까지만. 네, 저 자신에게 하는 처방입니다. | (O)395",
   "post.Harvey.daily2.Gus": "세 번째 잔은 내가 못 본 걸로 하지.",
   "post.Harvey.daily3": "하늘이 이렇게 맑은 날에는 비행기가 두 대는 지나갑니다. | any @sky day",
-  "post.Harvey.gift": "@ 씨가 준 선물입니다. 오늘 혈압은 안심해도 되겠어요."
+  "post.Harvey.gift": "@ 씨가 준 선물입니다. 오늘 혈압은 안심해도 되겠어요.",
+  "post.Harvey.green": "녹색 비를 맞은 분은 꼭 검진받으세요. 빈센트, 너 말이야.",
+  "post.Harvey.green.Vincent": "한 번밖에 안 맞았어요!"
 }

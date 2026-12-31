@@ -3,6 +3,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Menus;
 using StardewValley.Quests;
+using StardewValley.SpecialOrders;
 
 namespace EugeneCha.PelicanPhoneErrands.Framework;
 
@@ -44,6 +45,12 @@ internal sealed class Errands
         return Game1.player.questLog.Where(quest => quest.dailyQuest.Value).ToList();
     }
 
+    /// <summary>특별 의뢰 게시판에서 받은 의뢰. 보상을 받기 전까지 남아 있다.</summary>
+    public static List<SpecialOrder> GetSpecialOrders()
+    {
+        return Game1.player.team.specialOrders.Where(order => !order.IsHidden()).ToList();
+    }
+
     /// <summary>앱 아이콘에 보여줄 수: 오늘 아직 보지 않은 의뢰, 끝낼 수 있는 의뢰, 받을 보상.</summary>
     public int CountNews()
     {
@@ -60,12 +67,7 @@ internal sealed class Errands
     /// <summary>오늘이 지나면 사라지는 의뢰.</summary>
     public List<Quest> GetLastDay()
     {
-        return this.GetAccepted().Where(quest => !quest.completed.Value && IsLastDay(quest)).ToList();
-    }
-
-    public static bool IsLastDay(Quest quest)
-    {
-        return quest.GetDaysLeft() == 1;
+        return this.GetAccepted().Where(quest => !quest.completed.Value && quest.GetDaysLeft() == 1).ToList();
     }
 
     /// <summary>게시판의 '받아들이기' 버튼과 같다.</summary>
@@ -98,6 +100,11 @@ internal sealed class Errands
             _ => null
         };
         return name is null ? null : Game1.getCharacterFromName(name);
+    }
+
+    public static NPC? GetClient(SpecialOrder order)
+    {
+        return Game1.getCharacterFromName(order.requester.Value);
     }
 
     /// <summary>휴대폰으로 의뢰를 끝낼 수 있는지.</summary>

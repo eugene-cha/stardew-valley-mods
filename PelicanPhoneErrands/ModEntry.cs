@@ -32,7 +32,9 @@ internal sealed class ModEntry : Mod
     /// <summary>오늘이 마지막인 의뢰를 알리는 말.</summary>
     private string? GetLastDayText()
     {
-        string[] names = this.Errands.GetLastDay().Select(quest => Errands.GetClient(quest)?.displayName ?? quest.questTitle).ToArray();
+        string[] names = this.Errands.GetLastDay().Select(quest => Errands.GetClient(quest)?.displayName ?? quest.questTitle)
+            .Concat(Errands.GetSpecialOrders().Where(order => order.GetDaysLeft() == 1).Select(order => order.GetName()))
+            .ToArray();
         return names.Length > 0 ? this.Helper.Translation.Get("hud.last-day", new { names = string.Join(", ", names) }).ToString() : null;
     }
 }

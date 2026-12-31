@@ -44,11 +44,15 @@ internal static class Friends
             .FirstOrDefault();
     }
 
+    /// <summary>휴대폰으로 선물할 수 있는 마지막 시각 (새벽 1시 10분). Gift Delivery의 규칙과 같다.</summary>
+    private const int LastGiftTime = 2510;
+
     /// <summary>오늘 선물을 더 받을 수 있는지. 배우자와 생일인 주민은 일주일 한도가 없다.</summary>
     public static bool CanGiftToday(NPC npc)
     {
         Friendship friendship = Game1.player.friendshipData[npc.Name];
-        return friendship.GiftsToday == 0
+        return Game1.timeOfDay <= LastGiftTime
+            && friendship.GiftsToday == 0
             && (friendship.GiftsThisWeek < NPC.maxGiftsPerWeek || Game1.player.spouse == npc.Name || GetDaysToBirthday(npc) == 0);
     }
 

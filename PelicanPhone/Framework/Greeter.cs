@@ -53,6 +53,8 @@ internal sealed class Greeter
             int chance = 35;
             if (Utility.isFestivalDay())
                 (kind, chance) = ("festival", 70);
+            else if (Game1.isGreenRain)
+                (kind, chance) = ("green", 80);
             else if (Game1.isRaining)
                 (kind, chance) = ("rain", 45);
             else if (Game1.isSnowing)

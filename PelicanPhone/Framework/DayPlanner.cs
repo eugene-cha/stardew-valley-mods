@@ -1,12 +1,15 @@
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
+using StardewValley.Buildings;
 using StardewValley.GameData;
+using StardewValley.GameData.Buildings;
+using StardewValley.Locations;
 using StardewValley.TokenizableStrings;
 
 namespace EugeneCha.PelicanPhone.Framework;
 
-/// <summary>오늘 앱에 보여줄 날씨, 운세, 축제, 여행 상인을 구한다.</summary>
+/// <summary>오늘 앱에 보여줄 날씨, 운세, 기다리는 일, 축제, 여행 상인을 구한다.</summary>
 internal static class DayPlanner
 {
     /// <summary>축제를 미리 보여줄 날 수.</summary>
@@ -35,6 +38,18 @@ internal static class DayPlanner
 
         rows.Add(Header("today.luck"));
         rows.Add(new PhoneRow { Text = translation.Get($"luck.{GetLuck(Game1.player)}"), CursorIcon = new Rectangle(50, 428, 10, 14) });
+
+        List<(string Name, string Kind, string ItemId, int Days)> waiting = GetWaiting(translation);
+        if (waiting.Count > 0)
+            rows.Add(Header("today.waiting"));
+        rows.AddRange(waiting.Select(work => new PhoneRow
+        {
+            Text = work.Name,
+            SubText = translation.Get($"today.waiting.{work.Kind}"),
+            Detail = work.Days == 0 ? translation.Get("today.waiting.done").ToString() : $"D-{work.Days}",
+            ItemId = work.ItemId,
+            IsHighlighted = work.Days == 0
+        }));
 
         rows.Add(Header("today.festivals"));
         List<(string Name, int Days)> festivals = GetFestivals();
@@ -102,6 +117,52 @@ internal static class DayPlanner
     public static string GetWeatherName(ITranslationHelper translation, string weather)
     {
         return translation.Get($"weather.{weather}").Default(weather);
+    }
+
+    /// <summary>맡겨 둔 도구와 짓고 있는 건물을 먼저 끝나는 순서로 구한다. 다 된 도구는 찾을 때까지 0일로 남는다.</summary>
+    private static List<(string Name, string Kind, string ItemId, int Days)> GetWaiting(ITranslationHelper translation)
+    {
+        const string wood = "(O)388";
+        var waiting = new List<(string Name, string Kind, string ItemId, int Days)>();
+        Farmer player = Game1.player;
+        if (player.toolBeingUpgraded.Value is { } tool)
+            waiting.Add((tool.DisplayName, "tool", tool.QualifiedItemId, Math.Max(0, player.daysLeftForToolUpgrade.Value)));
+        if (player.daysUntilHouseUpgrade.Value > 0)
+            waiting.Add((translation.Get("today.waiting.house"), "building", wood, player.daysUntilHouseUpgrade.Value));
+
+        Utility.ForEachLocation(location =>
+        {
+            if (location is Town { daysUntilCommunityUpgrade.Value: > 0 and var days })
+                waiting.Add((translation.Get("today.waiting.town"), "building", wood, days));
+            foreach (Building building in location.buildings)
+            {
+                if (building.daysOfConstructionLeft.Value > 0)
+                    waiting.Add((GetName(building.GetData(), building.buildingType.Value), "building", wood, SkipFestivals(building.daysOfConstructionLeft.Value)));
+                else if (building.daysUntilUpgrade.Value > 0)
+                {
+                    Building.TryGetData(building.upgradeName.Value, out BuildingData? data);
+                    waiting.Add((GetName(data, building.upgradeName.Value), "building", wood, SkipFestivals(building.daysUntilUpgrade.Value)));
+                }
+            }
+            return true;
+        });
+        return waiting.OrderBy(work => work.Days).ToList();
+
+        static string GetName(BuildingData? data, string id) => data is null ? id : TokenParser.ParseText(data.Name);
+    }
+
+    /// <summary>축제 날에는 건물 공사를 쉬므로 그만큼 늦어진다.</summary>
+    private static int SkipFestivals(int workDays)
+    {
+        int days = 0;
+        while (workDays > 0)
+        {
+            days++;
+            WorldDate date = GetDate(days);
+            if (!Utility.isFestivalDay(date.DayOfMonth, date.Season))
+                workDays--;
+        }
+        return days;
     }
 
     /// <summary>다가오는 축제를 가까운 순서로 구한다. 여러 날 열리거나 매주 열리는 축제는 가장 가까운 날만 나온다.</summary>

@@ -2,12 +2,17 @@ using System.Text.RegularExpressions;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Quests;
+using StardewValley.SpecialOrders;
+using StardewValley.SpecialOrders.Objectives;
 
 namespace EugeneCha.PelicanPhoneErrands.Framework;
 
 /// <summary>의뢰 앱의 화면을 채우고, 할 일과 대화방에 의뢰를 더한다.</summary>
 internal sealed class ErrandPages
 {
+    /// <summary>모드의 의뢰 중에는 기한을 없애려고 수만 일로 정한 것이 있다. 일 년보다 길면 기한이 없는 것으로 본다.</summary>
+    private const int NoDeadline = 112;
+
     private readonly ITranslationHelper Translation;
     private readonly Errands Errands;
 
@@ -17,7 +22,7 @@ internal sealed class ErrandPages
         this.Errands = errands;
     }
 
-    /// <summary>받은 의뢰와 게시판의 새 의뢰.</summary>
+    /// <summary>받은 의뢰와 특별 의뢰, 게시판의 새 의뢰.</summary>
     public void BuildApp(IPhoneScreen screen)
     {
         this.Errands.MarkSeen();
@@ -29,6 +34,16 @@ internal sealed class ErrandPages
         List<Storage> storages = Storage.GetAll();
         foreach (Quest quest in accepted)
             this.AddAccepted(screen, quest, storages);
+
+        List<SpecialOrder> orders = Errands.GetSpecialOrders();
+        if (orders.Count > 0)
+            screen.AddHeader(this.Translation.Get("errands.special"));
+        foreach (SpecialOrder order in orders)
+        {
+            string? goal = GetGoals(order).Where(goal => !goal.Objective.IsComplete()).Select(goal => $"{goal.Objective.GetCount()}/{goal.Objective.GetMaxCount()} {goal.Text}").FirstOrDefault();
+            screen.AddRow(order.GetName(), goal, this.GetDeadline(order), Errands.GetClient(order)?.Name,
+                onClick: () => screen.Open(this.Translation.Get("errands.special"), page => this.BuildSpecialOrder(page, order)));
+        }
 
         screen.AddHeader(this.Translation.Get("errands.board"));
         List<Quest> offers = this.Errands.GetNew();
@@ -76,6 +91,37 @@ internal sealed class ErrandPages
         });
     }
 
+    /// <summary>특별 의뢰 하나와 할 일마다의 진행 상황.</summary>
+    private void BuildSpecialOrder(IPhoneScreen screen, SpecialOrder order)
+    {
+        screen.AddHeader(order.GetName(), detail: this.GetDeadline(order), npcName: Errands.GetClient(order)?.Name);
+        screen.AddRow(FormatDescription(order.GetDescription()));
+        if (order.HasMoneyReward())
+            screen.AddRow(this.Translation.Get("errands.special.reward"), isHighlighted: true);
+        screen.AddHeader(this.Translation.Get("errands.special.goals"));
+        foreach ((OrderObjective objective, string text) in GetGoals(order))
+            screen.AddRow(text, detail: objective.IsComplete() ? this.Translation.Get("errands.special.goal-done").ToString() : $"{objective.GetCount()}/{objective.GetMaxCount()}");
+    }
+
+    private static IEnumerable<(OrderObjective Objective, string Text)> GetGoals(SpecialOrder order)
+    {
+        return order.objectives.Zip(order.GetObjectiveDescriptions());
+    }
+
+    private string GetDeadline(SpecialOrder order)
+    {
+        return this.GetDeadline(order.ShouldDisplayAsComplete(), order.GetDaysLeft());
+    }
+
+    private string GetDeadline(bool isDone, int daysLeft)
+    {
+        if (isDone)
+            return this.Translation.Get("errands.done");
+        if (daysLeft > NoDeadline)
+            return this.Translation.Get("errands.no-deadline");
+        return daysLeft == 1 ? this.Translation.Get("errands.last-day") : this.Translation.Get("errands.days-left", new { days = daysLeft });
+    }
+
     /// <summary>받은 의뢰와, 지금 할 수 있는 일.</summary>
     private void AddAccepted(IPhoneScreen screen, Quest quest, List<Storage> storages)
     {
@@ -103,11 +149,7 @@ internal sealed class ErrandPages
     /// <summary>받은 의뢰의 할 일과 기한.</summary>
     private void AddQuest(IPhoneScreen screen, Quest quest, string? subText, Action? onClick)
     {
-        string deadline = quest.HasMoneyReward()
-            ? this.Translation.Get("errands.done")
-            : Errands.IsLastDay(quest)
-                ? this.Translation.Get("errands.last-day")
-                : this.Translation.Get("errands.days-left", new { days = quest.GetDaysLeft() });
+        string deadline = this.GetDeadline(quest.HasMoneyReward(), quest.GetDaysLeft());
         screen.AddRow(quest.HasMoneyReward() ? quest.questTitle : quest.currentObjective, subText, deadline, Errands.GetClient(quest)?.Name, onClick: onClick);
     }
 

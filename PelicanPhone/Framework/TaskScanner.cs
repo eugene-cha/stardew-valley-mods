@@ -12,6 +12,8 @@ namespace EugeneCha.PelicanPhone.Framework;
 /// <summary>모든 장소를 돌며 남은 일을 찾는다.</summary>
 internal static class TaskScanner
 {
+    private const string TruffleId = "(O)430";
+
     /// <summary>농장을 먼저, 나머지는 일이 많은 순서로 돌려준다.</summary>
     public static List<LocationTasks> Scan()
     {
@@ -71,7 +73,7 @@ internal static class TaskScanner
             }
             else if (obj.readyForHarvest.Value && obj.heldObject.Value is { } output)
                 Add(obj.IsTapper() ? TaskKind.Sap : TaskKind.Machine, output.QualifiedItemId, output.Stack);
-            else if (obj.isSpawnedObject.Value && location is AnimalHouse or StardewValley.Locations.FarmCave)
+            else if (obj.isSpawnedObject.Value && (location is AnimalHouse or StardewValley.Locations.FarmCave || obj.QualifiedItemId == TruffleId))
                 Add(TaskKind.Pickup, obj.QualifiedItemId, obj.Stack);
         }
 

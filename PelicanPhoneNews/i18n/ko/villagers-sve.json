@@ -16,6 +16,8 @@
   "post.Andy.fall16.Lewis": "올해도 와 줘서 고맙네, 앤디.",
   "post.Andy.birthday-Susan": "오늘은 수잔 생일이라네. 이 동네에서 땅을 제일 아끼는 친구지.",
   "post.Andy.birthday-Susan.Susan": "앤디! 그런 말도 할 줄 알았어요?",
+  "post.Andy.green": "잡초가 옥수수보다 크네. 뽑아도 뽑아도 끝이 없구먼. 허리야.",
+  "post.Andy.green.Susan": "도와주러 갈게! 간식은 준비해!",
 
   "post.Susan.spring": "에메랄드 농장에 첫 씨앗을 심었어! 흙 냄새가 최고의 향수야. | (O)472",
   "post.Susan.spring.Andy": "향수치고는 비료 냄새가 나네만.",
@@ -32,8 +34,9 @@
   "post.Susan.gift": "@가 준 선물이야! 역시 농부 마음은 농부가 안다니까!",
   "post.Susan.birthday-Andy": "오늘은 앤디 생일이야! 투덜대도 이 마을에서 제일 부지런한 농부지!",
   "post.Susan.birthday-Andy.Andy": "다 좋은데 앞부분은 빼 주게.",
+  "post.Susan.green": "잡초를 뽑다가 상추까지 뽑았어. 색이 다 똑같잖아!",
 
-  "post.GuntherSilvian.spring": "겨우내 덮어 둔 전시장을 열었습니다. 유물들도 햇빛이 반가운 모양입니다. | home ArchaeologyHouse",
+  "post.GuntherSilvian.spring": "겨우내 덮어 둔 전시장을 열었습니다. 유물들도 햇빛이 반가운 모양입니다. | home ArchaeologyHouse | sunny",
   "post.GuntherSilvian.spring.Penny": "아이들과 내일 견학 가도 될까요?",
   "post.GuntherSilvian.summer": "강가에서 오래된 뼛조각을 찾았습니다! 닭 뼈로 밝혀졌지만, 그래도 뼈입니다. | (O)881 Town",
   "post.GuntherSilvian.summer.Demetrius": "확인은 언제나 옳은 과정이오.",
@@ -48,6 +51,7 @@
   "post.GuntherSilvian.gift": "@ 님께서 귀한 선물을 주셨습니다. 이번에는 전시하지 않고 제가 간직하겠습니다.",
   "post.GuntherSilvian.birthday-MarlonFay": "오늘은 말론 씨의 생일입니다. 유적을 지켜 주시는 분께 존경을 전합니다.",
   "post.GuntherSilvian.birthday-MarlonFay.MarlonFay": "요란 떨 것 없다. ...고맙군.",
+  "post.GuntherSilvian.green": "녹색 비가 남긴 이끼를 표본으로 만들었습니다. 새 전시품이 될 듯합니다.",
 
   "post.MarlonFay.spring": "겨울을 넘긴 신참이 셋이다. 길드 벽에 이름을 새겼다.",
   "post.MarlonFay.spring.Abigail": "제 이름은 언제 새겨요?",
@@ -64,6 +68,7 @@
   "post.MarlonFay.gift": "@에게 받았다. 길드 진열장 말고 내 선반에 두었다.",
   "post.MarlonFay.birthday-GuntherSilvian": "건터의 생일이다. 싸움은 못 해도 호기심 하나는 누구보다 용감하지.",
   "post.MarlonFay.birthday-GuntherSilvian.GuntherSilvian": "말론 씨께 듣는 최고의 칭찬입니다!",
+  "post.MarlonFay.green": "풀숲을 한 바퀴 돌았다. 숲이 하룻밤 새 던전이 됐다. 혼자 다니지 마라.",
 
   "post.Olivia.spring": "정원에서 요가를 했어. 새소리에 맞춰 숨을 쉬면 몸이 꽃처럼 열린단다. | selfie Town",
   "post.Olivia.spring.Caroline": "다음엔 나도 매트 들고 갈게!",
@@ -81,10 +86,11 @@
   "post.Olivia.gift": "@에게 받은 선물이란다. 안목이 있는 아이야. 거실 한가운데에 두었어.",
   "post.Olivia.birthday-Victor": "우리 아들이 태어난 날이란다. 언제 이렇게 키가 컸을까.",
   "post.Olivia.birthday-Victor.Victor": "감사해요, 어머니. 저녁은 제가 살게요.",
+  "post.Olivia.green": "이 녹색을 물감으로 만들려고 하루를 다 썼단다. 반쯤 비슷하구나.",
 
   "post.Sophia.spring": "포도나무에 새순이 났어! 이름도 지어 줬는데, 백 개 넘어서 헷갈려.",
   "post.Sophia.spring.Vincent": "전부 똑같은 이름으로 하면 돼요!",
-  "post.Sophia.summer": "햇빛이 너무 세서 포도 그늘에 숨었어. 여기 진짜 명당이야! | (O)398",
+  "post.Sophia.summer": "햇빛이 너무 세서 포도 그늘에 숨었어. 여기 진짜 명당이야! | (O)398 | sunny",
   "post.Sophia.summer.Victor": "책 가져가도 될까? 조용히 있을게.",
   "post.Sophia.fall": "수확 끝! 손이 온통 보라색이야. 장갑을 껴야 했는데... 헤헤. | (O)398",
   "post.Sophia.fall.Pierre": "올해 포도도 최고로군요! 두 상자 예약입니다!",
@@ -98,6 +104,7 @@
   "post.Sophia.gift": "@가 준 선물이야! 너무 좋아서 방에서 세 바퀴 돌았어!",
   "post.Sophia.fall27": "유령 분장하고 왔는데 내가 제일 무서워하고 있어...",
   "post.Sophia.fall27.Abigail": "손잡아 줄게! 미로 끝까지 가자!",
+  "post.Sophia.green": "포도밭이 정글이 됐어! 모험가 옷을 입고 들어갔다가 바로 나왔어.",
 
   "post.Victor.spring": "새 계절, 새 목표. 일주일에 책 한 권. 벌써 세 권 밀렸어. | (O)102",
   "post.Victor.spring.Elliott": "저도 쓰는 쪽에서 밀렸습니다. 동지군요.",
@@ -117,6 +124,7 @@
   "post.Victor.birthday-Olivia.Olivia": "이번에는 말이지. 사랑한다, 아들.",
   "post.Victor.birthday-Sophia": "오늘은 소피아 생일이야. 포도밭에 불을 켜 뒀으니까 저녁에 와.",
   "post.Victor.birthday-Sophia.Sophia": "바-반짝반짝해! 고마워, 빅터!",
+  "post.Victor.green": "녹색 비의 원인을 계산해 봤어. 종이 아홉 장. 답은 아직 없어.",
 
   "post.Claire.spring": "버스 창가에 앉으니 꽃밭이 영화처럼 지나갔어. 표값은 버스비로 충분해. | selfie BusStop",
   "post.Claire.spring.Pam": "기사가 운전을 잘해서 그래!",
@@ -132,6 +140,7 @@
   "post.Claire.daily2.Penny": "분명 멋진 일을 하고 있을 거예요.",
   "post.Claire.daily3": "막차는 놓쳤는데 야경이 예뻐서 덜 억울해. | any @city night",
   "post.Claire.gift": "@에게 받은 선물이야. 퇴근길이 이렇게 가벼웠던 적이 없어.",
+  "post.Claire.green": "버스 창밖이 전부 녹색이야. 영화 속에 앉아 있는 것 같네.",
 
   "post.Martin.spring": "버스에서 책 한 권을 끝냈어. 내릴 정류장도 지나쳤어. | (O)102",
   "post.Martin.spring.Penny": "좋은 책이었나 봐요!",
@@ -146,6 +155,7 @@
   "post.Martin.daily2": "좋아하는 사람한테 책을 추천할 때, 제목부터 신중해야 하는 거 알아?",
   "post.Martin.daily2.Elliott": "그 마음, 소설이 될 수 있겠군요.",
   "post.Martin.gift": "@한테 받은 거야! 가방에 넣으면 구겨질까 봐 안고 버스 탔어!",
+  "post.Martin.green": "녹색 비 때문에 상영 취소! 그런데 오늘은 창밖이 더 영화 같아.",
 
   "post.Scarlett.spring": "꽃무늬 원피스 꺼냈어! 주머니에서 작년 영화표가 나왔어. 대박. | selfie",
   "post.Scarlett.spring.Sophia": "그거 나랑 본 거야!",
@@ -162,6 +172,7 @@
   "post.Scarlett.gift": "@가 준 거야! 자랑하려고 이웃집 강아지한테도 보여 줬어!",
   "post.Scarlett.birthday-Sophia": "세상에서 제일 귀여운 내 친구 생일이다! 소피아, 사랑해!",
   "post.Scarlett.birthday-Sophia.Sophia": "우-울리지 마! 나도 사랑해!",
+  "post.Scarlett.green": "밖에 나가지 말래! 평생 기다린 말이야! 오늘은 당당하게 이불 속이야!",
 
   "post.Lance.spring": "화산에도 풀이 돋았어. 생명은 언제나 길을 찾는군. 배울 점이 많아. | selfie",
   "post.Lance.spring.Leah": "그림으로 남기고 싶은 문장이네요.",
@@ -177,6 +188,7 @@
   "post.Lance.daily2.MarlonFay": "흠집 없는 검은 써 보지 않은 검이다.",
   "post.Lance.daily3": "높은 곳에 서면 지켜야 할 것이 한눈에 들어와. | any @mountains day",
   "post.Lance.gift": "@에게 받은 선물이야. 어떤 전리품보다 귀하게 간직하겠어.",
+  "post.Lance.green": "숲을 둘러봤어. 풀은 컸지만 위험하진 않아. 다들 안심해도 돼.",
 
   "post.MorrisTod.spring": "새 회계 연도가 시작됐습니다! 볼펜도 새것으로 바꿨습니다.",
   "post.MorrisTod.spring.Pierre": "저는 연필이면 충분합니다만.",
@@ -191,6 +203,7 @@
   "post.MorrisTod.daily2": "누군가 저에게 먼저 인사를 했습니다. 오늘의 가장 중요한 실적입니다.",
   "post.MorrisTod.daily2.Lewis": "인사야 누구에게나 하는 걸세.",
   "post.MorrisTod.gift": "@ 님께 선물을 받았습니다. 가격표를 찾다가 그만두었습니다. 감사합니다.",
+  "post.MorrisTod.green": "'녹색 비 특별 할인'이라는 문구가 떠올랐습니다. 직업병입니다.",
 
   "post.Morgan.spring": "약초를 심었어요! 물을 줬더니 저한테 재채기를 했어요. 정상이래요.",
   "post.Morgan.spring.Vincent": "저도 재채기하는 꽃 갖고 싶어요!",
@@ -205,6 +218,8 @@
   "post.Morgan.daily2": "책을 세 권 읽었는데 네 번째 책이 저를 먼저 읽었어요. 조금 부끄러웠어요. | (O)102",
   "post.Morgan.daily2.GuntherSilvian": "그 책은 부디 도서관에 반납하지 말아 주십시오.",
   "post.Morgan.gift": "@ 님이 주신 선물이에요! 보호 마법을 세 겹이나 걸었어요!",
+  "post.Morgan.green": "스승님이 녹색 비를 병에 담아 오래요! 병이 자꾸 빛나요!",
+  "post.Morgan.green.Wizard": "뚜껑부터 닫게나.",
 
   "post.Apples.spring": "꽃이다! 사과가 다 냄새 맡았어! 코가 노래졌어! | (O)18",
   "post.Apples.spring.Jas": "저도 노란 코 해 봤어요!",
@@ -219,6 +234,7 @@
   "post.Apples.daily2": "오늘은 착한 일 세 개 했어! 하나는 잊어버렸어! 그래도 했어!",
   "post.Apples.daily2.Lewis": "잊었어도 착한 일일세.",
   "post.Apples.gift": "@가 줬다! 사과 보물이야! 땅에 묻었어! 안 잊어버릴 거야!",
+  "post.Apples.green": "풀이 사과보다 크다! 사과 숨었다! 못 찾겠지! *킁*!",
 
   "post.SVE_Henchman.spring": "늪 꽃이 피었다! 으깨면 아주 맛있다! 보기만 하는 놈들은 바보다!",
   "post.SVE_Henchman.spring.Evelyn": "그냥 두어도 예쁠 텐데 말이에요.",
@@ -232,5 +248,6 @@
   "post.SVE_Henchman.daily1.Wizard": "그대, 그녀에게 안부를 전할 필요는 없네.",
   "post.SVE_Henchman.daily2": "오늘의 마법 연습: 성공! 개구리가 됐다! 원래 개구리였다는 건 비밀이다!",
   "post.SVE_Henchman.daily2.Sebastian": "그 개구리, 잘 돌봐 줘.",
-  "post.SVE_Henchman.gift": "@가 준 거다! 만지면 문다! 보기만 해라! 그와하하!"
+  "post.SVE_Henchman.gift": "@가 준 거다! 만지면 문다! 보기만 해라! 그와하하!",
+  "post.SVE_Henchman.green": "늪이랑 마을이 똑같아졌다! 집을 못 찾겠다! 으아악!"
 }

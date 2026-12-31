@@ -9,6 +9,7 @@
   "errands.accepted": "Accepted",
   "errands.days-left": "{{days}} days left",
   "errands.last-day": "Last day",
+  "errands.no-deadline": "No deadline",
   "errands.have": "Have it",
   "errands.in-bag": "In your bag",
   "errands.done": "Done",
@@ -19,6 +20,10 @@
   "errands.reward": "Take {{money}}g",
   "errands.got-money": "Reward: {{money}}g",
   "errands.got-item": "Reward: {{item}}",
+  "errands.special": "Special orders",
+  "errands.special.goals": "Goals",
+  "errands.special.goal-done": "Done",
+  "errands.special.reward": "Collect the reward in the game's journal.",
 
   "storage.house": "Home",
   "storage.chest": "In a chest: {{place}}",

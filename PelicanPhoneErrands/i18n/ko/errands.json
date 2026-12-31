@@ -9,6 +9,7 @@
   "errands.accepted": "받은 의뢰",
   "errands.days-left": "{{days}}일 남음",
   "errands.last-day": "오늘까지",
+  "errands.no-deadline": "기한 없음",
   "errands.have": "있음",
   "errands.in-bag": "가방에 있어요",
   "errands.done": "완료",
@@ -20,6 +21,10 @@
   "errands.reward": "보상 {{money}}골드 받기",
   "errands.got-money": "보상 {{money}}골드",
   "errands.got-item": "보상 {{item}}",
+  "errands.special": "특별 의뢰",
+  "errands.special.goals": "해야 할 일",
+  "errands.special.goal-done": "완료",
+  "errands.special.reward": "보상은 게임의 일지에서 받을 수 있어요.",
 
   // 상자
   "storage.house": "집",
