@@ -283,8 +283,8 @@ internal sealed class PhonePages
         ChatMessage? saved = this.Chats.FindSaved(message);
         return new PhoneRow
         {
-            Text = this.Translation.Get(saved is null ? "chat.save-photo" : "chat.photo-saved"),
             Style = RowStyle.Pill,
+            PillIcon = saved is null ? PillIcon.Save : PillIcon.Saved,
             IsHighlighted = saved is not null,
             OnClick = () =>
             {

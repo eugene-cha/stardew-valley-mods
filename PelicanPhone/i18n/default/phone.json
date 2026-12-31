@@ -332,8 +332,6 @@
   "chat.other-replies": "Other replies",
   "chat.choose-reply": "Choose a reply",
   "chat.sent-item": "Sent {{item}}",
-  "chat.save-photo": "Save to album",
-  "chat.photo-saved": "Saved",
 
   // what villagers say to answers and photos
   "answer.warm.1": "Thanks for the reply! That made my day.",

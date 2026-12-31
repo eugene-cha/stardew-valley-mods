@@ -301,7 +301,7 @@ internal sealed class PhoneList
         if (row.Style != RowStyle.Pill)
             return (0, 0);
 
-        int width = (int)PhoneDraw.GetTextWidth(row.Text, PillScale) + 36 + (row.CursorIcon is null ? 0 : PillIconSize + Gap);
+        int width = row.PillIcon != PillIcon.None ? PillHeight : (int)PhoneDraw.GetTextWidth(row.Text, PillScale) + 36 + (row.CursorIcon is null ? 0 : PillIconSize + Gap);
         int x = Margin + Inset;
         if (index > 0 && rows[index - 1].Style == RowStyle.Pill)
         {
@@ -444,13 +444,19 @@ internal sealed class PhoneList
         PhoneDraw.Panel(b, pill, isHovered && row.OnClick is not null ? Color.Lerp(color, Theme.Accent, 0.12f) : color, Theme.IsPixel ? 12 : PillHeight / 2, this.Bounds);
         if (!this.IsInside(pill.Center.Y))
             return;
+        Color textColor = isChosen ? Color.White : Theme.Text;
+        if (row.PillIcon != PillIcon.None)
+        {
+            PhoneDraw.PillIcon(b, row.PillIcon, pill.Center, textColor);
+            return;
+        }
         int x = pill.X + 18;
         if (row.CursorIcon is { } icon)
         {
             PhoneDraw.Sprite(b, Game1.mouseCursors, icon, new Point(x + PillIconSize / 2, pill.Center.Y), PillIconSize);
             x += PillIconSize + Gap;
         }
-        PhoneDraw.Text(b, row.Text, x, pill.Center.Y, isChosen ? Color.White : Theme.Text, scale: PillScale);
+        PhoneDraw.Text(b, row.Text, x, pill.Center.Y, textColor, scale: PillScale);
     }
 
     private void DrawAction(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)

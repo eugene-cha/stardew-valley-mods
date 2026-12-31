@@ -44,6 +44,18 @@ internal enum RowStyle
     Cell
 }
 
+/// <summary>글 없이 아이콘만 있는 작은 버튼의 그림.</summary>
+internal enum PillIcon
+{
+    None,
+
+    /// <summary>사진첩에 저장.</summary>
+    Save,
+
+    /// <summary>저장됨.</summary>
+    Saved
+}
+
 /// <summary>휴대폰 화면의 한 줄.</summary>
 internal sealed class PhoneRow
 {
@@ -61,6 +73,9 @@ internal sealed class PhoneRow
 
     /// <summary>지금은 할 수 없는 일이라 <see cref="DetailIcon"/>을 흐리게 보여줄지.</summary>
     public bool IsFaded { get; init; }
+
+    /// <summary><see cref="RowStyle.Pill"/>을 글 대신 아이콘만 있는 둥근 버튼으로 그릴 때의 그림.</summary>
+    public PillIcon PillIcon { get; init; }
 
     /// <summary>글을 조금 작게 쓸지. 긴 본문에 쓴다.</summary>
     public bool IsSmall { get; init; }

@@ -470,8 +470,6 @@
   "chat.other-replies": "다른 답",
   "chat.choose-reply": "답장 고르기",
   "chat.sent-item": "{{item}} 보냈어요",
-  "chat.save-photo": "사진첩에 저장",
-  "chat.photo-saved": "저장됨",
 
   // 답이나 사진을 받은 주민의 말. 전용 글이 없는 주민은 공통 글을 쓴다
   // warm: 반가운 답에, cool: 시큰둥한 답에, eve와 birthday: 생일 답에, any: 사진에, me: 자기가 나온 사진에

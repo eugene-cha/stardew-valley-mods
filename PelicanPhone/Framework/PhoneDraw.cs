@@ -171,6 +171,16 @@ internal static class PhoneDraw
             Fill(b, new Rectangle(center.X - 11 + x * 2, center.Y - 11 + y * 2, width * 2, height * 2), color);
     }
 
+    /// <summary>저장(받침으로 내려오는 화살표)과 저장됨(체크)을 뜻하는 그림.</summary>
+    public static void PillIcon(SpriteBatch b, PillIcon icon, Point center, Color color)
+    {
+        (int, int, int, int)[] parts = icon == Framework.PillIcon.Save
+            ? new[] { (4, 0, 3, 4), (2, 4, 7, 1), (3, 5, 5, 1), (4, 6, 3, 1), (5, 7, 1, 1), (0, 7, 1, 3), (10, 7, 1, 3), (0, 10, 11, 1) }
+            : new[] { (0, 5, 1, 2), (1, 5, 1, 3), (2, 6, 1, 3), (3, 7, 1, 3), (4, 7, 1, 3), (5, 6, 1, 3), (6, 5, 1, 3), (7, 4, 1, 3), (8, 3, 1, 3), (9, 2, 1, 3), (10, 2, 1, 2) };
+        foreach ((int x, int y, int width, int height) in parts)
+            Fill(b, new Rectangle(center.X - 11 + x * 2, center.Y - 11 + y * 2, width * 2, height * 2), color);
+    }
+
     /// <summary>픽셀 그림을 키워 그리되 <paramref name="clip"/>에 걸치는 픽셀만 남긴다.</summary>
     public static void Pixels(SpriteBatch b, Texture2D texture, Rectangle source, int x, int y, float scale, Rectangle clip)
     {
