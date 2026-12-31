@@ -288,9 +288,20 @@ internal sealed class PhoneMenu : IClickableMenu
         void Reopen() => this.OpenChat(npcName, goBack);
 
         NPC? npc = Game1.getCharacterFromName(npcName);
-        List<PhoneRow> rows = this.Pages.OpenChat(npcName, () => this.KeepScroll(Reopen), this.BuildRows(Reopen, this.Extensions.ChatRows.Select(build => (Action<IPhoneScreen>)(screen => build(screen, npcName)))));
+        List<PhoneRow> rows = this.Pages.OpenChat(npcName, () => this.KeepScroll(Reopen), message => this.OpenChatPhoto(npcName, message, this.ReturnHere(Reopen)), this.BuildRows(Reopen, this.Extensions.ChatRows.Select(build => (Action<IPhoneScreen>)(screen => build(screen, npcName)))));
         List<PhoneRow> replies = npc is null ? new() : this.Pages.GetReplies(npc, receiver => this.OpenGiftChoices(receiver, Reopen, goBack), Reopen);
         this.Show(npc?.displayName ?? npcName, rows, goBack, npc, replies);
+    }
+
+    private void OpenChatPhoto(string npcName, ChatMessage message, Action goBack)
+    {
+        this.Show(this.Translation.Get("chat.photo"), this.Pages.GetChatPhoto(npcName, message, () => this.OpenChatPhoto(npcName, message, goBack)), goBack);
+    }
+
+    /// <summary>받은 사진을 사진첩에 저장하는 버튼.</summary>
+    internal PhoneRow GetSaveButton(ChatMessage message, Action onChanged)
+    {
+        return this.Pages.GetSaveButton(message, onChanged);
     }
 
     /// <summary>보낼 선물을 고른다. 보내면 대화방으로 간다.</summary>

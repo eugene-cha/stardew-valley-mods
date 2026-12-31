@@ -1,6 +1,7 @@
 {
   "app.errands": "Errands",
   "hud.last-day": "Requests due today: {{names}}",
+  "hud.special-board": "New special orders are on the board",
 
   // Requests
   "errands.board": "Town board",
@@ -21,6 +22,8 @@
   "errands.got-money": "Reward: {{money}}g",
   "errands.got-item": "Reward: {{item}}",
   "errands.special": "Special orders",
+  "errands.special-board": "Special orders board",
+  "errands.special.accept": "Accept it at the special orders board in town. You can take one a week.",
   "errands.special.goals": "Goals",
   "errands.special.goal-done": "Done",
   "errands.special.reward": "Collect the reward in the game's journal.",

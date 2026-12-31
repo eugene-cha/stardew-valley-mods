@@ -72,6 +72,9 @@ internal sealed class ChatLog
     /// <summary>주민마다 남겨둘 말풍선 수. 넘으면 오래된 것부터 지운다.</summary>
     public const int MaxMessages = 40;
 
+    /// <summary>안부에 답할 수 있는 날 수. 날씨, 축제, 생일 이야기는 그날에만 답한다.</summary>
+    private const int DaysToAnswerHello = 3;
+
     private readonly SavedData<PhoneState> State;
     private readonly SavedData<PhotoState> Photos;
 
@@ -148,10 +151,11 @@ internal sealed class ChatLog
         this.Add(npcName, new ChatMessage { FromMe = true, Text = text, Photo = photo });
     }
 
-    /// <summary>아직 답하지 않은 연락.</summary>
+    /// <summary>아직 답하지 않은 연락. 너무 오래되어 답하기 어색하면 없다.</summary>
     public ChatMessage? GetTopicMessage(string npcName)
     {
-        return this.GetChat(npcName).LastOrDefault(message => message.Topic is not null);
+        return this.GetChat(npcName).LastOrDefault(message => message.Topic is not null
+            && Game1.Date.TotalDays - message.Day < (message.Topic == "hello" ? DaysToAnswerHello : 1));
     }
 
     public void ClearTopic(string npcName)
@@ -181,6 +185,12 @@ internal sealed class ChatLog
     public ChatMessage? FindSaved(ChatMessage message)
     {
         return this.LoadPhotos().Received.Find(saved => saved.Day == message.Day && saved.Time == message.Time && saved.Photo!.IsSame(message.Photo!));
+    }
+
+    /// <summary>사진첩의 받은 사진이 아직 대화방에도 있는지. 오래됐거나 소식에서 저장한 사진은 없다.</summary>
+    public bool IsInChat(string npcName, ChatMessage saved)
+    {
+        return this.GetChat(npcName).Any(message => message.Photo is not null && message.Day == saved.Day && message.Time == saved.Time && message.Photo.IsSame(saved.Photo!));
     }
 
     /// <summary>사진첩에서 지운다.</summary>

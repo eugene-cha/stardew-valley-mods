@@ -19,6 +19,9 @@ internal sealed class Errands
     /// <summary>의뢰 앱을 마지막으로 열어 본 날의 저장 위치.</summary>
     private readonly string SeenKey;
 
+    /// <summary>본 특별 의뢰의 저장 위치.</summary>
+    private readonly string SeenOrdersKey;
+
     private readonly ITranslationHelper Translation;
     private readonly IPelicanPhoneApi Phone;
     private readonly HelpWantedBoard? HelpWanted;
@@ -26,6 +29,7 @@ internal sealed class Errands
     public Errands(string modId, ITranslationHelper translation, IPelicanPhoneApi phone, HelpWantedBoard? helpWanted)
     {
         this.SeenKey = $"{modId}/SeenDay";
+        this.SeenOrdersKey = $"{modId}/SeenOrders";
         this.Translation = translation;
         this.Phone = phone;
         this.HelpWanted = helpWanted;
@@ -51,10 +55,21 @@ internal sealed class Errands
         return Game1.player.team.specialOrders.Where(order => !order.IsHidden()).ToList();
     }
 
-    /// <summary>앱 아이콘에 보여줄 수: 오늘 아직 보지 않은 의뢰, 끝낼 수 있는 의뢰, 받을 보상.</summary>
+    /// <summary>마을의 특별 의뢰 게시판에서 받을 수 있는 의뢰. 이번 주에 하나를 받았으면 더 받을 수 없다.</summary>
+    public static List<SpecialOrder> GetNewSpecialOrders()
+    {
+        FarmerTeam team = Game1.player.team;
+        return SpecialOrder.IsSpecialOrdersBoardUnlocked() && !team.acceptedSpecialOrderTypes.Contains("")
+            ? team.availableSpecialOrders.Where(order => order.orderType.Value == "").ToList()
+            : new List<SpecialOrder>();
+    }
+
+    /// <summary>앱 아이콘에 보여줄 수: 아직 보지 않은 의뢰와 특별 의뢰, 끝낼 수 있는 의뢰, 받을 보상.</summary>
     public int CountNews()
     {
-        int count = this.GetAccepted().Count(quest => quest.HasMoneyReward() || CanFinish(quest));
+        Game1.player.modData.TryGetValue(this.SeenOrdersKey, out string? seenOrders);
+        int count = this.GetAccepted().Count(quest => quest.HasMoneyReward() || CanFinish(quest))
+            + GetNewSpecialOrders().Count(order => seenOrders?.Split(',').Contains(order.questKey.Value) != true);
         bool isSeen = Game1.player.modData.TryGetValue(this.SeenKey, out string? day) && day == Game1.Date.TotalDays.ToString();
         return isSeen ? count : count + this.GetNew().Count;
     }
@@ -62,6 +77,7 @@ internal sealed class Errands
     public void MarkSeen()
     {
         Game1.player.modData[this.SeenKey] = Game1.Date.TotalDays.ToString();
+        Game1.player.modData[this.SeenOrdersKey] = string.Join(',', GetNewSpecialOrders().Select(order => order.questKey.Value));
     }
 
     /// <summary>오늘이 지나면 사라지는 의뢰.</summary>

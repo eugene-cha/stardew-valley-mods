@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.24.1</Version>
+    <Version>0.25.0</Version>
     <RootNamespace>EugeneCha.PelicanPhone</RootNamespace>
   </PropertyGroup>
 

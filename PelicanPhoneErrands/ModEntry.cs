@@ -2,6 +2,7 @@ using EugeneCha.PelicanPhoneErrands.Framework;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
+using StardewValley;
 
 namespace EugeneCha.PelicanPhoneErrands;
 
@@ -27,6 +28,13 @@ internal sealed class ModEntry : Mod
         phone.AddTasks(pages.BuildTasks);
         phone.AddChatRows(pages.BuildChat);
         phone.AddReminder(this.GetLastDayText);
+
+        // 특별 의뢰 게시판은 월요일마다 바뀐다
+        this.Helper.Events.GameLoop.DayStarted += (_, _) =>
+        {
+            if (Game1.Date.DayOfMonth % 7 == 1 && Errands.GetNewSpecialOrders().Count > 0)
+                phone.Notify(translation.Get("hud.special-board"));
+        };
     }
 
     /// <summary>오늘이 마지막인 의뢰를 알리는 말.</summary>

@@ -35,6 +35,7 @@ internal sealed class PhoneList
     private const int StepButtonSize = 48;
     private const int StepValueWidth = 148;
     private const int CellsPerRow = 7;
+    private const int ThumbnailsPerRow = 3;
     private const int HeartWidth = 26;
 
     /// <summary>스크롤한 뒤 막대를 보여주는 시간(밀리초).</summary>
@@ -131,7 +132,7 @@ internal sealed class PhoneList
 
             // 이어지는 버튼은 자리가 있으면 바로 앞 버튼의 옆에 놓는다
             (int left, int buttonWidth) = this.GetButtonPlace(rows, i);
-            if (row.Style is RowStyle.Pill or RowStyle.Action or RowStyle.Cell && previous?.Style == row.Style && this.Entries[^1].X < left)
+            if (row.Style is RowStyle.Pill or RowStyle.Action or RowStyle.Cell or RowStyle.Thumbnail && previous?.Style == row.Style && this.Entries[^1].X < left)
                 y = this.Entries[^1].Y;
 
             Entry entry = this.Arrange(row, y) with
@@ -214,6 +215,9 @@ internal sealed class PhoneList
                     break;
                 case RowStyle.Photo:
                     this.DrawPhoto(b, entry, area);
+                    break;
+                case RowStyle.Thumbnail:
+                    this.DrawThumbnail(b, row, area, isHovered);
                     break;
                 case RowStyle.Button:
                     this.DrawButton(b, row, area, Theme.Accent, Color.White, isHovered);
@@ -298,6 +302,13 @@ internal sealed class PhoneList
             int cellWidth = (this.Bounds.Width - ButtonMargin * 2 - Gap * (CellsPerRow - 1)) / CellsPerRow;
             return (ButtonMargin + (cellWidth + Gap) * ((index - first) % CellsPerRow), cellWidth);
         }
+        if (row.Style == RowStyle.Thumbnail)
+        {
+            int size = Photo.GetImageArea(0, 0, Photo.ThumbnailUnit).Width;
+            int left = (this.Bounds.Width - size * ThumbnailsPerRow - Gap * (ThumbnailsPerRow - 1)) / 2;
+            int next = index > 0 && rows[index - 1].Style == RowStyle.Thumbnail ? this.Entries[^1].X + size + Gap : left;
+            return (next + size > this.Bounds.Width - left ? left : next, size);
+        }
         if (row.Style != RowStyle.Pill)
             return (0, 0);
 
@@ -327,6 +338,8 @@ internal sealed class PhoneList
                 return new Entry(row, Array.Empty<string>(), "", y, Math.Max(DateHeight, LineHeight));
             case RowStyle.Photo:
                 return new Entry(row, Array.Empty<string>(), "", y, Photo.GetImageArea(0, 0, 2).Height + PhotoGap);
+            case RowStyle.Thumbnail:
+                return new Entry(row, Array.Empty<string>(), "", y, Photo.GetImageArea(0, 0, Photo.ThumbnailUnit).Height + Gap);
             case RowStyle.Button or RowStyle.Choice or RowStyle.Action or RowStyle.Cell:
                 return new Entry(row, Array.Empty<string>(), "", y, ButtonHeight + Gap);
             case RowStyle.Pill:
@@ -420,6 +433,16 @@ internal sealed class PhoneList
         if (Theme.IsPixel)
             return;
         PhoneDraw.CornerMask(b, Photo.GetImageArea(frame.X, frame.Y, 2), background, 16, this.Bounds);
+    }
+
+    private void DrawThumbnail(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)
+    {
+        Rectangle image = Photo.GetImageArea(0, 0, Photo.ThumbnailUnit);
+        row.Photo!.Draw(b, area.X - image.X, area.Y - image.Y, Photo.ThumbnailUnit, this.Bounds, Theme.Screen);
+        image = new Rectangle(area.X, area.Y, image.Width, image.Height);
+        if (isHovered)
+            PhoneDraw.Fill(b, Rectangle.Intersect(image, this.Bounds), Color.White * 0.2f);
+        PhoneDraw.CornerMask(b, image, Theme.Screen, 12, this.Bounds);
     }
 
     /// <summary>오른쪽에 보여줄 말의 폭.</summary>

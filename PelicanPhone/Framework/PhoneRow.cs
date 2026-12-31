@@ -22,6 +22,9 @@ internal enum RowStyle
     /// <summary>폭을 가득 채운 사진.</summary>
     Photo,
 
+    /// <summary>사진첩의 격자에 세 장씩 놓는 작은 사진.</summary>
+    Thumbnail,
+
     /// <summary>누르는 버튼.</summary>
     Button,
 

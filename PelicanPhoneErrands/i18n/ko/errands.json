@@ -1,6 +1,7 @@
 {
   "app.errands": "의뢰",
   "hud.last-day": "오늘까지인 의뢰: {{names}}",
+  "hud.special-board": "특별 의뢰 게시판에 새 의뢰가 붙었어요",
 
   // 의뢰
   "errands.board": "마을 게시판",
@@ -22,6 +23,8 @@
   "errands.got-money": "보상 {{money}}골드",
   "errands.got-item": "보상 {{item}}",
   "errands.special": "특별 의뢰",
+  "errands.special-board": "특별 의뢰 게시판",
+  "errands.special.accept": "마을의 특별 의뢰 게시판에서 일주일에 하나만 받을 수 있어요.",
   "errands.special.goals": "해야 할 일",
   "errands.special.goal-done": "완료",
   "errands.special.reward": "보상은 게임의 일지에서 받을 수 있어요.",

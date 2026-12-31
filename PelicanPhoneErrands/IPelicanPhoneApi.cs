@@ -83,6 +83,10 @@ public interface IPhoneScreen
 
     void AddPhoto(string photo, Action? onClick = null);
 
+    /// <summary>주민의 사진을 사진첩에 저장하거나 빼는 작은 아이콘 버튼. <see cref="AddSmallButton"/>과 이어서 부르면 옆에 놓인다.</summary>
+    /// <param name="text">사진과 함께 남길 글.</param>
+    void AddSaveButton(string photo, string text, int day, int time);
+
     /// <summary>다음 화면을 연다. 뒤로 가면 지금 화면으로 온다.</summary>
     void Open(string title, Action<IPhoneScreen> build);
 

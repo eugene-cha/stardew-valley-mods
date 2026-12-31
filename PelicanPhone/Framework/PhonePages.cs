@@ -234,8 +234,9 @@ internal sealed class PhonePages
 
     /// <summary>한 주민과의 대화방을 열고 읽음 처리한다.</summary>
     /// <param name="onPhotoSaved">사진을 사진첩에 저장하거나 뺀 뒤 할 일.</param>
+    /// <param name="onPhotoOpened">사진을 눌렀을 때 할 일.</param>
     /// <param name="extraRows">다른 모드가 말풍선 아래에 더한 내용.</param>
-    public List<PhoneRow> OpenChat(string npcName, Action onPhotoSaved, List<PhoneRow> extraRows)
+    public List<PhoneRow> OpenChat(string npcName, Action onPhotoSaved, Action<ChatMessage> onPhotoOpened, List<PhoneRow> extraRows)
     {
         this.Chats.MarkRead(npcName);
 
@@ -256,7 +257,7 @@ internal sealed class PhonePages
             string? time = isLast ? this.Text.FormatTime(message.Time) : null;
 
             if (message.Photo is not null)
-                rows.Add(new PhoneRow { Photo = message.Photo, Style = RowStyle.Photo });
+                rows.Add(new PhoneRow { Photo = message.Photo, Style = RowStyle.Photo, OnClick = () => onPhotoOpened(message) });
             if (message.Photo is not null && !message.FromMe)
                 rows.Add(this.GetSaveButton(message, onPhotoSaved));
             if (message.Text == "")
@@ -278,7 +279,7 @@ internal sealed class PhonePages
     }
 
     /// <summary>받은 사진을 사진첩에 저장하는 버튼. 저장한 뒤 다시 누르면 사진첩에서 뺀다.</summary>
-    private PhoneRow GetSaveButton(ChatMessage message, Action onChanged)
+    public PhoneRow GetSaveButton(ChatMessage message, Action onChanged)
     {
         ChatMessage? saved = this.Chats.FindSaved(message);
         return new PhoneRow
@@ -295,6 +296,23 @@ internal sealed class PhonePages
                 onChanged();
             }
         };
+    }
+
+    /// <summary>대화방에서 누른 사진 한 장. 사진첩에 저장하지 않아도 배경화면으로 쓸 수 있다.</summary>
+    /// <param name="onChanged">저장하거나 배경화면을 바꾼 뒤 할 일.</param>
+    public List<PhoneRow> GetChatPhoto(string npcName, ChatMessage message, Action onChanged)
+    {
+        var rows = new List<PhoneRow>
+        {
+            new() { Text = message.FromMe ? Game1.player.Name : GetDisplayName(npcName), Detail = PhoneText.FormatDate(message.Day), Style = RowStyle.Header, Npc = message.FromMe ? null : Game1.getCharacterFromName(npcName) },
+            new() { Photo = message.Photo, Style = RowStyle.Photo }
+        };
+        if (!message.FromMe)
+            rows.Add(this.GetSaveButton(message, onChanged));
+        if (message.Text != "")
+            rows.Add(new PhoneRow { Text = message.Text });
+        rows.Add(this.GetWallpaperButton(message.Photo!, onChanged));
+        return rows;
     }
 
     /// <summary>대화방 아래에 놓는 답 고르기와 선물하기.</summary>
@@ -328,7 +346,7 @@ internal sealed class PhonePages
         return name.Length > 0 && name[^1] is >= '가' and <= '힣' ? name + ((name[^1] - '가') % 28 > 0 ? "을" : "를") : name;
     }
 
-    /// <summary>저장한 받은 사진과 내가 찍은 사진 목록.</summary>
+    /// <summary>저장한 받은 사진과 내가 찍은 사진을 계절마다 나눠 격자로 보여준다.</summary>
     public List<PhoneRow> GetAlbum(Action<string, ChatMessage> onOpen, Action onFiltered)
     {
         List<(string NpcName, ChatMessage Message)> photos = this.Chats.GetPhotos();
@@ -337,17 +355,23 @@ internal sealed class PhonePages
 
         List<PhoneRow> rows = this.GetFilters("album.filter", AlbumFilters, this.AlbumFilter, i => this.AlbumFilter = i, onFiltered);
         string filter = AlbumFilters[this.AlbumFilter];
-        List<PhoneRow> shown = photos
+        var seasons = photos
             .Where(entry => filter == "all" || entry.Message.FromMe == (filter == "mine"))
-            .Select(entry => new PhoneRow
-            {
-                Text = GetPhotoTitle(entry.NpcName, entry.Message),
-                SubText = PhoneText.FormatDate(entry.Message.Day),
-                Photo = entry.Message.Photo,
-                OnClick = () => onOpen(entry.NpcName, entry.Message)
-            })
+            .GroupBy(entry => entry.Message.Day / WorldDate.DaysPerMonth)
             .ToList();
-        rows.AddRange(shown.Count > 0 ? shown : this.Message($"album.filter.{filter}.none"));
+        if (seasons.Count == 0)
+            rows.AddRange(this.Message($"album.filter.{filter}.none"));
+        foreach (var season in seasons)
+        {
+            WorldDate date = WorldDate.ForDaysPlayed(season.Key * WorldDate.DaysPerMonth);
+            rows.Add(new PhoneRow { Text = this.Translation.Get("album.season", new { year = date.Year, season = this.Translation.Get($"settings.season.{date.SeasonKey}") }), Style = RowStyle.Header });
+            rows.AddRange(season.Select(entry => new PhoneRow
+            {
+                Photo = entry.Message.Photo,
+                Style = RowStyle.Thumbnail,
+                OnClick = () => onOpen(entry.NpcName, entry.Message)
+            }));
+        }
         return rows;
     }
 
@@ -379,15 +403,17 @@ internal sealed class PhonePages
     /// <param name="onWallpaperChanged">배경화면으로 정하거나 해제한 뒤 할 일.</param>
     public List<PhoneRow> GetPhoto(string npcName, ChatMessage message, Action onWallpaperChanged, Action onOpenChat, Action onDelete)
     {
-        return new List<PhoneRow>
+        var rows = new List<PhoneRow>
         {
             new() { Text = GetDisplayName(npcName), Detail = PhoneText.FormatDate(message.Day), Style = RowStyle.Header, Npc = Game1.getCharacterFromName(npcName) },
             new() { Photo = message.Photo, Style = RowStyle.Photo },
             new() { Text = message.Text },
-            this.GetWallpaperButton(message.Photo!, onWallpaperChanged),
-            new() { Text = this.Translation.Get("album.open-chat"), Style = RowStyle.Button, OnClick = onOpenChat },
-            new() { Text = this.Translation.Get("album.delete"), Style = RowStyle.Button, OnClick = onDelete }
+            this.GetWallpaperButton(message.Photo!, onWallpaperChanged)
         };
+        if (this.Chats.IsInChat(npcName, message))
+            rows.Add(new PhoneRow { Text = this.Translation.Get("album.open-chat"), Style = RowStyle.Button, OnClick = onOpenChat });
+        rows.Add(new PhoneRow { Text = this.Translation.Get("album.delete"), Style = RowStyle.Button, OnClick = onDelete });
+        return rows;
     }
 
     /// <summary>카메라로 찍은 사진 한 장.</summary>

@@ -36,6 +36,9 @@ public sealed class Photo
     public const int Height = 160;
 
     public const int Border = 7;
+
+    /// <summary>격자에 놓는 사진의 크기. 게임 그림의 한 픽셀이 화면의 한 픽셀이 되어 뭉개지지 않는다.</summary>
+    public const float ThumbnailUnit = 2f / 3;
     private const int WallHeight = 28;
 
     /// <summary>카메라 사진에서 보여줄 범위 (게임 그림의 픽셀 단위).</summary>
@@ -179,13 +182,13 @@ public sealed class Photo
     }
 
     /// <summary>테두리가 있는 사진을 그린다.</summary>
-    /// <param name="unit">1이면 작은 사진, 2면 큰 사진.</param>
+    /// <param name="unit">1이면 작은 사진, 2면 큰 사진, <see cref="ThumbnailUnit"/>이면 사진첩의 격자에 놓는 사진.</param>
     /// <param name="clip">이 밖으로는 그리지 않는다. 테두리의 한두 픽셀은 넘칠 수 있다.</param>
     /// <param name="borderColor">테두리의 색. 없으면 흰색.</param>
-    public void Draw(SpriteBatch b, int x, int y, int unit, Rectangle clip, Color? borderColor = null)
+    public void Draw(SpriteBatch b, int x, int y, float unit, Rectangle clip, Color? borderColor = null)
     {
-        int border = Border * unit;
-        var frame = new Rectangle(x, y, Width * unit, Height * unit);
+        int border = GetBorder(unit);
+        var frame = new Rectangle(x, y, (int)(Width * unit), (int)(Height * unit));
         Rectangle area = GetImageArea(x, y, unit);
         Rectangle visible = Rectangle.Intersect(area, clip);
         if (visible.Height > 0)
@@ -203,10 +206,15 @@ public sealed class Photo
     }
 
     /// <summary>테두리를 뺀 그림의 자리.</summary>
-    public static Rectangle GetImageArea(int x, int y, int unit)
+    public static Rectangle GetImageArea(int x, int y, float unit)
     {
-        int border = Border * unit;
-        return new Rectangle(x + border, y + border, Width * unit - border * 2, Height * unit - border * 2);
+        int border = GetBorder(unit);
+        return new Rectangle(x + border, y + border, (int)(Width * unit) - border * 2, (int)(Height * unit) - border * 2);
+    }
+
+    private static int GetBorder(float unit)
+    {
+        return (int)Math.Ceiling(Border * unit);
     }
 
     /// <summary>배경화면으로 쓸 수 있게 세로로 긴 화면을 채워 그린다.</summary>
@@ -230,7 +238,7 @@ public sealed class Photo
         };
     }
 
-    private void DrawScene(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
+    private void DrawScene(SpriteBatch b, Rectangle area, float unit, Rectangle clip)
     {
         if (this.Kind == Scene.Camera)
         {
@@ -260,7 +268,7 @@ public sealed class Photo
         return new Rectangle(x, y, width, height);
     }
 
-    private void DrawCamera(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
+    private void DrawCamera(SpriteBatch b, Rectangle area, float unit, Rectangle clip)
     {
         Texture2D? image = this.File is null ? null : PhotoFiles.Load(this.File);
         if (image is null)
@@ -280,7 +288,7 @@ public sealed class Photo
             PhoneDraw.Pixels(b, image, GetFrame(new Point(this.FocusX, this.FocusY), new Point(image.Width, image.Height)), area.X, area.Y, 1.5f * unit, clip);
     }
 
-    private void DrawSelfie(SpriteBatch b, Rectangle area, int unit, Rectangle clip, bool hasPlace)
+    private void DrawSelfie(SpriteBatch b, Rectangle area, float unit, Rectangle clip, bool hasPlace)
     {
         if (hasPlace)
             this.Place!.Draw(b, area, 1.5f * unit, clip);
@@ -301,7 +309,7 @@ public sealed class Photo
             this.DrawFace(b, this.Friend, area.Center.X + shift, area.Bottom, scale, clip);
         if (this.Npc is not null)
             this.DrawFace(b, this.Npc, area.Center.X - shift, area.Bottom, scale, clip);
-        this.DrawItem(b, area.Right - 60 * unit, area.Bottom - 54 * unit, 3 * unit, clip);
+        this.DrawItem(b, area.Right - (int)(60 * unit), area.Bottom - (int)(54 * unit), 3 * unit, clip);
     }
 
     private void DrawFace(SpriteBatch b, NPC npc, int centerX, int bottom, float scale, Rectangle clip)
@@ -310,7 +318,7 @@ public sealed class Photo
         PhoneDraw.Pixels(b, npc.Portrait, face, centerX - (int)(32 * scale), bottom - (int)(64 * scale), scale, clip);
     }
 
-    private void DrawSnapshot(SpriteBatch b, Rectangle area, int unit, Rectangle clip, PhotoPlace place)
+    private void DrawSnapshot(SpriteBatch b, Rectangle area, float unit, Rectangle clip, PhotoPlace place)
     {
         place.Draw(b, area, (this.IsClose ? 2 : 1.5f) * unit, clip, (tile, scale) =>
         {
@@ -340,13 +348,13 @@ public sealed class Photo
         PhoneDraw.Pixels(b, npc.Sprite.Texture, source, x, tile.Y + (int)((14 - height) * scale), scale, clip);
     }
 
-    private void DrawHome(SpriteBatch b, Rectangle area, int unit, Rectangle clip, NPC npc)
+    private void DrawHome(SpriteBatch b, Rectangle area, float unit, Rectangle clip, NPC npc)
     {
         // 같은 주민의 집은 늘 같은 모습이다
-        int scale = 3 * unit;
+        int scale = (int)(3 * unit);
         int wall = Pick(Walls);
         Texture2D rooms = Game1.content.Load<Texture2D>("Maps/walls_and_floors");
-        int floorY = area.Bottom - (area.Height > area.Width ? 62 * unit : area.Height - WallHeight * scale);
+        int floorY = area.Bottom - (area.Height > area.Width ? (int)(62 * unit) : area.Height - WallHeight * scale);
         for (int x = area.X; x < area.Right; x += 16 * scale)
         {
             // 벽지 한 장보다 벽이 높으면 위쪽 무늬를 이어 붙인다
@@ -359,29 +367,29 @@ public sealed class Photo
 
         // 주민과, 선물을 올려둔 탁자
         var body = new Rectangle(0, 0, npc.Sprite.SpriteWidth, npc.Sprite.SpriteHeight);
-        int feetY = area.Bottom - 20 * unit;
-        PhoneDraw.Pixels(b, npc.Sprite.Texture, body, area.Center.X - 63 * unit, feetY - body.Height * scale, scale, clip);
+        int feetY = area.Bottom - (int)(20 * unit);
+        PhoneDraw.Pixels(b, npc.Sprite.Texture, body, area.Center.X - (int)(63 * unit), feetY - body.Height * scale, scale, clip);
 
         if (this.ItemId is null)
             return;
         ParsedItemData table = ItemRegistry.GetDataOrErrorItem("(F)1391");
         Rectangle tableSource = table.GetSourceRect();
-        int tableX = area.Center.X + 13 * unit;
+        int tableX = area.Center.X + (int)(13 * unit);
         int tableY = feetY - tableSource.Height * scale;
         PhoneDraw.Pixels(b, table.GetTexture(), tableSource, tableX, tableY, scale, clip);
         this.DrawItem(b, tableX, tableY - 6 * scale, scale, clip);
     }
 
-    private void DrawGift(SpriteBatch b, Rectangle area, int unit, Rectangle clip)
+    private void DrawGift(SpriteBatch b, Rectangle area, float unit, Rectangle clip)
     {
-        int centerY = area.Height > area.Width ? area.Bottom - 80 * unit : area.Center.Y;
+        int centerY = area.Height > area.Width ? area.Bottom - (int)(80 * unit) : area.Center.Y;
         if (this.Place?.Exists() == true)
             this.Place.Draw(b, area, 3 * unit, clip);
         else
-            this.DrawFloor(b, Game1.content.Load<Texture2D>("Maps/walls_and_floors"), area, 3 * unit, clip);
-        var shadow = new Rectangle(area.Center.X - 36 * unit, centerY + 36 * unit, 72 * unit, 12 * unit);
+            this.DrawFloor(b, Game1.content.Load<Texture2D>("Maps/walls_and_floors"), area, (int)(3 * unit), clip);
+        var shadow = new Rectangle(area.Center.X - (int)(36 * unit), centerY + (int)(36 * unit), (int)(72 * unit), (int)(12 * unit));
         PhoneDraw.Fill(b, Rectangle.Intersect(shadow, clip), Color.Black * 0.25f);
-        this.DrawItem(b, area.Center.X - 48 * unit, centerY - 48 * unit, 6 * unit, clip);
+        this.DrawItem(b, area.Center.X - (int)(48 * unit), centerY - (int)(48 * unit), 6 * unit, clip);
     }
 
     private void DrawFloor(SpriteBatch b, Texture2D rooms, Rectangle area, int scale, Rectangle clip)

@@ -77,5 +77,7 @@ internal sealed class NewsPages
             }, isActive: post.Liked);
         }
         screen.AddSmallButton(this.Translation.Get("news.count", new { count = VillageNews.GetComments(post).Count }), onClick: onClick);
+        if (!isMine && post.Photo is not null)
+            screen.AddSaveButton(post.Photo, post.Text, post.Day, post.Time);
     }
 }

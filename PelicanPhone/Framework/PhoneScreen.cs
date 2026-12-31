@@ -43,6 +43,11 @@ public sealed class PhoneScreen : IPhoneScreen
         this.Rows.Add(new PhoneRow { Photo = Photo.Parse(photo), Style = RowStyle.Photo, OnClick = onClick });
     }
 
+    public void AddSaveButton(string photo, string text, int day, int time)
+    {
+        this.Rows.Add(this.Menu.GetSaveButton(new ChatMessage { Photo = Photo.Parse(photo), Text = text, Day = day, Time = time }, this.Refresh));
+    }
+
     public void Open(string title, Action<IPhoneScreen> build)
     {
         this.Menu.OpenScreen(title, build, this.Reopen);

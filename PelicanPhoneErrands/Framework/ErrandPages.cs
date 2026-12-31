@@ -22,7 +22,7 @@ internal sealed class ErrandPages
         this.Errands = errands;
     }
 
-    /// <summary>받은 의뢰와 특별 의뢰, 게시판의 새 의뢰.</summary>
+    /// <summary>받은 의뢰와 특별 의뢰, 두 게시판의 새 의뢰.</summary>
     public void BuildApp(IPhoneScreen screen)
     {
         this.Errands.MarkSeen();
@@ -35,15 +35,8 @@ internal sealed class ErrandPages
         foreach (Quest quest in accepted)
             this.AddAccepted(screen, quest, storages);
 
-        List<SpecialOrder> orders = Errands.GetSpecialOrders();
-        if (orders.Count > 0)
-            screen.AddHeader(this.Translation.Get("errands.special"));
-        foreach (SpecialOrder order in orders)
-        {
-            string? goal = GetGoals(order).Where(goal => !goal.Objective.IsComplete()).Select(goal => $"{goal.Objective.GetCount()}/{goal.Objective.GetMaxCount()} {goal.Text}").FirstOrDefault();
-            screen.AddRow(order.GetName(), goal, this.GetDeadline(order), Errands.GetClient(order)?.Name,
-                onClick: () => screen.Open(this.Translation.Get("errands.special"), page => this.BuildSpecialOrder(page, order)));
-        }
+        this.AddSpecialOrders(screen, "errands.special", Errands.GetSpecialOrders(), isAccepted: true);
+        this.AddSpecialOrders(screen, "errands.special-board", Errands.GetNewSpecialOrders(), isAccepted: false);
 
         screen.AddHeader(this.Translation.Get("errands.board"));
         List<Quest> offers = this.Errands.GetNew();
@@ -91,12 +84,27 @@ internal sealed class ErrandPages
         });
     }
 
+    private void AddSpecialOrders(IPhoneScreen screen, string titleKey, List<SpecialOrder> orders, bool isAccepted)
+    {
+        if (orders.Count > 0)
+            screen.AddHeader(this.Translation.Get(titleKey));
+        foreach (SpecialOrder order in orders)
+        {
+            string? goal = GetGoals(order).Where(goal => !goal.Objective.IsComplete()).Select(goal => $"{goal.Objective.GetCount()}/{goal.Objective.GetMaxCount()} {goal.Text}").FirstOrDefault();
+            screen.AddRow(order.GetName(), isAccepted ? goal : FormatDescription(order.GetDescription()), this.GetDeadline(order), Errands.GetClient(order)?.Name,
+                onClick: () => screen.Open(this.Translation.Get("errands.special"), page => this.BuildSpecialOrder(page, order, isAccepted)));
+        }
+    }
+
     /// <summary>특별 의뢰 하나와 할 일마다의 진행 상황.</summary>
-    private void BuildSpecialOrder(IPhoneScreen screen, SpecialOrder order)
+    /// <param name="isAccepted">받은 의뢰인지. 아니면 어디서 받는지 알려준다.</param>
+    private void BuildSpecialOrder(IPhoneScreen screen, SpecialOrder order, bool isAccepted)
     {
         screen.AddHeader(order.GetName(), detail: this.GetDeadline(order), npcName: Errands.GetClient(order)?.Name);
         screen.AddRow(FormatDescription(order.GetDescription()));
-        if (order.HasMoneyReward())
+        if (!isAccepted)
+            screen.AddRow(this.Translation.Get("errands.special.accept"), isHighlighted: true);
+        else if (order.HasMoneyReward())
             screen.AddRow(this.Translation.Get("errands.special.reward"), isHighlighted: true);
         screen.AddHeader(this.Translation.Get("errands.special.goals"));
         foreach ((OrderObjective objective, string text) in GetGoals(order))
