@@ -14,14 +14,16 @@ internal sealed class Letters
     private readonly IModHelper Helper;
     private readonly Lines Lines;
     private readonly Memory Memory;
+    private readonly Bond Bond;
 
-    public Letters(string modId, Night night, IModHelper helper, Lines lines, Memory memory)
+    public Letters(string modId, Night night, IModHelper helper, Lines lines, Memory memory, Bond bond)
     {
         this.ModId = modId;
         this.Night = night;
         this.Helper = helper;
         this.Lines = lines;
         this.Memory = memory;
+        this.Bond = bond;
     }
 
     public void InvalidateMail()
@@ -43,13 +45,17 @@ internal sealed class Letters
     {
         MemoryState state = this.Memory.Get();
         int tomorrow = Game1.Date.TotalDays + 1;
-        if (tomorrow - state.LastLetterDay < MinDaysBetween || !this.Night.RollLetter(Game1.random))
+        // 함께 밤을 보낸 다음 날에는 꼭 온다
+        bool isMorningAfter = state.LastNightDay == Game1.Date.TotalDays;
+        if (!isMorningAfter && (tomorrow - state.LastLetterDay < MinDaysBetween || !this.Night.RollLetter(Game1.random)))
             return;
         if (Night.GetStranger() is not { } stranger || Night.IsKeptAway(stranger))
             return;
 
         // 첫 편지는 자신을 알리는 글로 시작한다
-        var picked = state.Letters.Count == 0 ? this.Lines.PickFrom("letter.first.") : this.Lines.Pick("letter", this.GetSituations(state).ToArray());
+        var picked = isMorningAfter ? this.Lines.PickFrom("letter.morning.")
+            : state.Letters.Count == 0 ? this.Lines.PickFrom("letter.first.")
+            : this.Lines.Pick("letter", this.GetSituations(state).ToArray());
         if (picked is not { } line)
             return;
 
@@ -67,6 +73,10 @@ internal sealed class Letters
         int today = Game1.Date.TotalDays;
         yield return Game1.currentSeason;
         yield return "gift";
+        foreach (int stage in Enumerable.Range(1, this.Bond.Stage))
+            yield return $"stage{stage}";
+        if (state.LastRefusedDay == today)
+            yield return "refused";
         if (Game1.timeOfDay >= 2400)
             yield return "late";
         if (Game1.timeOfDay < 2000)

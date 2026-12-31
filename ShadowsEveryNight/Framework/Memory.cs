@@ -25,6 +25,17 @@ internal sealed class MemoryState
 
     /// <summary>그날 밤 마지막으로 있던 바깥의 이름.</summary>
     public string? LastPlace { get; set; }
+
+    /// <summary>답을 고르며 쌓인 가까움. 단계는 <see cref="Bond.Stage"/>가 정한다.</summary>
+    public int Closeness { get; set; }
+
+    /// <summary>마지막으로 답을 고른 날, 밀어낸 날, 함께 밤을 보낸 날.</summary>
+    public int LastAskDay { get; set; } = -10;
+    public int LastRefusedDay { get; set; } = -10;
+    public int LastNightDay { get; set; } = -10;
+
+    /// <summary>배우자나 연인이 수상한 사람 이야기를 마지막으로 한 날.</summary>
+    public int LastWitnessDay { get; set; } = -10;
 }
 
 /// <summary><see cref="MemoryState"/>를 플레이어의 <c>modData</c>에 읽고 쓴다.</summary>

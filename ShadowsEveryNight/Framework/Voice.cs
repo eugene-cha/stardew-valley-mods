@@ -22,6 +22,7 @@ internal sealed class Voice
     {
         public bool IsPrepared;
         public int LastTalk = -1;
+        public bool IsTalking;
         public int UpdatesToBubble;
         public bool HasAppeared;
         public bool WasWatching;
@@ -29,12 +30,14 @@ internal sealed class Voice
 
     private readonly Lines Lines;
     private readonly Memory Memory;
+    private readonly Bond Bond;
     private readonly PerScreen<ScreenState> Screen = new(() => new());
 
-    public Voice(Lines lines, Memory memory)
+    public Voice(Lines lines, Memory memory, Bond bond)
     {
         this.Lines = lines;
         this.Memory = memory;
+        this.Bond = bond;
     }
 
     public void StartDay()
@@ -59,9 +62,18 @@ internal sealed class Voice
 
     public void OnTalked()
     {
+        this.Screen.Value.IsTalking = true;
         this.Screen.Value.LastTalk = Utility.ConvertTimeToMinutes(Game1.timeOfDay);
         this.Memory.Get().LastTalkDay = Game1.Date.TotalDays;
         this.Memory.Save();
+    }
+
+    /// <returns>방금 닫힌 대화창이 그림자와의 대화였는지.</returns>
+    public bool EndTalk()
+    {
+        bool wasTalking = this.Screen.Value.IsTalking;
+        this.Screen.Value.IsTalking = false;
+        return wasTalking;
     }
 
     /// <summary>편지에서 이야기할 수 있게, 밤에 마지막으로 있던 바깥을 기억한다.</summary>
@@ -101,6 +113,8 @@ internal sealed class Voice
         Farmer player = Game1.player;
         GameLocation location = Game1.currentLocation;
         yield return Game1.currentSeason;
+        foreach (int stage in Enumerable.Range(1, this.Bond.Stage))
+            yield return $"stage{stage}";
         if (isAgain)
             yield return "again";
         if (Game1.timeOfDay >= 2400)
@@ -147,7 +161,7 @@ internal sealed class Voice
             : hasTurned && Game1.random.Next(100) < 50 ? "watched"
             : !isWatching && Game1.random.Next(100) < 4 ? "follow"
             : null;
-        if (situation is null || this.Lines.Pick("bubble", situation) is not { } line)
+        if (situation is null || this.Lines.Pick("bubble", situation == "follow" && this.Bond.Stage >= 2 ? new[] { "follow", "close" } : new[] { situation }) is not { } line)
             return;
         screen.HasAppeared = true;
         screen.UpdatesToBubble = UpdatesBetweenBubbles;

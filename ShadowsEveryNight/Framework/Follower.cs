@@ -135,8 +135,11 @@ internal sealed class Follower
         }
 
         float distance = Night.GetDistance(stranger, target);
-        int wanted = GetWantedDistance();
-        if (Night.IsWatching(target, stranger) || distance <= wanted)
+        int approach = Bond.GetApproach(target);
+        int wanted = Math.Max(1, GetWantedDistance() + approach);
+        // 많이 가까워지면 돌아봐도 멈추지 않고 다가온다
+        bool isStopped = approach > -2 && Night.IsWatching(target, stranger);
+        if (isStopped || distance <= wanted)
         {
             Stop(stranger);
             stranger.faceGeneralDirection(target.getStandingPosition());

@@ -11,6 +11,8 @@ internal sealed class ModEntry : Mod
 {
     private Night Night = null!;
     private Follower Follower = null!;
+    private Bond Bond = null!;
+    private Witness Witness = null!;
     private Voice Voice = null!;
     private Letters Letters = null!;
 
@@ -18,10 +20,12 @@ internal sealed class ModEntry : Mod
     {
         var memory = new Memory($"{this.ModManifest.UniqueID}/State", this.Monitor);
         var lines = new Lines(helper.Translation, memory);
+        this.Bond = new Bond(lines, memory);
+        this.Witness = new Witness(lines, memory, this.Bond);
         this.Night = new Night(helper.ReadConfig<ModConfig>());
         this.Follower = new Follower(helper.Reflection);
-        this.Voice = new Voice(lines, memory);
-        this.Letters = new Letters(this.ModManifest.UniqueID, this.Night, helper, lines, memory);
+        this.Voice = new Voice(lines, memory, this.Bond);
+        this.Letters = new Letters(this.ModManifest.UniqueID, this.Night, helper, lines, memory, this.Bond);
 
         helper.Events.Content.AssetRequested += this.OnAssetRequested;
         helper.Events.GameLoop.SaveLoaded += (_, _) => this.Letters.InvalidateMail();
@@ -40,24 +44,44 @@ internal sealed class ModEntry : Mod
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
         this.Voice.StartDay();
+        this.Bond.StartDay();
+        this.Witness.StartDay();
         if (Context.IsMainPlayer)
             this.Follower.StartDay();
     }
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
     {
-        if (!Context.IsWorldReady || !Game1.shouldTimePass() || !e.IsMultipleOf(20) || !this.Night.IsActive())
+        if (!Context.IsWorldReady || !e.IsMultipleOf(20))
+            return;
+        this.Witness.Update();
+        if (!Game1.shouldTimePass() || !this.Night.IsActive())
             return;
 
         // 그림자는 호스트가 움직이고, 말은 플레이어마다 따로 듣는다
         if (Context.IsMainPlayer)
             this.Follower.Update();
         this.Voice.Update();
+        this.Bond.Update();
     }
 
     private void OnMenuChanged(object? sender, MenuChangedEventArgs e)
     {
-        if (Context.IsWorldReady && e.NewMenu is DialogueBox && Night.IsStranger(Game1.currentSpeaker))
-            this.Voice.OnTalked();
+        if (!Context.IsWorldReady)
+            return;
+
+        if (e.NewMenu is DialogueBox box)
+        {
+            NPC? speaker = box.characterDialogue?.speaker;
+            this.Witness.OnTalkStarted(speaker);
+            if (Night.IsStranger(speaker))
+                this.Voice.OnTalked();
+        }
+        else if (e.OldMenu is DialogueBox && e.NewMenu is null)
+        {
+            this.Witness.OnTalkEnded();
+            if (this.Voice.EndTalk())
+                this.Bond.OnTalkEnded();
+        }
     }
 }

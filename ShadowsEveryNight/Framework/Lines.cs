@@ -39,10 +39,23 @@ internal sealed class Lines
         return this.PickAndRemember(fitting.Count > 0 && (always.Count == 0 || Game1.random.Next(100) < SituationChance) ? fitting : always);
     }
 
-    /// <summary>키가 이렇게 시작하는 글에서만 고른다.</summary>
-    public (string Key, string Text)? PickFrom(string prefix)
+    /// <summary>키가 이렇게 시작하고 끝나는 글에서만 고른다. 오래전에 쓴 것부터 쓴다.</summary>
+    public (string Key, string Text)? PickFrom(string prefix, string suffix = "")
     {
-        return this.PickAndRemember(this.GetLines(new[] { prefix }));
+        return this.PickLeastRecent(this.GetLines(new[] { prefix }).Where(line => line.Key.EndsWith(suffix)).ToList());
+    }
+
+    /// <summary>한 주민의 글에서만 고른다. 키는 <c>종류.주민.상황.번호</c>이다.</summary>
+    public (string Key, string Text)? PickFrom(string type, string npcName, string[] situations)
+    {
+        return this.PickLeastRecent(this.GetLines(situations.Select(situation => $"{type}.{npcName}.{situation}.")));
+    }
+
+    private (string Key, string Text)? PickLeastRecent(List<(string Key, string Text)> lines)
+    {
+        List<string> recent = this.Memory.Get().RecentLines;
+        List<(string Key, string Text)> fresh = lines.Where(line => !recent.Contains(line.Key)).ToList();
+        return this.PickAndRemember(fresh.Count > 0 ? fresh : lines.OrderBy(line => recent.IndexOf(line.Key)).Take(1).ToList());
     }
 
     private (string Key, string Text)? PickAndRemember(List<(string Key, string Text)> lines)
