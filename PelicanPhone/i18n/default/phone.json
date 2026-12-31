@@ -19,6 +19,9 @@
   "settings.weather": "Weather effects",
   "settings.weather.off": "Off",
   "settings.weather.on": "On",
+  "settings.splash": "Loading screen",
+  "settings.splash.off": "Off",
+  "settings.splash.on": "On",
   "settings.reminder": "Task reminder",
   "settings.reminder.off": "Off",
   "settings.birthday": "My birthday",
@@ -113,6 +116,12 @@
 
   // album
   "album.none": "No photos yet. Try the camera!",
+  "album.filter.all": "All",
+  "album.filter.mine": "Mine",
+  "album.filter.villagers": "By villager",
+  "album.filter.mine.none": "No photos of yours yet. Try the camera!",
+  "album.filter.villagers.none": "No photos from villagers yet.",
+  "album.count": "{{count}} photos",
   "album.set-wallpaper": "Use as wallpaper",
   "album.unset-wallpaper": "Remove wallpaper",
   "album.people": "With {{names}}",

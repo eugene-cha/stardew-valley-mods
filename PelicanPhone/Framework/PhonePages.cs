@@ -40,6 +40,15 @@ internal sealed class PhonePages
     /// <summary>지금 고른 <see cref="FriendFilters"/>의 번호.</summary>
     private int FriendFilter;
 
+    /// <summary>사진첩을 나눠 보는 방법.</summary>
+    private static readonly string[] AlbumFilters = { "all", "mine", "villagers" };
+
+    /// <summary>지금 고른 <see cref="AlbumFilters"/>의 번호.</summary>
+    private int AlbumFilter;
+
+    /// <summary>앱을 열 때 로딩 화면을 보여줄지.</summary>
+    public bool HasSplash => this.Config.SplashScreen;
+
     /// <summary>선물하기 기능을 쓸 수 있는지 (Gift Delivery가 설치됐는지).</summary>
     public bool HasGifts => this.Gifts is not null;
 
@@ -112,21 +121,7 @@ internal sealed class PhonePages
         }
 
         rows.Add(new PhoneRow { Text = this.Translation.Get("friends.all"), Style = RowStyle.Header });
-        for (int i = 0; i < FriendFilters.Length; i++)
-        {
-            int filter = i;
-            rows.Add(new PhoneRow
-            {
-                Text = this.Translation.Get($"friends.filter.{FriendFilters[i].Name}"),
-                Style = RowStyle.Pill,
-                IsHighlighted = i == this.FriendFilter,
-                OnClick = () =>
-                {
-                    this.FriendFilter = filter;
-                    onFiltered();
-                }
-            });
-        }
+        rows.AddRange(this.GetFilters("friends.filter", FriendFilters.Select(filter => filter.Name), this.FriendFilter, i => this.FriendFilter = i, onFiltered));
         List<NPC> shown = friends.Where(FriendFilters[this.FriendFilter].Includes).ToList();
         if (shown.Count == 0)
             rows.AddRange(this.Message("friends.filter.none"));
@@ -196,7 +191,7 @@ internal sealed class PhonePages
         {
             new() { Text = this.Translation.Get("gift.confirm", new { npc = npc.displayName }), Style = RowStyle.Header, Npc = npc },
             this.GetGiftRow(npc, item, item.DisplayName, null),
-            new() { Text = this.Translation.Get("gift.send"), Style = RowStyle.Button, OnClick = AfterDelay(() => this.Send(npc, item, onSent)) },
+            new() { Text = this.Translation.Get("gift.send"), Style = RowStyle.Button, OnClick = AfterDelay(() => this.Send(npc, item, onSent, onCancelled)) },
             new() { Text = this.Translation.Get("gift.choose-other"), Style = RowStyle.Choice, OnClick = onCancelled }
         };
     }
@@ -310,19 +305,71 @@ internal sealed class PhonePages
         return name.Length > 0 && name[^1] is >= '가' and <= '힣' ? name + ((name[^1] - '가') % 28 > 0 ? "을" : "를") : name;
     }
 
-    /// <summary>받은 사진과 내가 찍은 사진 목록.</summary>
-    public List<PhoneRow> GetAlbum(Action<string, ChatMessage> onOpen)
+    /// <summary>받은 사진과 내가 찍은 사진 목록. 주민별로 볼 때는 사진을 보낸 주민을 보여준다.</summary>
+    public List<PhoneRow> GetAlbum(Action<string, ChatMessage> onOpen, Action<string> onOpenVillager, Action onFiltered)
     {
-        List<PhoneRow> rows = this.Chats.GetPhotos()
-            .Select(entry => new PhoneRow
+        List<(string NpcName, ChatMessage Message)> photos = this.Chats.GetPhotos();
+        if (photos.Count == 0)
+            return this.Message("album.none");
+
+        List<PhoneRow> rows = this.GetFilters("album.filter", AlbumFilters, this.AlbumFilter, i => this.AlbumFilter = i, onFiltered);
+        string filter = AlbumFilters[this.AlbumFilter];
+        if (filter == "villagers")
+        {
+            rows.AddRange(photos.Where(entry => !entry.Message.FromMe).GroupBy(entry => entry.NpcName).Select(group => new PhoneRow
+            {
+                Text = GetDisplayName(group.Key),
+                Detail = this.Translation.Get("album.count", new { count = group.Count() }),
+                Npc = Game1.getCharacterFromName(group.Key),
+                OnClick = () => onOpenVillager(group.Key)
+            }));
+        }
+        else
+        {
+            rows.AddRange(photos.Where(entry => filter == "all" || entry.Message.FromMe).Select(entry => new PhoneRow
             {
                 Text = entry.Message.FromMe ? entry.Message.Text : GetDisplayName(entry.NpcName),
                 SubText = PhoneText.FormatDate(entry.Message.Day),
                 Photo = entry.Message.Photo,
                 OnClick = () => onOpen(entry.NpcName, entry.Message)
+            }));
+        }
+        if (rows.Count == AlbumFilters.Length)
+            rows.AddRange(this.Message($"album.filter.{filter}.none"));
+        return rows;
+    }
+
+    /// <summary>한 주민이 보낸 사진.</summary>
+    public List<PhoneRow> GetVillagerPhotos(string npcName, Action<string, ChatMessage> onOpen)
+    {
+        return this.Chats.GetPhotos()
+            .Where(entry => entry.NpcName == npcName)
+            .Select(entry => new PhoneRow
+            {
+                Text = PhoneText.FormatDate(entry.Message.Day),
+                SubText = entry.Message.Text,
+                Photo = entry.Message.Photo,
+                OnClick = () => onOpen(npcName, entry.Message)
             })
             .ToList();
-        return rows.Count > 0 ? rows : this.Message("album.none");
+    }
+
+    /// <summary>목록을 나눠 보는 작은 버튼들.</summary>
+    /// <param name="set">고른 버튼의 번호를 기억한다.</param>
+    /// <param name="onFiltered">고른 뒤 할 일.</param>
+    private List<PhoneRow> GetFilters(string key, IEnumerable<string> names, int current, Action<int> set, Action onFiltered)
+    {
+        return names.Select((name, i) => new PhoneRow
+        {
+            Text = this.Translation.Get($"{key}.{name}"),
+            Style = RowStyle.Pill,
+            IsHighlighted = i == current,
+            OnClick = () =>
+            {
+                set(i);
+                onFiltered();
+            }
+        }).ToList();
     }
 
     /// <summary>사진 한 장과 함께 온 글.</summary>
@@ -412,7 +459,7 @@ internal sealed class PhonePages
         return rows.Count > 0 ? rows : this.Message("friends.none");
     }
 
-    /// <summary>글자 크기, 화면 모양, 날씨 효과, 배경화면, 할 일 알림, 생일을 바꾸는 화면.</summary>
+    /// <summary>글자 크기, 화면 모양, 날씨 효과, 로딩 화면, 배경화면, 할 일 알림, 생일을 바꾸는 화면.</summary>
     /// <param name="onChanged">값을 바꾼 뒤 할 일.</param>
     public List<PhoneRow> GetSettings(Action onChanged, Action onOpenWallpapers, Action onOpenBirthday)
     {
@@ -430,6 +477,7 @@ internal sealed class PhonePages
             this.GetStepper("settings.text-size", this.GetNames("settings.text-size", TextScales.Select(entry => entry.Name)), current, i => PhoneDraw.TextScale = TextScales[i].Scale, onChanged),
             this.GetStepper("settings.theme", this.GetNames("settings.theme", PhoneTheme.All.Select(theme => theme.Id)), Array.IndexOf(PhoneTheme.All, PhoneTheme.Current), i => PhoneTheme.Current = PhoneTheme.All[i], onChanged),
             this.GetStepper("settings.weather", this.GetNames("settings.weather", new[] { "off", "on" }), WeatherEffect.IsEnabled ? 1 : 0, i => WeatherEffect.IsEnabled = i == 1, onChanged),
+            this.GetStepper("settings.splash", this.GetNames("settings.splash", new[] { "off", "on" }), this.Config.SplashScreen ? 1 : 0, i => this.Config.SplashScreen = i == 1, onChanged),
             new() { Text = this.Translation.Get("app.wallpapers"), Detail = ">", OnClick = onOpenWallpapers },
             this.GetStepper("settings.reminder", reminderNames, reminder, i => this.Config.ReminderTime = ReminderTimes[i], onChanged),
             new() { Text = this.Translation.Get("settings.birthday"), Detail = $"{this.GetBirthdayText()} >", OnClick = onOpenBirthday }
@@ -546,13 +594,17 @@ internal sealed class PhonePages
         };
     }
 
-    private void Send(NPC npc, Item item, Action onSent)
+    private void Send(NPC npc, Item item, Action onSent, Action onFailed)
     {
         // 하나 남은 물건은 보내면 사라지므로 먼저 복사해 둔다
         Item gift = item.getOne();
         if (this.Gifts!.TrySend(npc, item, out _))
+        {
             this.Chats.AddGift(npc.Name, gift);
-        onSent();
+            onSent();
+        }
+        else
+            onFailed();
     }
 
     private List<PhoneRow> Message(string key)

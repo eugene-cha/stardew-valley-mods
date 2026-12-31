@@ -19,6 +19,9 @@
   "settings.weather": "날씨 효과",
   "settings.weather.off": "꺼짐",
   "settings.weather.on": "켜짐",
+  "settings.splash": "로딩 화면",
+  "settings.splash.off": "꺼짐",
+  "settings.splash.on": "켜짐",
   "settings.reminder": "할 일 알림",
   "settings.reminder.off": "꺼짐",
   "settings.birthday": "내 생일",
@@ -113,6 +116,12 @@
 
   // 사진첩
   "album.none": "아직 사진이 없어요. 카메라로 찍어 보세요!",
+  "album.filter.all": "전체",
+  "album.filter.mine": "내 사진",
+  "album.filter.villagers": "주민별",
+  "album.filter.mine.none": "아직 찍은 사진이 없어요. 카메라로 찍어 보세요!",
+  "album.filter.villagers.none": "아직 받은 사진이 없어요.",
+  "album.count": "{{count}}장",
   "album.set-wallpaper": "배경화면으로 쓰기",
   "album.unset-wallpaper": "배경화면에서 내리기",
   "album.people": "함께 찍은 사람: {{names}}",

@@ -26,4 +26,7 @@ public sealed class ModConfig
 
     /// <summary>홈 화면에 비와 눈을 내리게 할지. 휴대폰의 설정 앱에서 바꾼다.</summary>
     public bool WeatherEffects { get; set; } = true;
+
+    /// <summary>앱을 열 때 로딩 화면을 잠깐 보여줄지. 휴대폰의 설정 앱에서 바꾼다.</summary>
+    public bool SplashScreen { get; set; } = true;
 }

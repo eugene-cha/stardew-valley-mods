@@ -23,6 +23,9 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>구름이 1초에 흘러가는 거리(그림의 픽셀 단위).</summary>
     private const double CloudSpeed = 0.7;
 
+    /// <summary>앱을 열 때 로딩 화면을 보여주는 시간(밀리초).</summary>
+    private const int SplashTime = 1000;
+
     private const int ThumbnailsPerRow = 3;
 
     /// <summary>대화방 위쪽에 크게 보여주는 초상화 자리. 창이 낮으면 쓰지 않는다.</summary>
@@ -77,6 +80,11 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>카메라 앱에서 찍기 전 화면인지.</summary>
     private bool IsShooting;
 
+    /// <summary>로딩 화면이 뜬 시각. 앱은 그 뒤에서 이미 열려 있다.</summary>
+    private long SplashStartedAt = -SplashTime;
+
+    private bool IsSplashing => this.CurrentApp is not null && Environment.TickCount64 - this.SplashStartedAt < SplashTime;
+
     /// <summary>뒤로 갈 때 할 일. 홈 화면이면 <c>null</c>.</summary>
     public Action? GoBack { get; private set; }
 
@@ -84,7 +92,7 @@ internal sealed class PhoneMenu : IClickableMenu
     private int VisibleThumbnailRows => Math.Max(1, (this.List.Bounds.Height - FooterHeight) / ThumbnailRowHeight);
 
     /// <param name="onWallpaperChanged">배경화면을 새로 고르면 저장하도록 호출된다.</param>
-    /// <param name="onSettingsChanged">글자 크기, 화면 모양, 날씨 효과를 바꾸면 저장하도록 호출된다.</param>
+    /// <param name="onSettingsChanged">설정 앱에서 값을 바꾸면 저장하도록 호출된다.</param>
     public PhoneMenu(PhonePages pages, ChatLog chats, Camera camera, Extensions extensions, ITranslationHelper translation, List<Wallpaper> wallpapers, Wallpaper currentWallpaper, Action<Wallpaper> onWallpaperChanged, Action onSettingsChanged)
     {
         this.OnSettingsChanged = onSettingsChanged;
@@ -121,10 +129,14 @@ internal sealed class PhoneMenu : IClickableMenu
             {
                 Game1.playSound("smallSelect");
                 this.OpenApp(app);
+                if (this.Pages.HasSplash)
+                    this.SplashStartedAt = Environment.TickCount64;
             }
             else
                 base.receiveLeftClick(x, y, playSound);
         }
+        else if (this.IsSplashing)
+            this.SplashStartedAt = -SplashTime; // 누르면 기다리지 않고 바로 연다
         else if (this.Footer.Contains(x, y))
         {
             Game1.playSound("smallSelect");
@@ -205,6 +217,8 @@ internal sealed class PhoneMenu : IClickableMenu
         PhoneDraw.Panel(b, new Rectangle(this.xPositionOnScreen, this.yPositionOnScreen, this.width, this.height), PhoneTheme.Current.Body, 44);
         if (this.CurrentApp is null)
             this.Home.Draw(b, area => this.DrawWallpaper(b, area));
+        else if (this.IsSplashing)
+            this.DrawSplash(b, this.CurrentApp);
         else
             this.DrawApp(b, this.CurrentApp);
         // 화면의 모서리를 몸체 색으로 덮어 둥글게 만든다
@@ -247,7 +261,10 @@ internal sealed class PhoneMenu : IClickableMenu
         else if (app == PhoneApp.Messages)
             rows = this.Pages.GetChats(npcName => this.OpenChat(npcName, () => this.OpenApp(app)));
         else if (app == PhoneApp.Album)
-            rows = this.Pages.GetAlbum(this.OpenPhoto);
+            rows = this.Pages.GetAlbum(
+                (npcName, message) => this.OpenPhoto(npcName, message, this.ReturnHere(() => this.OpenApp(app))),
+                npcName => this.OpenVillagerPhotos(npcName, this.ReturnHere(() => this.OpenApp(app))),
+                () => this.OpenApp(app));
         else if (app == PhoneApp.Camera)
             this.Camera.Start();
         else if (app == PhoneApp.Settings)
@@ -312,17 +329,25 @@ internal sealed class PhoneMenu : IClickableMenu
         return this.BuildRows(reopen, new[] { build });
     }
 
-    private void OpenPhoto(string npcName, ChatMessage message)
+    /// <summary>한 주민이 보낸 사진만 보여준다.</summary>
+    private void OpenVillagerPhotos(string npcName, Action goBack)
+    {
+        void Reopen() => this.OpenVillagerPhotos(npcName, goBack);
+
+        this.Show(Game1.getCharacterFromName(npcName)?.displayName ?? npcName, this.Pages.GetVillagerPhotos(npcName, (_, message) => this.OpenPhoto(npcName, message, this.ReturnHere(Reopen))), goBack);
+    }
+
+    private void OpenPhoto(string npcName, ChatMessage message, Action goBack)
     {
         if (message.FromMe)
         {
-            this.OpenMyPhoto(message, () => this.OpenApp(PhoneApp.Album));
+            this.OpenMyPhoto(message, goBack);
             return;
         }
 
-        void Reopen() => this.OpenPhoto(npcName, message);
+        void Reopen() => this.OpenPhoto(npcName, message, goBack);
 
-        this.Show(this.Translation.Get("app.album"), this.Pages.GetPhoto(npcName, message, Reopen, () => this.OpenChat(npcName, Reopen)), () => this.OpenApp(PhoneApp.Album));
+        this.Show(this.Translation.Get("app.album"), this.Pages.GetPhoto(npcName, message, Reopen, () => this.OpenChat(npcName, Reopen)), goBack);
     }
 
     private void OpenMyPhoto(ChatMessage entry, Action goBack)
@@ -354,7 +379,18 @@ internal sealed class PhoneMenu : IClickableMenu
     /// <summary>내용을 다시 채워도 보던 자리에 머문다.</summary>
     public void KeepScroll(Action refill)
     {
-        this.List.KeepScroll(refill);
+        this.ReturnHere(refill)();
+    }
+
+    /// <summary>지금 보는 자리를 기억해 두고, 다시 열 때 그 자리부터 보여준다.</summary>
+    private Action ReturnHere(Action reopen)
+    {
+        int scroll = this.List.Scroll;
+        return () =>
+        {
+            reopen();
+            this.List.ScrollTo(scroll);
+        };
     }
 
     private void UpdateLayout()
@@ -463,6 +499,30 @@ internal sealed class PhoneMenu : IClickableMenu
         if (!this.IsShooting)
             PhoneDraw.Panel(b, new Rectangle(this.Footer.Center.X - 63, this.Screen.Bottom - 23, 126, 11), theme.Screen * 0.8f, 5);
         PhoneDraw.Panel(b, new Rectangle(this.Footer.Center.X - 60, this.Screen.Bottom - 20, 120, 5), hovered ? theme.Accent : barColor, 3);
+    }
+
+    /// <summary>앱의 색 위에 큰 아이콘과 이름, 차례로 진해지는 점을 그린다.</summary>
+    private void DrawSplash(SpriteBatch b, PhoneApp app)
+    {
+        const int plateSize = 144;
+        const int dotSize = 12;
+        const int dotGap = 28;
+        PhoneTheme theme = PhoneTheme.Current;
+        Color background = theme.GetAppColor(app);
+        PhoneDraw.Fill(b, this.Screen, background);
+
+        var plate = new Rectangle(this.Screen.Center.X - plateSize / 2, this.Screen.Center.Y - plateSize / 2 - 60, plateSize, plateSize);
+        PhoneDraw.Panel(b, plate, Color.White, 36);
+        app.DrawIcon(b, plate.Center, 96);
+        PhoneDraw.CenteredText(b, this.Title, plate.Center.X, plate.Bottom + 48, theme.Text, scale: 1.4f / Math.Max(1f, PhoneDraw.TextScale), maxWidth: this.Screen.Width - Padding * 2);
+
+        long elapsed = Environment.TickCount64 - this.SplashStartedAt;
+        for (int i = 0; i < 3; i++)
+        {
+            bool isActive = elapsed / 200 % 3 == i;
+            var dot = new Rectangle(plate.Center.X + (i - 1) * dotGap - dotSize / 2, plate.Bottom + 104, dotSize, dotSize);
+            PhoneDraw.Panel(b, dot, isActive ? theme.Accent : theme.Accent * 0.25f, dotSize / 2);
+        }
     }
 
     private void DrawTitleBar(SpriteBatch b, PhoneApp app)

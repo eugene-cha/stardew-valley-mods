@@ -1,8 +1,6 @@
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using StardewModdingAPI;
-using StardewModdingAPI.Utilities;
 using StardewValley;
 
 namespace EugeneCha.PelicanPhone.Framework;
@@ -37,11 +35,9 @@ public sealed class PhoneState
     /// <summary>주민 이름과 대화. 오래된 말풍선이 앞에 온다.</summary>
     public Dictionary<string, List<ChatMessage>> Chats { get; set; } = new();
 
-    /// <summary>대화방에서는 지워졌지만 사진첩에 남기는, 주민이 보낸 사진.</summary>
-    public List<ChatMessage> OldPhotos { get; set; } = new();
-
-    /// <summary>카메라로 찍은 사진. 오래된 것이 앞에 온다.</summary>
-    public List<ChatMessage> MyPhotos { get; set; } = new();
+    /// <summary>0.22까지 사진을 두던 자리. <see cref="PhotoState"/>로 옮기고 비운다.</summary>
+    public List<ChatMessage>? OldPhotos { get; set; }
+    public List<ChatMessage>? MyPhotos { get; set; }
 
     /// <summary>배경화면으로 고른 사진.</summary>
     public Photo? Wallpaper { get; set; }
@@ -60,25 +56,29 @@ public sealed class PhoneState
     public Dictionary<string, JsonElement>? Others { get; set; }
 }
 
+/// <summary>플레이어 한 명의 사진첩. 계속 쌓이므로, 메시지마다 함께 다시 쓰지 않게 대화와 따로 저장한다.</summary>
+public sealed class PhotoState
+{
+    /// <summary>대화방에서는 지워졌지만 사진첩에 남기는, 주민이 보낸 사진.</summary>
+    public List<ChatMessage> Received { get; set; } = new();
+
+    /// <summary>카메라로 찍은 사진. 오래된 것이 앞에 온다.</summary>
+    public List<ChatMessage> Mine { get; set; } = new();
+}
+
 /// <summary>주고받은 메시지와 사진을 플레이어의 <c>modData</c>에 보관한다.</summary>
 internal sealed class ChatLog
 {
     /// <summary>주민마다 남겨둘 말풍선 수. 넘으면 오래된 것부터 지우고, 주민이 보낸 사진은 사진첩에 남긴다.</summary>
     public const int MaxMessages = 40;
 
-    /// <summary>한글을 <c>\uXXXX</c>로 바꾸지 않고 그대로 써서 세이브를 작게 한다.</summary>
-    private static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
-    private readonly string Key;
-    private readonly IMonitor Monitor;
-
-    /// <summary>마지막으로 읽은 글과 내용. 분할 화면에서는 플레이어마다 다르다.</summary>
-    private readonly PerScreen<(string? Json, PhoneState State)> Cache = new(() => (null, new PhoneState()));
+    private readonly SavedData<PhoneState> State;
+    private readonly SavedData<PhotoState> Photos;
 
     public ChatLog(string modId, IMonitor monitor)
     {
-        this.Key = $"{modId}/State";
-        this.Monitor = monitor;
+        this.State = new SavedData<PhoneState>($"{modId}/State", monitor);
+        this.Photos = new SavedData<PhotoState>($"{modId}/Photos", monitor);
     }
 
     /// <summary>이 세이브에서 생일을 고르지 않았을 때 쓸 생일.</summary>
@@ -164,17 +164,16 @@ internal sealed class ChatLog
     /// <param name="place">찍은 장소.</param>
     public ChatMessage AddMyPhoto(string place, Photo photo)
     {
-        List<ChatMessage> photos = this.Load().MyPhotos;
         var entry = new ChatMessage { Day = Game1.Date.TotalDays, Time = Game1.timeOfDay, FromMe = true, Text = place, Photo = photo };
-        photos.Add(entry);
-        this.Save();
+        this.LoadPhotos().Mine.Add(entry);
+        this.Photos.Save();
         return entry;
     }
 
     public void RemoveMyPhoto(ChatMessage entry)
     {
-        this.Load().MyPhotos.Remove(entry);
-        this.Save();
+        this.LoadPhotos().Mine.Remove(entry);
+        this.Photos.Save();
     }
 
     /// <summary>사진첩, 대화방, 배경화면에서 쓰는 카메라 사진 파일.</summary>
@@ -182,7 +181,7 @@ internal sealed class ChatLog
     {
         PhoneState state = this.Load();
         return state.Chats.Values.SelectMany(chat => chat)
-            .Concat(state.MyPhotos)
+            .Concat(this.LoadPhotos().Mine)
             .Select(message => message.Photo)
             .Append(state.Wallpaper)
             .Select(photo => photo?.File)
@@ -209,11 +208,12 @@ internal sealed class ChatLog
     /// <summary>받은 사진과 내가 찍은 사진을 최근 것부터 가져온다. 내 사진은 주민 이름이 비어 있다.</summary>
     public List<(string NpcName, ChatMessage Message)> GetPhotos()
     {
+        PhotoState photos = this.LoadPhotos();
         return this.Load().Chats
             .SelectMany(chat => chat.Value.Select(message => (NpcName: chat.Key, Message: message)))
             .Where(entry => IsReceivedPhoto(entry.Message))
-            .Concat(this.Load().OldPhotos.Select(message => (NpcName: message.Photo!.NpcName, Message: message)))
-            .Concat(this.Load().MyPhotos.Select(message => (NpcName: "", Message: message)))
+            .Concat(photos.Received.Select(message => (NpcName: message.Photo!.NpcName, Message: message)))
+            .Concat(photos.Mine.Select(message => (NpcName: "", Message: message)))
             .OrderByDescending(entry => entry.Message.Day)
             .ThenByDescending(entry => entry.Message.Time)
             .ToList();
@@ -248,8 +248,13 @@ internal sealed class ChatLog
         if (chat.Count > MaxMessages)
         {
             int extra = chat.Count - MaxMessages;
-            this.Load().OldPhotos.AddRange(chat.Take(extra).Where(IsReceivedPhoto));
+            List<ChatMessage> photos = chat.Take(extra).Where(IsReceivedPhoto).ToList();
             chat.RemoveRange(0, extra);
+            if (photos.Count > 0)
+            {
+                this.LoadPhotos().Received.AddRange(photos);
+                this.Photos.Save();
+            }
         }
         this.Save();
     }
@@ -259,34 +264,28 @@ internal sealed class ChatLog
         return message.Photo is not null && !message.FromMe;
     }
 
-    /// <summary>저장된 글이 바뀌었을 때만 다시 읽는다. 다른 세이브를 불러와도 여기서 갱신된다.</summary>
     private PhoneState Load()
     {
-        Game1.player.modData.TryGetValue(this.Key, out string? json);
-        if (json == this.Cache.Value.Json)
-            return this.Cache.Value.State;
-
-        var state = new PhoneState();
-        if (json is not null)
-        {
-            try
-            {
-                state = JsonSerializer.Deserialize<PhoneState>(json, JsonOptions) ?? state;
-            }
-            catch (JsonException ex)
-            {
-                this.Monitor.Log($"Can't read the phone data for {Game1.player.Name}, so it was reset.\n{ex}", LogLevel.Error);
-            }
-        }
-        this.Cache.Value = (json, state);
-        return state;
+        return this.State.Load();
     }
 
     private void Save()
     {
-        PhoneState state = this.Cache.Value.State;
-        string json = JsonSerializer.Serialize(state, JsonOptions);
-        this.Cache.Value = (json, state);
-        Game1.player.modData[this.Key] = json;
+        this.State.Save();
+    }
+
+    private PhotoState LoadPhotos()
+    {
+        PhotoState photos = this.Photos.Load();
+        PhoneState state = this.Load();
+        if (state.OldPhotos is null && state.MyPhotos is null)
+            return photos;
+
+        photos.Received.AddRange(state.OldPhotos ?? new());
+        photos.Mine.AddRange(state.MyPhotos ?? new());
+        state.OldPhotos = state.MyPhotos = null;
+        this.Photos.Save();
+        this.Save();
+        return photos;
     }
 }

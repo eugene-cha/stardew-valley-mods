@@ -50,7 +50,10 @@ internal sealed class PhoneList
 
     private readonly List<Entry> Entries = new();
     private readonly List<(int Y, int Height, Color Color)> Cards = new();
-    private int Scroll;
+
+    /// <summary>맨 위에서 내려온 거리.</summary>
+    public int Scroll { get; private set; }
+
     private long ScrolledAt = -ScrollBarTime;
 
     /// <summary>모든 줄의 높이.</summary>
@@ -153,11 +156,8 @@ internal sealed class PhoneList
         this.ScrolledAt = Environment.TickCount64;
     }
 
-    /// <summary>내용을 다시 채워도 보던 자리에 머문다.</summary>
-    public void KeepScroll(Action refill)
+    public void ScrollTo(int scroll)
     {
-        int scroll = this.Scroll;
-        refill();
         this.Scroll = Math.Clamp(scroll, 0, this.MaxScroll);
     }
 
