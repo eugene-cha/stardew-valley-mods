@@ -46,7 +46,7 @@ internal sealed class ModEntry : Mod
 
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
-        this.Disguise.StartDay(this.Bond.Stage);
+        this.Disguise.StartDay();
         this.Voice.StartDay();
         this.Bond.StartDay();
         this.Witness.StartDay();

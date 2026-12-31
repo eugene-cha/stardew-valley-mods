@@ -12,9 +12,6 @@ internal sealed class Disguise
     private const string SpriteAsset = "Characters/Shadow";
     private const string DialogueAsset = "Characters/Dialogue/Shadow";
 
-    /// <summary>그늘 속의 눈이 비치기 시작하는 단계 (<see cref="Bond.Stage"/>).</summary>
-    private const int EyesStage = 3;
-
     private static readonly (Regex Pattern, string Text)[] Pronouns =
     {
         (new Regex("(?<![가-힣])그(?=(가|의|는|도|를|에게)(?![가-힣]))"), "그녀"),
@@ -23,7 +20,6 @@ internal sealed class Disguise
     };
 
     private readonly IModHelper Helper;
-    private bool HasEyes;
 
     public Disguise(IModHelper helper)
     {
@@ -33,15 +29,12 @@ internal sealed class Disguise
     /// <summary>지금 그림자가 여자인지. 세이브를 불러온 뒤 하루가 시작될 때마다 정한다.</summary>
     public bool IsHer { get; private set; }
 
-    public void StartDay(int stage)
+    public void StartDay()
     {
-        bool isHer = Game1.player.IsMale;
-        bool hasEyes = isHer && stage >= EyesStage;
-        if (isHer == this.IsHer && hasEyes == this.HasEyes)
+        if (Game1.player.IsMale == this.IsHer)
             return;
 
-        this.IsHer = isHer;
-        this.HasEyes = hasEyes;
+        this.IsHer = Game1.player.IsMale;
         this.Helper.GameContent.InvalidateCache(asset => new[] { PortraitAsset, SpriteAsset, DialogueAsset }.Any(name => asset.NameWithoutLocale.IsEquivalentTo(name)));
     }
 
@@ -58,7 +51,7 @@ internal sealed class Disguise
 
         // 원본 모드가 그림과 대사를 넣은 뒤에 고친다
         if (e.NameWithoutLocale.IsEquivalentTo(PortraitAsset))
-            e.Edit(asset => this.Cover(asset, this.HasEyes ? "portrait-close" : "portrait"), AssetEditPriority.Late);
+            e.Edit(asset => this.Cover(asset, "portrait"), AssetEditPriority.Late);
         else if (e.NameWithoutLocale.IsEquivalentTo(SpriteAsset))
             e.Edit(asset => this.Cover(asset, "sprite"), AssetEditPriority.Late);
         else if (e.NameWithoutLocale.IsEquivalentTo(DialogueAsset))
