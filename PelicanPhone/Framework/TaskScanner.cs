@@ -83,7 +83,8 @@ internal static class TaskScanner
 
         foreach (FarmAnimal animal in location.animals.Values)
         {
-            if (!animal.wasPet.Value)
+            // 자동 쓰다듬기 기계가 돌본 동물은 뺀다
+            if (!animal.wasPet.Value && !animal.wasAutoPet.Value)
                 Add(TaskKind.Pet, null);
             if (animal.currentProduce.Value is { } produce && !animal.isBaby() && animal.GetHarvestType() == FarmAnimalHarvestType.HarvestWithTool)
                 Add(TaskKind.Animal, ItemRegistry.GetDataOrErrorItem(produce).QualifiedItemId);

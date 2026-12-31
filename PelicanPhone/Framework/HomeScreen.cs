@@ -49,7 +49,7 @@ internal sealed class HomeScreen
     private string Tomorrow = "";
     private string TomorrowName = "";
     private Rectangle WeatherIcon;
-    private (NPC Npc, int Days)? Birthday;
+    private (string Names, int Days)? Birthday;
     private string LastMessage = "";
 
     /// <summary>오늘 날씨의 게임 안 이름.</summary>
@@ -89,7 +89,7 @@ internal sealed class HomeScreen
         this.TomorrowName = DayPlanner.GetWeatherName(this.Translation, tomorrow);
         this.Weather = today;
         this.WeatherIcon = DayPlanner.GetWeatherIcon(today);
-        this.Birthday = Friends.GetNextBirthday();
+        this.Birthday = Friends.GetNextBirthday() is { } next ? (string.Join(", ", next.Npcs.Select(npc => npc.displayName)), next.Days) : null;
 
         (string npcName, List<ChatMessage> messages) = this.Chats.GetChats().FirstOrDefault();
         this.LastMessage = messages is null
@@ -286,7 +286,7 @@ internal sealed class HomeScreen
         if (tile.Height >= lineHeight * 2 + 56)
             PhoneDraw.Sprite(b, Game1.mouseCursors, PhonePages.GiftIcon, new Point(left + 21, tile.Y + 34), 42);
         (string name, string text) = this.Birthday is { } birthday
-            ? (birthday.Npc.displayName, birthday.Days == 0 ? this.Translation.Get("home.birthday.today").ToString() : this.Translation.Get("home.birthday.soon", new { days = birthday.Days }).ToString())
+            ? (birthday.Names, birthday.Days == 0 ? this.Translation.Get("home.birthday.today").ToString() : this.Translation.Get("home.birthday.soon", new { days = birthday.Days }).ToString())
             : (this.Translation.Get("home.birthday.week").ToString(), this.Translation.Get("home.birthday.none").ToString());
         PhoneDraw.Marquee(b, name, left, width - 2, bottomY - lineHeight, theme.Text, this.OpenTime, isBold: true);
         PhoneDraw.Marquee(b, text, left, width, bottomY, theme.Text, this.OpenTime);
@@ -324,7 +324,7 @@ internal sealed class HomeScreen
     {
         if (this.Birthday is not { } birthday)
             return this.Translation.Get("friends.no-birthdays");
-        return this.Translation.Get(birthday.Days == 0 ? "home.birthday-today" : "home.birthday-soon", new { npc = birthday.Npc.displayName, days = birthday.Days });
+        return this.Translation.Get(birthday.Days == 0 ? "home.birthday-today" : "home.birthday-soon", new { npc = birthday.Names, days = birthday.Days });
     }
 
     private Color GetTileColor(PhoneApp app, Rectangle bounds)

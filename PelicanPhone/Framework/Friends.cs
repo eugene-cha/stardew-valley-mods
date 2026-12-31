@@ -32,15 +32,24 @@ internal static class Friends
         return null;
     }
 
-    /// <summary>가장 가까운 생일. <see cref="BirthdayRange"/> 안에 없으면 <c>null</c>.</summary>
-    public static (NPC Npc, int Days)? GetNextBirthday()
+    /// <summary>가장 가까운 생일. 같은 날이면 모두 돌려주고, <see cref="BirthdayRange"/> 안에 없으면 <c>null</c>.</summary>
+    public static (List<NPC> Npcs, int Days)? GetNextBirthday()
     {
         return GetAll()
             .Select(npc => (Npc: npc, Days: GetDaysToBirthday(npc)))
             .Where(entry => entry.Days is not null)
-            .OrderBy(entry => entry.Days)
-            .Select(entry => ((NPC, int)?)(entry.Npc, entry.Days!.Value))
+            .GroupBy(entry => entry.Days!.Value, entry => entry.Npc)
+            .OrderBy(group => group.Key)
+            .Select(group => ((List<NPC>, int)?)(group.ToList(), group.Key))
             .FirstOrDefault();
+    }
+
+    /// <summary>오늘 선물을 더 받을 수 있는지. 배우자와 생일인 주민은 일주일 한도가 없다.</summary>
+    public static bool CanGiftToday(NPC npc)
+    {
+        Friendship friendship = Game1.player.friendshipData[npc.Name];
+        return friendship.GiftsToday == 0
+            && (friendship.GiftsThisWeek < NPC.maxGiftsPerWeek || Game1.player.spouse == npc.Name || GetDaysToBirthday(npc) == 0);
     }
 
     /// <summary>사귀거나 결혼한 사이인지.</summary>

@@ -120,11 +120,11 @@ internal static class PhoneDraw
     }
 
     /// <summary>그림을 정사각형 크기에 맞춰 가운데에 그린다.</summary>
-    public static void Sprite(SpriteBatch b, Texture2D texture, Rectangle source, Point center, int size)
+    public static void Sprite(SpriteBatch b, Texture2D texture, Rectangle source, Point center, int size, float opacity = 1f)
     {
         float scale = (float)size / Math.Max(source.Width, source.Height);
         var position = new Vector2(center.X - source.Width * scale / 2, center.Y - source.Height * scale / 2);
-        b.Draw(texture, position, source, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
+        b.Draw(texture, position, source, Color.White * opacity, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
     }
 
     /// <summary>찾아 둔 얼굴 자리를 잊는다. 계절이 바뀌면 같은 그림의 내용이 달라질 수 있어 휴대폰을 열 때마다 부른다.</summary>

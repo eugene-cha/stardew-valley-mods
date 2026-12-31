@@ -218,7 +218,7 @@ internal sealed class PhoneList
                     this.DrawButton(b, row, area, Theme.ChoiceColors[entry.ColorIndex % Theme.ChoiceColors.Length], Theme.Text, isHovered);
                     break;
                 case RowStyle.Pill:
-                    this.DrawPill(b, row, area, isHovered);
+                    this.DrawPill(b, entry, area, isHovered);
                     break;
                 case RowStyle.Action:
                     this.DrawAction(b, row, area, isHovered);
@@ -399,7 +399,7 @@ internal sealed class PhoneList
         if (row.Detail is null || !this.IsInside(area.Center.Y))
             return;
         if (row.DetailIcon is { } icon)
-            DrawLabeledIcon(b, icon, row.Detail, content.Right - GetDetailWidth(row) / 2, area.Center.Y - 18, area.Center.Y + 22, 32);
+            DrawLabeledIcon(b, icon, row.Detail, content.Right - GetDetailWidth(row) / 2, area.Center.Y - 18, area.Center.Y + 22, 32, row.IsFaded ? 0.35f : 1f);
         else
             PhoneDraw.Text(b, row.Detail, content.Right, area.Center.Y, Theme.SubText, alignRight: true, scale: PillScale);
     }
@@ -421,16 +421,19 @@ internal sealed class PhoneList
         return (int)PhoneDraw.GetTextWidth(row.Detail!, row.DetailIcon is null ? PillScale : SmallScale);
     }
 
-    private static void DrawLabeledIcon(SpriteBatch b, Rectangle icon, string label, int centerX, int iconY, int labelY, int size)
+    private static void DrawLabeledIcon(SpriteBatch b, Rectangle icon, string label, int centerX, int iconY, int labelY, int size, float opacity)
     {
-        PhoneDraw.Sprite(b, Game1.mouseCursors, icon, new Point(centerX, iconY), size);
-        PhoneDraw.CenteredText(b, label, centerX, labelY, Theme.SubText, SmallScale);
+        PhoneDraw.Sprite(b, Game1.mouseCursors, icon, new Point(centerX, iconY), size, opacity);
+        PhoneDraw.CenteredText(b, label, centerX, labelY, Theme.SubText * opacity, SmallScale);
     }
 
-    private void DrawPill(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)
+    private void DrawPill(SpriteBatch b, Entry entry, Rectangle area, bool isHovered)
     {
+        PhoneRow row = entry.Row;
         var pill = new Rectangle(area.X, area.Y + 2, area.Width, PillHeight);
-        Color color = row.IsHighlighted ? Theme.Liked : Theme.Quiet;
+        // 켜진 버튼: 좋아요는 분홍색, 아이콘이 없는 나눠 보기는 강조색
+        bool isChosen = row.IsHighlighted && row.CursorIcon is null;
+        Color color = isChosen ? Theme.Accent : row.IsHighlighted ? Theme.Liked : entry.Card < 0 ? Color.White : Theme.Quiet;
         PhoneDraw.Panel(b, pill, isHovered && row.OnClick is not null ? Color.Lerp(color, Theme.Accent, 0.12f) : color, Theme.IsPixel ? 12 : PillHeight / 2, this.Bounds);
         if (!this.IsInside(pill.Center.Y))
             return;
@@ -440,7 +443,7 @@ internal sealed class PhoneList
             PhoneDraw.Sprite(b, Game1.mouseCursors, icon, new Point(x + PillIconSize / 2, pill.Center.Y), PillIconSize);
             x += PillIconSize + Gap;
         }
-        PhoneDraw.Text(b, row.Text, x, pill.Center.Y, Theme.Text, scale: PillScale);
+        PhoneDraw.Text(b, row.Text, x, pill.Center.Y, isChosen ? Color.White : Theme.Text, scale: PillScale);
     }
 
     private void DrawAction(SpriteBatch b, PhoneRow row, Rectangle area, bool isHovered)

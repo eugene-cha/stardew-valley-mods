@@ -29,6 +29,17 @@ internal sealed class PhonePages
     /// <summary>고를 수 있는 생일의 계절. 처음은 생일이 없는 것이다.</summary>
     private static readonly string[] BirthdaySeasons = { "none", "spring", "summer", "fall", "winter" };
 
+    /// <summary>친구 목록을 나눠 보는 방법.</summary>
+    private static readonly (string Name, Func<NPC, bool> Includes)[] FriendFilters =
+    {
+        ("all", _ => true),
+        ("giftable", Friends.CanGiftToday),
+        ("datable", npc => npc.datable.Value || Friends.IsPartner(npc))
+    };
+
+    /// <summary>지금 고른 <see cref="FriendFilters"/>의 번호.</summary>
+    private int FriendFilter;
+
     /// <summary>선물하기 기능을 쓸 수 있는지 (Gift Delivery가 설치됐는지).</summary>
     public bool HasGifts => this.Gifts is not null;
 
@@ -72,7 +83,7 @@ internal sealed class PhonePages
 
     /// <summary>다가오는 생일과 전체 주민.</summary>
     /// <param name="onGift">주민에게 선물하기를 눌렀을 때 할 일.</param>
-    public List<PhoneRow> GetFriends(Action<NPC> onGift)
+    public List<PhoneRow> GetFriends(Action<NPC> onGift, Action onFiltered)
     {
         List<NPC> friends = Friends.GetAll();
         if (friends.Count == 0)
@@ -96,20 +107,43 @@ internal sealed class PhonePages
                 Detail = days == 0 ? this.Translation.Get("friends.today").ToString() : $"D-{days}",
                 Npc = npc,
                 IsHighlighted = days == 0,
-                OnClick = this.HasGifts ? () => onGift(npc) : null
+                OnClick = this.HasGifts && Friends.CanGiftToday(npc) ? () => onGift(npc) : null
             });
         }
 
         rows.Add(new PhoneRow { Text = this.Translation.Get("friends.all"), Style = RowStyle.Header });
-        rows.AddRange(friends.Select(npc => new PhoneRow
+        for (int i = 0; i < FriendFilters.Length; i++)
         {
-            Text = npc.displayName,
-            SubText = this.GetFriendStatus(npc),
-            Hearts = 1,
-            Detail = this.HasGifts ? this.Translation.Get("friends.gift").ToString() : null,
-            DetailIcon = this.HasGifts ? GiftIcon : null,
-            Npc = npc,
-            OnClick = this.HasGifts ? () => onGift(npc) : null
+            int filter = i;
+            rows.Add(new PhoneRow
+            {
+                Text = this.Translation.Get($"friends.filter.{FriendFilters[i].Name}"),
+                Style = RowStyle.Pill,
+                IsHighlighted = i == this.FriendFilter,
+                OnClick = () =>
+                {
+                    this.FriendFilter = filter;
+                    onFiltered();
+                }
+            });
+        }
+        List<NPC> shown = friends.Where(FriendFilters[this.FriendFilter].Includes).ToList();
+        if (shown.Count == 0)
+            rows.AddRange(this.Message("friends.filter.none"));
+        rows.AddRange(shown.Select(npc =>
+        {
+            bool canGift = Friends.CanGiftToday(npc);
+            return new PhoneRow
+            {
+                Text = npc.displayName,
+                SubText = this.GetFriendStatus(npc),
+                Hearts = 1,
+                Detail = this.HasGifts ? this.Translation.Get("friends.gift").ToString() : null,
+                DetailIcon = this.HasGifts ? GiftIcon : null,
+                IsFaded = !canGift,
+                Npc = npc,
+                OnClick = this.HasGifts && canGift ? () => onGift(npc) : null
+            };
         }));
         return rows;
     }

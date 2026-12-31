@@ -191,7 +191,11 @@ internal sealed class PhoneMenu : IClickableMenu
             this.ThumbnailScroll = Math.Clamp(this.ThumbnailScroll - Math.Sign(direction), 0, Math.Max(0, rows - this.VisibleThumbnailRows));
         }
         else
-            this.List.ScrollBy(-Math.Sign(direction) * ScrollStep);
+        {
+            // 휠은 한 칸에 120씩, 빨리 굴리면 여러 칸을 한 번에 알려준다. 게임패드는 1씩 알려준다.
+            float notches = Math.Abs(direction) > 1 ? direction / 120f : direction;
+            this.List.ScrollBy((int)(-notches * ScrollStep));
+        }
     }
 
     public override void draw(SpriteBatch b)
@@ -239,7 +243,7 @@ internal sealed class PhoneMenu : IClickableMenu
         else if (app == PhoneApp.Today)
             rows = DayPlanner.GetRows(this.Translation);
         else if (app == PhoneApp.Friends)
-            rows = this.Pages.GetFriends(npc => this.OpenGiftChoices(npc, () => this.OpenApp(app), () => this.OpenApp(app)));
+            rows = this.Pages.GetFriends(npc => this.OpenGiftChoices(npc, () => this.OpenApp(app), () => this.OpenApp(app)), () => this.KeepScroll(() => this.OpenApp(app)));
         else if (app == PhoneApp.Messages)
             rows = this.Pages.GetChats(npcName => this.OpenChat(npcName, () => this.OpenApp(app)));
         else if (app == PhoneApp.Album)

@@ -59,6 +59,9 @@ internal sealed class PhoneRow
     /// <summary><see cref="Detail"/> 위에 그릴 커서 그림. 있으면 글씨는 작게 쓴다.</summary>
     public Rectangle? DetailIcon { get; init; }
 
+    /// <summary>지금은 할 수 없는 일이라 <see cref="DetailIcon"/>을 흐리게 보여줄지.</summary>
+    public bool IsFaded { get; init; }
+
     /// <summary>글을 조금 작게 쓸지. 긴 본문에 쓴다.</summary>
     public bool IsSmall { get; init; }
 

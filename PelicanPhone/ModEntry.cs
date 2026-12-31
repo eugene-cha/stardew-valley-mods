@@ -37,7 +37,11 @@ internal sealed class ModEntry : Mod
         this.Conversation = new Conversation(helper.Translation, this.Chats, lines);
         this.Text = new PhoneText(helper.Translation);
         this.Api = new PelicanPhoneApi(this.Extensions, this.Chats, lines, this.Conversation, this.Text, this.NotifyWithKey);
-        PhotoFiles.Initialize(helper.DirectoryPath, this.Monitor);
+        PhotoFiles.Initialize(
+            dataFolder: Path.Combine(Constants.DataPath, ".smapi", "mod-data", this.ModManifest.UniqueID.ToLowerInvariant(), "photos"),
+            oldFolder: Path.Combine(helper.DirectoryPath, "photos"),
+            this.Monitor
+        );
 
         helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
