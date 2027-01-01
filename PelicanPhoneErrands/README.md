@@ -1,6 +1,6 @@
 # Pelican Phone - Errands (의뢰)
 
-[Pelican Phone](../PelicanPhone)에 의뢰 앱을 더합니다. Pelican Phone 0.25.0 이상이 필요합니다.
+[Pelican Phone](../PelicanPhone)에 의뢰 앱을 더합니다. Pelican Phone 0.29.0 이상이 필요합니다.
 
 의뢰 앱에서 게시판에 가지 않고 오늘의 의뢰를 받을 수 있습니다. 의뢰를 끝낼 때도 주민을 찾아가지 않아도 됩니다.
 

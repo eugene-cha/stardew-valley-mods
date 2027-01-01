@@ -1,0 +1,16 @@
+{
+  "Name": "Pelican Phone - Season Recap",
+  "Author": "Eugene Cha",
+  "Version": "%ProjectVersion%",
+  "Description": "Adds an app to Pelican Phone that looks back on each season: earnings, closest villagers, catches and photos, side by side with your friends in multiplayer.",
+  "UniqueID": "EugeneCha.PelicanPhoneRecap",
+  "EntryDll": "PelicanPhoneRecap.dll",
+  "MinimumApiVersion": "4.1.10",
+  "UpdateKeys": [],
+  "Dependencies": [
+    {
+      "UniqueID": "EugeneCha.PelicanPhone",
+      "MinimumVersion": "0.29.0"
+    }
+  ]
+}

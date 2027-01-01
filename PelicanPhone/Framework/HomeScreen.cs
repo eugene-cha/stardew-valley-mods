@@ -58,6 +58,9 @@ internal sealed class HomeScreen
     /// <summary>홈 화면을 연 시각. 구름과 긴 글은 이때부터 흐른다.</summary>
     public long OpenedAt { get; set; }
 
+    /// <summary>맑은 하늘에서 한 줄에 놓은 앱의 수.</summary>
+    private int CardColumns;
+
     /// <summary>홈 화면을 연 뒤 지난 시간(초).</summary>
     public double OpenTime => (Environment.TickCount64 - this.OpenedAt) / 1000.0;
 
@@ -133,7 +136,9 @@ internal sealed class HomeScreen
             .Concat(this.Extensions.Apps)
             .Append(PhoneApp.Settings)
             .ToArray();
-        int rowCount = (apps.Length + Columns - 1) / Columns;
+        // 네 줄이 되면 날씨와 생일을 보여줄 자리가 없어서, 앱이 많으면 한 줄에 네 개씩 놓는다
+        this.CardColumns = apps.Length > Columns * 3 ? 4 : Columns;
+        int rowCount = (apps.Length + this.CardColumns - 1) / this.CardColumns;
         int rowHeight = Math.Clamp((this.Screen.Height - 100 - BarHeight - CardPadding) / rowCount, MinAppRowHeight, AppRowHeight);
         int cardHeight = rowCount * rowHeight + CardPadding + 4;
         this.AppCard = new Rectangle(this.Screen.X + CardMargin, this.Screen.Bottom - BarHeight - cardHeight, this.Screen.Width - CardMargin * 2, cardHeight);
@@ -142,11 +147,11 @@ internal sealed class HomeScreen
         if (summary.Bottom + Gap <= this.AppCard.Y)
             this.Summary = summary;
 
-        int columnWidth = (this.AppCard.Width - Margin * 2) / Columns;
+        int columnWidth = (this.AppCard.Width - Margin * 2) / this.CardColumns;
         for (int i = 0; i < apps.Length; i++)
         {
-            int x = this.AppCard.X + Margin + columnWidth * (i % Columns) + (columnWidth - AppSize) / 2;
-            int y = this.AppCard.Y + CardPadding + rowHeight * (i / Columns);
+            int x = this.AppCard.X + Margin + columnWidth * (i % this.CardColumns) + (columnWidth - AppSize) / 2;
+            int y = this.AppCard.Y + CardPadding + rowHeight * (i / this.CardColumns);
             this.Apps.Add((apps[i], new Rectangle(x, y, AppSize, AppSize)));
         }
     }
@@ -218,7 +223,7 @@ internal sealed class HomeScreen
         {
             PhoneDraw.Panel(b, bounds, this.GetTileColor(app, bounds), 22);
             app.DrawIcon(b, bounds.Center, IconSize);
-            PhoneDraw.CenteredText(b, this.GetName(app), bounds.Center.X, bounds.Bottom + 19, theme.Text, scale: 0.96f, maxWidth: this.AppCard.Width / Columns - 8);
+            PhoneDraw.CenteredText(b, this.GetName(app), bounds.Center.X, bounds.Bottom + 19, theme.Text, scale: 0.96f, maxWidth: this.AppCard.Width / this.CardColumns - 8);
             this.DrawBadge(b, app, bounds.Right - 7, bounds.Y + 7);
         }
         PhoneDraw.Panel(b, new Rectangle(this.Screen.Center.X - 60, this.Screen.Bottom - 25, 120, 5), Color.White, 3);

@@ -58,6 +58,9 @@ public interface IPelicanPhoneApi
     /// <param name="friendName">함께 찍을 주민.</param>
     string TakePhoto(string npcName, string kind, int time, string? itemId = null, string? locationName = null, string? friendName = null);
 
+    /// <summary>사진첩에 있는 사진 가운데 이 기간의 것. 최근 것이 앞에 온다.</summary>
+    string[] GetAlbumPhotos(int firstDay, int lastDay);
+
     /// <summary>카메라로 찍은 사진에 나온 주민의 이름.</summary>
     string[] GetPeople(string photo);
 
@@ -76,6 +79,11 @@ public interface IPhoneScreen
     /// <param name="detail">오른쪽에 흐리게 보여줄 말.</param>
     /// <param name="isSmall">글을 조금 작게 쓸지. 긴 본문에 쓴다.</param>
     void AddRow(string text, string? subText = null, string? detail = null, string? npcName = null, bool isHighlighted = false, Action? onClick = null, bool isSmall = false);
+
+    /// <summary>물건의 아이콘과 이름이 나오는 줄.</summary>
+    /// <param name="itemId">전체 아이템 ID.</param>
+    /// <param name="detail">오른쪽에 흐리게 보여줄 말.</param>
+    void AddItem(string itemId, string? detail = null);
 
     void AddButton(string text, Action onClick);
 

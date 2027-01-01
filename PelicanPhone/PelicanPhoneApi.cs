@@ -92,6 +92,11 @@ public sealed class PelicanPhoneApi : IPelicanPhoneApi
         return Photo.Take(npcName, kind, time, itemId, locationName, friendName).Serialize();
     }
 
+    public string[] GetAlbumPhotos(int firstDay, int lastDay)
+    {
+        return this.Chats.GetPhotos().Select(entry => entry.Message).Where(message => message.Day >= firstDay && message.Day <= lastDay).Select(message => message.Photo!.Serialize()).ToArray();
+    }
+
     public string[] GetPeople(string photo)
     {
         return Photo.Parse(photo).People.ToArray();

@@ -28,6 +28,11 @@ public sealed class PhoneScreen : IPhoneScreen
         this.Rows.Add(new PhoneRow { Text = text, SubText = subText, Detail = detail, Npc = GetNpc(npcName), IsHighlighted = isHighlighted, IsSmall = isSmall, OnClick = onClick });
     }
 
+    public void AddItem(string itemId, string? detail = null)
+    {
+        this.Rows.Add(new PhoneRow { Text = ItemRegistry.GetDataOrErrorItem(itemId).DisplayName, Detail = detail, ItemId = itemId });
+    }
+
     public void AddButton(string text, Action onClick)
     {
         this.Rows.Add(new PhoneRow { Text = text, Style = RowStyle.Button, OnClick = onClick });

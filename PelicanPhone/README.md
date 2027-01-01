@@ -50,6 +50,7 @@
 |---|---|
 | [Pelican Phone - Village News](../PelicanPhoneNews) | 소식: 주민들이 올리는 글과 사진 |
 | [Pelican Phone - Errands](../PelicanPhoneErrands) | 의뢰: 마을 게시판의 의뢰를 받고 끝내기 |
+| [Pelican Phone - Season Recap](../PelicanPhoneRecap) | 결산: 계절마다 한 일을 돌아보고 친구와 나란히 보기 |
 
 직접 앱을 만들려면 [`IPelicanPhoneApi.cs`](IPelicanPhoneApi.cs)를 모드에 복사하고 SMAPI의 `GetApi`로 불러옵니다.
 

@@ -1,0 +1,54 @@
+{
+  "app.recap": "Recap",
+  "hud.ready": "Your recap of {{season}} is ready",
+
+  "season": "{{season}}, year {{year}}",
+  "season.0": "Spring",
+  "season.1": "Summer",
+  "season.2": "Fall",
+  "season.3": "Winter",
+  "money": "{{money}}g",
+
+  // Seasons
+  "recap.this-season": "This season",
+  "recap.past": "Past seasons",
+  "recap.no-past": "A recap appears here when a season ends.",
+  "recap.all": "All time",
+  "recap.all-title": "From the start until now",
+  "recap.until-today": "Day {{first}} until today",
+  "recap.from": "Recorded from day {{first}}",
+
+  // Recap
+  "recap.farm-money": "Farm earnings",
+  "recap.my-money": "Your earnings",
+  "recap.more": "{{money}}g more than last season",
+  "recap.less": "{{money}}g less than last season",
+  "recap.farm-shipped": "Most shipped from the farm",
+  "recap.my-shipped": "Most shipped",
+  "recap.friends": "Grew closer to",
+  "recap.hearts": "Hearts {{hearts}}",
+  "recap.fish": "Most caught",
+  "recap.counts": "What you did",
+  "recap.photos": "Photos of the season",
+  "recap.photo-count": "{{count}} photos",
+  "count.fish": "Fish caught",
+  "count.cooked": "Dishes cooked",
+  "count.crafted": "Items crafted",
+  "count.foraged": "Items foraged",
+  "count.seeds": "Seeds sown",
+  "count.rocks": "Rocks broken",
+  "count.trees": "Trees chopped",
+  "count.monsters": "Monsters slain",
+  "count.gifts": "Gifts given",
+  "count.quests": "Requests done",
+  "count.trash": "Trash cans checked",
+  "count.steps": "Steps",
+
+  // Multiplayer
+  "recap.players": "Played with",
+  "recap.compare": "See side by side",
+  "recap.as-of-morning": "Your friend's record is from this morning, or from when they last opened this app.",
+  "recap.their-start": "{{name}}'s record starts on day {{first}}.",
+  "recap.their-friends": "{{name}} grew closer to",
+  "recap.their-fish": "{{name}}'s most caught"
+}

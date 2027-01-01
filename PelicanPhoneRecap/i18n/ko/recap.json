@@ -1,0 +1,54 @@
+{
+  "app.recap": "결산",
+  "hud.ready": "{{season}} 결산이 나왔어요",
+
+  "season": "{{year}}년째 {{season}}",
+  "season.0": "봄",
+  "season.1": "여름",
+  "season.2": "가을",
+  "season.3": "겨울",
+  "money": "{{money}}골드",
+
+  // 계절 고르기
+  "recap.this-season": "이번 계절",
+  "recap.past": "지난 계절",
+  "recap.no-past": "계절이 끝나면 여기에 결산이 남아요.",
+  "recap.all": "전체",
+  "recap.all-title": "처음부터 지금까지",
+  "recap.until-today": "{{first}}일부터 오늘까지",
+  "recap.from": "{{first}}일부터 기록했어요",
+
+  // 결산
+  "recap.farm-money": "농장이 번 돈",
+  "recap.my-money": "내가 번 돈",
+  "recap.more": "지난 계절보다 {{money}}골드 더 벌었어요",
+  "recap.less": "지난 계절보다 {{money}}골드 적어요",
+  "recap.farm-shipped": "농장에서 많이 출하한 물건",
+  "recap.my-shipped": "많이 출하한 물건",
+  "recap.friends": "가까워진 주민",
+  "recap.hearts": "하트 {{hearts}}",
+  "recap.fish": "많이 낚은 것",
+  "recap.counts": "한 일",
+  "recap.photos": "이 계절의 사진",
+  "recap.photo-count": "{{count}}장",
+  "count.fish": "낚은 물고기",
+  "count.cooked": "만든 요리",
+  "count.crafted": "제작한 물건",
+  "count.foraged": "채집한 것",
+  "count.seeds": "심은 씨앗",
+  "count.rocks": "캔 바위",
+  "count.trees": "벤 나무",
+  "count.monsters": "처치한 몬스터",
+  "count.gifts": "준 선물",
+  "count.quests": "끝낸 의뢰",
+  "count.trash": "뒤진 쓰레기통",
+  "count.steps": "걸음",
+
+  // 멀티플레이
+  "recap.players": "함께한 친구",
+  "recap.compare": "나와 나란히 보기",
+  "recap.as-of-morning": "친구의 기록은 오늘 아침이나, 친구가 결산을 마지막으로 연 때의 것이에요.",
+  "recap.their-start": "{{name}}의 기록은 {{first}}일부터예요.",
+  "recap.their-friends": "가까워진 주민: {{name}}",
+  "recap.their-fish": "많이 낚은 것: {{name}}"
+}
