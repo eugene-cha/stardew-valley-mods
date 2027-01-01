@@ -69,6 +69,8 @@ internal sealed class ModEntry : Mod
     /// <summary>오늘 생일인 주민을 알리고, 오늘 먼저 연락할 주민을 정한다.</summary>
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
+        // 자는 동안 온 답장
+        this.ReceiveReplies();
         // 예전 버전에서 읽지 않고 남겨둔 답장을 대화방으로 옮긴다
         foreach (string id in this.Gifts?.GetUnreadReplies() ?? Array.Empty<string>())
             this.TakeReply(id);
@@ -90,6 +92,7 @@ internal sealed class ModEntry : Mod
 
     private void OnTimeChanged(object? sender, TimeChangedEventArgs e)
     {
+        this.ReceiveReplies();
         foreach (NPC npc in this.Greeter.Send())
             this.NotifyMessage(npc.Name);
         // 멀티플레이에서는 시각이 10분을 건너뛰기도 하고, 휴대폰을 보는 동안에도 시간이 흐른다
@@ -100,6 +103,13 @@ internal sealed class ModEntry : Mod
             foreach (string text in this.Extensions.Reminders.Select(getText => getText()).OfType<string>())
                 this.NotifyWithKey(text);
         }
+    }
+
+    /// <summary>플레이어의 답이나 사진에 대한 주민의 답장을 받는다.</summary>
+    private void ReceiveReplies()
+    {
+        foreach (string npcName in this.Conversation.ReceiveReplies())
+            this.NotifyMessage(npcName);
     }
 
     /// <summary>할 일이 남았다고만 넌지시 알린다. 자세한 것은 할 일 앱에 있다.</summary>

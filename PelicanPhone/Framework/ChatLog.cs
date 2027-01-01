@@ -29,11 +29,30 @@ public sealed class ChatMessage
     public bool Unread { get; set; }
 }
 
+/// <summary>플레이어의 답이나 사진을 받고 주민이 나중에 보낼 답장. 할 말은 보낼 때 고른다.</summary>
+public sealed class PendingReply
+{
+    public string NpcName { get; set; } = "";
+
+    public int Day { get; set; }
+
+    public int Time { get; set; }
+
+    /// <summary>플레이어가 고른 답의 기분 (<c>warm</c>, <c>ask</c> 등). 사진을 보냈으면 빈 글.</summary>
+    public string Mood { get; set; } = "";
+
+    /// <summary>플레이어가 보낸 사진.</summary>
+    public Photo? Photo { get; set; }
+}
+
 /// <summary>플레이어 한 명의 저장 데이터.</summary>
 public sealed class PhoneState
 {
     /// <summary>주민 이름과 대화. 오래된 말풍선이 앞에 온다.</summary>
     public Dictionary<string, List<ChatMessage>> Chats { get; set; } = new();
+
+    /// <summary>아직 오지 않은 답장.</summary>
+    public List<PendingReply> Replies { get; set; } = new();
 
     /// <summary>0.22까지 사진을 두던 자리. <see cref="PhotoState"/>로 옮기고 비운다.</summary>
     public List<ChatMessage>? OldPhotos { get; set; }
@@ -161,6 +180,35 @@ internal sealed class ChatLog
         this.Add(npcName, new ChatMessage { Text = text, Photo = photo, Topic = topic, Unread = true });
     }
 
+    public IReadOnlyList<PendingReply> Replies => this.Load().Replies;
+
+    public void AddReply(PendingReply reply)
+    {
+        this.Load().Replies.Add(reply);
+        this.Save();
+    }
+
+    /// <summary>예약한 답장을 대화방에 넣는다. 자는 동안 왔으면 밤에 온 시각으로 남는다.</summary>
+    public void ReceiveReply(PendingReply reply, string text)
+    {
+        this.Load().Replies.Remove(reply);
+        bool wasAsleep = reply.Day < Game1.Date.TotalDays;
+        this.Insert(reply.NpcName, new ChatMessage
+        {
+            Text = text,
+            Unread = true,
+            Day = wasAsleep ? reply.Day : Game1.Date.TotalDays,
+            Time = wasAsleep ? reply.Time : Game1.timeOfDay
+        });
+    }
+
+    /// <summary>주민이 없어져서 올 수 없는 답장을 지운다.</summary>
+    public void CancelReply(PendingReply reply)
+    {
+        this.Load().Replies.Remove(reply);
+        this.Save();
+    }
+
     /// <summary>플레이어가 보낸 글이나 사진.</summary>
     public void AddMine(string npcName, string text, Photo? photo)
     {
@@ -286,7 +334,11 @@ internal sealed class ChatLog
     {
         message.Day = Game1.Date.TotalDays;
         message.Time = Game1.timeOfDay;
+        this.Insert(npcName, message);
+    }
 
+    private void Insert(string npcName, ChatMessage message)
+    {
         Dictionary<string, List<ChatMessage>> chats = this.Load().Chats;
         if (!chats.TryGetValue(npcName, out List<ChatMessage>? chat))
             chats[npcName] = chat = new List<ChatMessage>();

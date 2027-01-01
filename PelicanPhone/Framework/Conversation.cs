@@ -10,6 +10,15 @@ internal sealed class Conversation
     /// <summary>하루에 한 번 오르는 호감도. 직접 대화(20)의 절반이다.</summary>
     private const int FriendshipBonus = 10;
 
+    /// <summary>답장이 오는 시각의 규칙 (분). 선물 답장과 같다: 10분~4시간 뒤, 새벽 1시 20분까지.</summary>
+    private const int MinReplyDelay = 10;
+    private const int MaxReplyDelay = 4 * 60;
+    private const int LastReply = 25 * 60 + 20;
+
+    /// <summary>그보다 늦게 보내면 다음 날 아침에 답한다 (오전 7~10시).</summary>
+    private const int MorningStart = 7 * 60;
+    private const int MorningEnd = 10 * 60;
+
     private readonly ITranslationHelper Translation;
     private readonly ChatLog Chats;
     private readonly VillagerLines Lines;
@@ -73,11 +82,11 @@ internal sealed class Conversation
         return unsent.Count > 0 ? unsent : texts;
     }
 
-    /// <summary>카메라로 찍은 사진을 보내고 반응을 받는다.</summary>
+    /// <summary>카메라로 찍은 사진을 보낸다. 반응은 나중에 온다.</summary>
     public void SendPhoto(NPC npc, Photo photo)
     {
         this.Chats.AddMine(npc.Name, "", photo);
-        this.Chats.AddMessage(npc.Name, this.Lines.PickPhotoReaction(npc, photo), null);
+        this.PlanReply(npc, "", photo);
         this.AddBonus(npc);
     }
 
@@ -86,9 +95,46 @@ internal sealed class Conversation
         this.Chats.AddMine(npc.Name, text, null);
         this.Chats.ClearTopic(npc.Name);
         this.Rounds.Value.Remove(npc.Name);
-        this.Chats.AddMessage(npc.Name, this.Lines.Pick(npc, "answer", mood), null);
+        this.PlanReply(npc, mood, null);
         if (mood != "cool")
             this.AddBonus(npc);
+    }
+
+    /// <summary>시간이 된 답장을 대화방에 넣는다.</summary>
+    /// <returns>답장한 주민의 이름.</returns>
+    public List<string> ReceiveReplies()
+    {
+        var senders = new List<string>();
+        int today = Game1.Date.TotalDays;
+        foreach (PendingReply reply in this.Chats.Replies.Where(reply => reply.Day < today || (reply.Day == today && reply.Time <= Game1.timeOfDay)).ToArray())
+        {
+            if (Game1.getCharacterFromName(reply.NpcName) is not { } npc)
+            {
+                this.Chats.CancelReply(reply);
+                continue;
+            }
+            this.Chats.ReceiveReply(reply, reply.Photo is null ? this.Lines.Pick(npc, "answer", reply.Mood) : this.Lines.PickPhotoReaction(npc, reply.Photo));
+            senders.Add(npc.Name);
+        }
+        return senders;
+    }
+
+    private void PlanReply(NPC npc, string mood, Photo? photo)
+    {
+        int day = Game1.Date.TotalDays;
+        int now = Utility.ConvertTimeToMinutes(Game1.timeOfDay);
+        (int min, int max) = (now + MinReplyDelay, Math.Min(now + MaxReplyDelay, LastReply));
+        if (min > LastReply)
+        {
+            day++;
+            (min, max) = (MorningStart, MorningEnd);
+        }
+        // 여러 번 보냈으면 보낸 순서대로 답한다
+        foreach (PendingReply earlier in this.Chats.Replies.Where(reply => reply.NpcName == npc.Name && reply.Day == day))
+            min = Math.Max(min, Utility.ConvertTimeToMinutes(earlier.Time));
+
+        int minutes = min + Game1.random.Next((max - min) / 10 + 1) * 10;
+        this.Chats.AddReply(new PendingReply { NpcName = npc.Name, Day = day, Time = minutes / 60 * 100 + minutes % 60, Mood = mood, Photo = photo });
     }
 
     /// <summary>오늘 아직 오르지 않았으면 호감도를 조금 올린다.</summary>
