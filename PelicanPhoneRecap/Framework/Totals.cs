@@ -1,4 +1,5 @@
 using StardewValley;
+using SObject = StardewValley.Object;
 
 namespace EugeneCha.PelicanPhoneRecap.Framework;
 
@@ -54,8 +55,12 @@ public sealed class Totals
 
         foreach ((string name, string stat) in Stats)
             totals.Counts[name] = (int)player.stats.Get(stat);
+        // 게임은 해초도 물고기로 센다. 그대로 두면 늘 해초가 1위라서 뺀다
         foreach ((string id, int[] caught) in player.fishCaught.Pairs)
-            totals.Fish[GetFullId(id)] = caught[0];
+        {
+            if (ItemRegistry.GetDataOrErrorItem(id).Category == SObject.FishCategory)
+                totals.Fish[GetFullId(id)] = caught[0];
+        }
         foreach ((string id, int count) in player.basicShipped.Pairs)
             totals.Shipped[GetFullId(id)] = count;
         foreach ((string name, Friendship friendship) in player.friendshipData.Pairs)

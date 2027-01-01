@@ -27,7 +27,7 @@
   "recap.my-shipped": "많이 출하한 물건",
   "recap.friends": "가까워진 주민",
   "recap.hearts": "하트 {{hearts}}",
-  "recap.fish": "많이 낚은 것",
+  "recap.fish": "많이 낚은 물고기",
   "recap.counts": "한 일",
   "recap.photos": "이 계절의 사진",
   "recap.photo-count": "{{count}}장",
@@ -56,5 +56,5 @@
   "recap.as-of-morning": "친구의 기록은 오늘 아침이나, 친구가 결산을 마지막으로 연 때의 것이에요.",
   "recap.their-start": "{{name}}의 기록은 {{first}}일부터예요.",
   "recap.their-friends": "가까워진 주민: {{name}}",
-  "recap.their-fish": "많이 낚은 것: {{name}}"
+  "recap.their-fish": "많이 낚은 물고기: {{name}}"
 }
