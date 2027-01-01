@@ -61,6 +61,9 @@ public interface IPelicanPhoneApi
     /// <summary>사진첩에 있는 사진 가운데 이 기간의 것. 최근 것이 앞에 온다.</summary>
     string[] GetAlbumPhotos(int firstDay, int lastDay);
 
+    /// <summary>사진첩에 있는 사진 가운데 카메라로 찍은 것. 최근 것이 앞에 온다.</summary>
+    string[] GetMyPhotos();
+
     /// <summary>카메라로 찍은 사진에 나온 주민의 이름.</summary>
     string[] GetPeople(string photo);
 
@@ -93,6 +96,14 @@ public interface IPhoneScreen
     void AddSmallButton(string text, Rectangle? icon = null, Action? onClick = null, bool isActive = false);
 
     void AddPhoto(string photo, Action? onClick = null);
+
+    /// <summary>여러 장 가운데 고를 작은 사진. 이어서 부르면 한 줄에 세 장씩 놓인다.</summary>
+    void AddPhotoChoice(string photo, Action onClick);
+
+    /// <summary>키보드로 글을 쓰는 줄. 한 화면에 하나만 둔다. 글이 바뀌면 화면을 다시 채운다.</summary>
+    /// <param name="text">지금까지 쓴 글.</param>
+    /// <param name="hint">비어 있을 때 흐리게 보여줄 말.</param>
+    void AddTextInput(string text, string hint, int maxLength, Action<string> onChanged);
 
     /// <summary>주민의 사진을 사진첩에 저장하거나 빼는 작은 아이콘 버튼. <see cref="AddSmallButton"/>과 이어서 부르면 옆에 놓인다.</summary>
     /// <param name="text">사진과 함께 남길 글.</param>

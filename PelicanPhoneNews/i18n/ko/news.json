@@ -8,7 +8,16 @@
   "news.comments": "답글",
   "news.no-comments": "아직 답글이 없어요.",
   "news.count": "답글 {{count}}",
-  "hud.comment": "내 사진에 {{names}}의 답글이 달렸어요.",
+  "hud.comment": "내 글에 {{names}}의 답글이 달렸어요.",
+
+  // 글쓰기
+  "write.open": "글쓰기",
+  "write.title": "글쓰기",
+  "write.hint": "무슨 일이 있었나요?",
+  "write.add-photo": "사진 붙이기",
+  "write.choose-photo": "사진 고르기",
+  "write.remove-photo": "사진 빼기",
+  "write.post": "올리기",
 
   // 마을 소식: 전용 글이 없는 주민의 글
   "post.any.daily1": "오늘은 이상하게 좋은 일이 생길 것 같은 날이에요. | selfie",

@@ -1,6 +1,6 @@
 # Pelican Phone - Season Recap (결산)
 
-[Pelican Phone](../PelicanPhone)에 결산 앱을 더합니다. Pelican Phone 0.29.0 이상이 필요합니다.
+[Pelican Phone](../PelicanPhone)에 결산 앱을 더합니다. Pelican Phone 0.30.0 이상이 필요합니다.
 
 계절이 끝나면 다음 계절 1일 아침에 지난 계절의 결산이 나옵니다. 계절 도중에도 앱을 열면 오늘까지의 기록을 볼 수 있습니다.
 

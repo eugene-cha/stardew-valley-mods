@@ -10,7 +10,7 @@
   "Dependencies": [
     {
       "UniqueID": "EugeneCha.PelicanPhone",
-      "MinimumVersion": "0.29.0"
+      "MinimumVersion": "0.30.0"
     }
   ]
 }

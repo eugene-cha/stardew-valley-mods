@@ -418,7 +418,11 @@ internal sealed class PhoneList
         int lineHeight = PhoneDraw.GetLineHeight(scale);
         int subHeight = row.SubText is null ? 0 : PhoneDraw.GetLineHeight(SmallScale);
         int textHeight = entry.Lines.Length * lineHeight + subHeight;
-        this.DrawLines(b, entry.Lines, textX, area.Center.Y - textHeight / 2 + lineHeight / 2, scale: scale, isBold: row.Style == RowStyle.Header);
+        bool isHint = row.OnTyped is not null && row.TypedText == "";
+        int firstLineY = area.Center.Y - textHeight / 2 + lineHeight / 2;
+        this.DrawLines(b, entry.Lines, textX, firstLineY, isHint ? Theme.SubText : null, scale, row.Style == RowStyle.Header);
+        if (row.OnTyped is not null)
+            this.DrawCaret(b, textX + (isHint ? 0 : (int)PhoneDraw.GetTextWidth(entry.Lines[^1], scale) + 2), isHint ? firstLineY : firstLineY + (entry.Lines.Length - 1) * lineHeight, lineHeight);
         if (row.SubText is not null)
         {
             int lineY = area.Center.Y + textHeight / 2 - subHeight / 2;
@@ -437,6 +441,13 @@ internal sealed class PhoneList
             DrawLabeledIcon(b, icon, row.Detail, content.Right - GetDetailWidth(row) / 2, area.Center.Y - 18, area.Center.Y + 22, 32, row.IsFaded ? 0.35f : 1f);
         else
             PhoneDraw.Text(b, row.Detail, content.Right, area.Center.Y, Theme.SubText, alignRight: true, scale: PillScale);
+    }
+
+    /// <summary>글을 쓸 자리에 깜빡이는 막대를 그린다.</summary>
+    private void DrawCaret(SpriteBatch b, int x, int centerY, int lineHeight)
+    {
+        if (Environment.TickCount64 % 1000 < 500 && this.IsInside(centerY))
+            PhoneDraw.Fill(b, new Rectangle(x, centerY - lineHeight * 2 / 5, 3, lineHeight * 4 / 5), Theme.Accent);
     }
 
     private void DrawPhoto(SpriteBatch b, Entry entry, Rectangle area)

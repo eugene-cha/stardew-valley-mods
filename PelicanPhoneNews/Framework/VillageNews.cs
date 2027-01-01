@@ -36,6 +36,7 @@ internal sealed class VillageNews
     private readonly ITranslationHelper Translation;
     private readonly IPelicanPhoneApi Phone;
     private readonly NewsLog Log;
+    private readonly CommentWriter Comments;
 
     private NewsState State => this.Log.State;
 
@@ -44,12 +45,13 @@ internal sealed class VillageNews
         this.Translation = translation;
         this.Phone = phone;
         this.Log = log;
+        this.Comments = new CommentWriter(translation, phone);
     }
 
-    /// <summary>지금까지 올라온 글을 최근 것부터 가져온다.</summary>
+    /// <summary>지금까지 올라온 글을 최근 것부터 가져온다. 같은 시각이면 나중에 올린 것이 먼저다.</summary>
     public List<NewsPost> GetPosts()
     {
-        return this.State.Posts
+        return this.State.Posts.AsEnumerable().Reverse()
             .Where(post => IsPast(post.Day, post.Time))
             .OrderByDescending(post => post.Day)
             .ThenByDescending(post => post.Time)
@@ -108,25 +110,30 @@ internal sealed class VillageNews
         return this.State.Posts.Any(post => post.NpcName == "" && post.Photo == photo);
     }
 
-    /// <summary>카메라로 찍은 사진을 올린다. 찍힌 주민과 친한 주민이 차례로 답글을 단다.</summary>
-    /// <param name="place">찍은 장소.</param>
-    public NewsPost PostMyPhoto(string photo, string place)
+    /// <summary>내가 쓴 글이나 사진을 올린다. 사진에 찍히거나 글에 이름이 나온 주민부터, 친한 주민이 차례로 답글을 단다.</summary>
+    /// <param name="photo">카메라로 찍은 사진.</param>
+    /// <param name="place">글이 없을 때 대신 보여줄, 사진을 찍은 장소.</param>
+    public NewsPost PostMine(string text, string? photo, string place = "")
     {
-        string[] people = this.Phone.GetPeople(photo);
-        var post = new NewsPost { Text = place, Photo = photo, Day = Game1.Date.TotalDays, Time = Game1.timeOfDay };
+        string[] people = photo is null ? Array.Empty<string>() : this.Phone.GetPeople(photo);
+        var post = new NewsPost { Text = text == "" ? place : text, Photo = photo, Day = Game1.Date.TotalDays, Time = Game1.timeOfDay };
         List<NPC> commenters = GetWriters()
             .Where(npc => Game1.player.friendshipData[npc.Name].Points >= MinCommenterFriendship)
-            .OrderByDescending(npc => people.Contains(npc.Name))
+            .OrderByDescending(npc => people.Contains(npc.Name) || CommentWriter.IsMentioned(npc, text))
             .ThenBy(_ => Game1.random.Next())
             .Take(Game1.random.Next(2, MaxPlayerComments + 1))
             .ToList();
 
+        // 최근에 달린 답글은 되풀이하지 않는다
+        HashSet<string> used = this.State.Posts.Where(other => other.NpcName == "").SelectMany(other => other.Comments).Select(comment => comment.Text).ToHashSet();
         int minutes = 0;
         foreach (NPC npc in commenters)
         {
             minutes += Game1.random.Next(1, 9) * 10;
             (int day, int time) = AddMinutes(post.Day, post.Time, minutes);
-            post.Comments.Add(new NewsComment { NpcName = npc.Name, Text = this.Phone.GetPhotoReaction(npc.Name, photo), Day = day, Time = time });
+            string comment = this.Comments.Write(npc, text, photo, people.Contains(npc.Name), used);
+            used.Add(comment);
+            post.Comments.Add(new NewsComment { NpcName = npc.Name, Text = comment, Day = day, Time = time });
         }
         this.Add(post);
         return post;

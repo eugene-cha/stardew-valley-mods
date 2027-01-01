@@ -27,7 +27,7 @@ internal sealed class ModEntry : Mod
 
         var heart = new Rectangle(211, 428, 7, 6);
         this.Phone.AddApp("news", () => translation.Get("app.news"), new Color(118, 116, 190), heart, this.News.CountNew, pages.BuildFeed);
-        this.Phone.AddPhotoAction(() => translation.Get("photo.post"), photo => !this.News.IsPosted(photo), (screen, photo, place) => pages.OpenPost(screen, this.News.PostMyPhoto(photo, place)));
+        this.Phone.AddPhotoAction(() => translation.Get("photo.post"), photo => !this.News.IsPosted(photo), pages.WriteWithPhoto);
         this.Phone.KeepPhotos(() => this.Log.State.Posts.Select(post => post.Photo).OfType<string>());
         this.Phone.GiftReplyReceived += this.News.OnGiftReply;
 
@@ -36,7 +36,7 @@ internal sealed class ModEntry : Mod
         this.Helper.Events.GameLoop.TimeChanged += this.OnTimeChanged;
     }
 
-    /// <summary>방금 내 사진에 달린 답글을 알린다.</summary>
+    /// <summary>방금 내 글에 달린 답글을 알린다.</summary>
     private void OnTimeChanged(object? sender, TimeChangedEventArgs e)
     {
         string[] names = this.News.GetNewCommenters(e.OldTime).Select(NewsPages.GetDisplayName).ToArray();

@@ -147,6 +147,9 @@ internal sealed class ModEntry : Mod
     {
         if (!Context.IsWorldReady || !this.Config.OpenPhone.JustPressed())
             return;
+        // 글을 쓰는 동안 누른 키는 글자다
+        if (Game1.activeClickableMenu is PhoneMenu { IsTyping: true })
+            return;
 
         if (Game1.activeClickableMenu is PhoneMenu phone)
         {

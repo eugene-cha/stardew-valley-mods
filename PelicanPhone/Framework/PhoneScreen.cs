@@ -48,6 +48,28 @@ public sealed class PhoneScreen : IPhoneScreen
         this.Rows.Add(new PhoneRow { Photo = Photo.Parse(photo), Style = RowStyle.Photo, OnClick = onClick });
     }
 
+    public void AddPhotoChoice(string photo, Action onClick)
+    {
+        this.Rows.Add(new PhoneRow { Photo = Photo.Parse(photo), Style = RowStyle.Thumbnail, OnClick = onClick });
+    }
+
+    public void AddTextInput(string text, string hint, int maxLength, Action<string> onChanged)
+    {
+        this.Rows.Add(new PhoneRow
+        {
+            Text = text == "" ? hint : text,
+            SubText = $"{text.Length}/{maxLength}",
+            TypedText = text,
+            MaxLength = maxLength,
+            OnTyped = newText =>
+            {
+                onChanged(newText);
+                this.Refresh();
+            },
+            OnClick = this.Menu.SelectKeyboard
+        });
+    }
+
     public void AddSaveButton(string photo, string text, int day, int time)
     {
         this.Rows.Add(this.Menu.GetSaveButton(new ChatMessage { Photo = Photo.Parse(photo), Text = text, Day = day, Time = time }, this.Refresh));

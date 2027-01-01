@@ -8,7 +8,16 @@
   "news.comments": "Comments",
   "news.no-comments": "No comments yet.",
   "news.count": "{{count}} comments",
-  "hud.comment": "New comment on your photo: {{names}}",
+  "hud.comment": "New comment on your post: {{names}}",
+
+  // Writing
+  "write.open": "Write a post",
+  "write.title": "New post",
+  "write.hint": "What happened today?",
+  "write.add-photo": "Add a photo",
+  "write.choose-photo": "Choose a photo",
+  "write.remove-photo": "Remove photo",
+  "write.post": "Post",
 
   "post.any.daily1": "I have a good feeling about today. | selfie",
   "post.any.daily2": "Cleaned the whole house. My head feels clearer too. | home",

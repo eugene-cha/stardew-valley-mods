@@ -83,6 +83,10 @@ internal sealed class PhoneMenu : IClickableMenu
     private bool HasShutterFailed;
 
     private readonly SplashScreen Splash = new();
+    private readonly PhoneKeyboard Keyboard = new();
+
+    /// <summary>글을 쓰는 중이라 글자 키를 단축키로 쓰면 안 되는지.</summary>
+    public bool IsTyping => this.Keyboard.IsTyping;
 
     private bool IsSplashing => this.CurrentApp is not null && this.Splash.IsShowing;
 
@@ -202,8 +206,26 @@ internal sealed class PhoneMenu : IClickableMenu
             else
                 this.exitThisMenu();
         }
-        else
+        else if (!this.IsTyping)
             base.receiveKeyPress(key);
+    }
+
+    public override void update(GameTime time)
+    {
+        base.update(time);
+        this.Keyboard.Update();
+    }
+
+    /// <summary>글을 쓰는 줄을 눌렀다.</summary>
+    public void SelectKeyboard()
+    {
+        this.Keyboard.Select();
+    }
+
+    protected override void cleanupBeforeExit()
+    {
+        this.Keyboard.Follow(null);
+        base.cleanupBeforeExit();
     }
 
     public override void receiveScrollWheelAction(int direction)
@@ -247,6 +269,7 @@ internal sealed class PhoneMenu : IClickableMenu
         this.Home.OpenedAt = Environment.TickCount64;
         this.GoBack = null;
         this.ReceiveMessage = null;
+        this.Keyboard.Follow(null);
         this.RefreshHome();
     }
 
@@ -456,6 +479,7 @@ internal sealed class PhoneMenu : IClickableMenu
         this.IsShooting = false;
         this.Rows = rows;
         this.ReplyRows = replies ?? new();
+        this.Keyboard.Follow(rows.Find(row => row.OnTyped is not null));
         this.ArrangeRows();
     }
 

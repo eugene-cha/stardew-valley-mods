@@ -105,6 +105,11 @@ internal sealed class PhoneRow
     public Action? OnPrevious { get; init; }
     public Action? OnNext { get; init; }
 
+    /// <summary>키보드로 글을 쓰는 줄에서 글이 바뀌면 할 일. 지금까지 쓴 글은 <see cref="TypedText"/>이고, 비어 있으면 <see cref="Text"/>에 안내를 쓴다.</summary>
+    public Action<string>? OnTyped { get; init; }
+    public string TypedText { get; init; } = "";
+    public int MaxLength { get; init; }
+
     /// <summary>줄을 누르면 할 일. 없으면 누를 수 없다.</summary>
     public Action? OnClick { get; init; }
 }
