@@ -73,7 +73,9 @@ internal sealed class Strangers
                 Night.SetOwner(stranger, farmer);
                 this.Followers[farmer.UniqueMultiplayerID] = follower = new Follower(stranger);
             }
-            follower.Update(farmer);
+            // 호스트가 이벤트를 보는 동안에는 끼어들지 않는다
+            if (!farmer.IsLocalPlayer || !Game1.eventUp)
+                follower.Update(farmer);
         }
     }
 
@@ -107,9 +109,7 @@ internal sealed class Strangers
     {
         stranger.ClearSchedule();
         stranger.ignoreScheduleToday = true;
-        // 길에 놓인 물건을 부수거나 플레이어를 막지 않는다
         stranger.willDestroyObjectsUnderfoot = false;
-        stranger.farmerPassesThrough = true;
         Follower.Stop(stranger);
     }
 

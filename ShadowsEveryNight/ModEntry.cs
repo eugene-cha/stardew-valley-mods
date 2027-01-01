@@ -66,12 +66,15 @@ internal sealed class ModEntry : Mod
         if (!Context.IsWorldReady || !e.IsMultipleOf(20))
             return;
         this.Witness.Update();
-        if (!Game1.shouldTimePass() || !this.Night.IsActive())
+        if (!Game1.shouldTimePass())
             return;
 
-        // 그림자는 호스트가 움직이고, 말은 플레이어마다 따로 듣는다
-        if (Context.IsMainPlayer)
+        // 그림자는 호스트가 움직이고, 말은 플레이어마다 따로 듣는다. 호스트가 이벤트를 보는 동안에도 다른 플레이어의 그림자는 따라다닌다
+        if (Context.IsMainPlayer && this.Night.IsNight())
             this.Strangers.Update();
+        if (!this.Night.IsActive())
+            return;
+        Night.LetPass(Game1.currentLocation);
         this.Voice.Update();
         this.Bond.Update();
     }
@@ -85,7 +88,8 @@ internal sealed class ModEntry : Mod
         {
             NPC? speaker = box.characterDialogue?.speaker;
             this.Witness.OnTalkStarted(speaker);
-            if (Night.IsStranger(speaker))
+            // 다른 플레이어의 그림자와 나눈 말은 세지 않는다. 대사는 이름이 같은 주민끼리 함께 쓰므로, 누구의 그림자인지는 말을 건 상대를 봐야 한다
+            if (Night.IsStranger(speaker) && Game1.currentSpeaker is { } stranger && Night.IsMine(stranger))
                 this.Voice.OnTalked();
         }
         else if (e.OldMenu is DialogueBox && e.NewMenu is null)

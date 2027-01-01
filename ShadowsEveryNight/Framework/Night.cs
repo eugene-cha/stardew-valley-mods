@@ -44,18 +44,38 @@ internal sealed class Night
         stranger.modData.Remove(OwnerKey);
     }
 
-    /// <summary>이 화면의 플레이어가 있는 곳에 온 자기 그림자. 원본의 자리에 있는 그림자는 누구의 것도 아니어서 모두와 이야기한다.</summary>
-    public static NPC? GetMine(GameLocation? location)
+    /// <summary>이 화면의 플레이어의 그림자인지. 원본의 자리에 있는 그림자는 누구의 것도 아니어서 모두와 이야기한다.</summary>
+    public static bool IsMine(NPC stranger)
     {
-        List<NPC> strangers = location?.characters.Where(IsStranger).ToList() ?? new();
-        return strangers.Find(stranger => stranger.modData.TryGetValue(OwnerKey, out string? owner) && owner == Game1.player.UniqueMultiplayerID.ToString())
-            ?? strangers.Find(stranger => !stranger.modData.ContainsKey(OwnerKey));
+        return !stranger.modData.TryGetValue(OwnerKey, out string? owner) || owner == Game1.player.UniqueMultiplayerID.ToString();
     }
 
-    /// <summary>밤이고, 이벤트나 축제 중이 아닌지.</summary>
+    /// <summary>이 화면의 플레이어가 있는 곳에 온 자기 그림자.</summary>
+    public static NPC? GetMine(GameLocation? location)
+    {
+        return location?.characters
+            .Where(npc => IsStranger(npc) && IsMine(npc))
+            .OrderByDescending(stranger => stranger.modData.ContainsKey(OwnerKey))
+            .FirstOrDefault();
+    }
+
+    /// <summary>따라다니는 그림자가 이 화면의 플레이어를 막지 않게 한다. 게임은 이 값을 다른 플레이어에게 전하지 않아 화면마다 정해야 한다.</summary>
+    public static void LetPass(GameLocation? location)
+    {
+        foreach (NPC stranger in location?.characters.Where(npc => IsStranger(npc) && npc.modData.ContainsKey(OwnerKey)) ?? Enumerable.Empty<NPC>())
+            stranger.farmerPassesThrough = true;
+    }
+
+    /// <summary>그림자가 나오는 밤인지.</summary>
+    public bool IsNight()
+    {
+        return Game1.timeOfDay >= this.Config.StartTime && !Game1.isFestival();
+    }
+
+    /// <summary>밤이고, 이 화면의 플레이어가 이벤트를 보고 있지 않은지.</summary>
     public bool IsActive()
     {
-        return Game1.timeOfDay >= this.Config.StartTime && !Game1.eventUp && !Game1.isFestival();
+        return this.IsNight() && !Game1.eventUp;
     }
 
     public bool RollLetter(Random random)

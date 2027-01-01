@@ -8,7 +8,7 @@
 | [Pelican Phone](PelicanPhone) | 할 일과 날씨와 생일을 알려주고, 주민과 메시지를 주고받고, 사진을 찍어 모으는 휴대폰 | 개발 중 (0.28.0) |
 | [Pelican Phone - Village News](PelicanPhoneNews) | 휴대폰에 주민들의 소식 앱 더하기 | 개발 중 (0.7.0) |
 | [Pelican Phone - Errands](PelicanPhoneErrands) | 휴대폰에 게시판 의뢰 앱 더하기 | 개발 중 (0.3.0) |
-| [Shadows After Dark - Every Night](ShadowsEveryNight) | After Dark Series의 그림자가 매일 밤 나타나 따라다니게 하는 비공식 애드온 | 개발 중 (0.5.0) |
+| [Shadows After Dark - Every Night](ShadowsEveryNight) | After Dark Series의 그림자가 매일 밤 나타나 따라다니게 하는 비공식 애드온 | 개발 중 (0.5.1) |
 
 ## 빌드
 
