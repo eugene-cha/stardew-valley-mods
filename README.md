@@ -9,7 +9,7 @@
 | [Pelican Phone - Village News](PelicanPhoneNews) | 휴대폰에 주민들의 소식 앱 더하기 | 개발 중 (0.8.0) |
 | [Pelican Phone - Errands](PelicanPhoneErrands) | 휴대폰에 게시판 의뢰 앱 더하기 | 개발 중 (0.3.3) |
 | [Pelican Phone - Season Recap](PelicanPhoneRecap) | 휴대폰에 계절마다 한 일을 돌아보고 친구와 나란히 보는 결산 앱 더하기 | 개발 중 (0.1.1) |
-| [Shadows After Dark - Every Night](ShadowsEveryNight) | After Dark Series의 그림자가 매일 밤 나타나 따라다니게 하는 비공식 애드온 | 개발 중 (0.6.1) |
+| [Shadows After Dark - Every Night](ShadowsEveryNight) | After Dark Series의 그림자가 매일 밤 나타나 따라다니게 하는 비공식 애드온 | 개발 중 (0.7.0) |
 
 ## 빌드
 

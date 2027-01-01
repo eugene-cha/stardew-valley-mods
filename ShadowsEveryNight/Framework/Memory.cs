@@ -34,6 +34,9 @@ internal sealed class MemoryState
     public int LastRefusedDay { get; set; } = -10;
     public int LastNightDay { get; set; } = -10;
 
+    /// <summary>그림자에게 마지막으로 선물한 날. 가까움은 하루 한 번만 오른다.</summary>
+    public int LastGiftDay { get; set; } = -10;
+
     /// <summary>배우자나 연인이 수상한 사람 이야기를 마지막으로 한 날.</summary>
     public int LastWitnessDay { get; set; } = -10;
 }

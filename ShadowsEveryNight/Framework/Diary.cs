@@ -177,7 +177,7 @@ internal sealed class Diary
     }
 
     /// <summary>주민의 이름을 넣는다. 글에는 "이", "은", "을"로 쓰고, 받침이 없는 이름이면 "가", "는", "를"로 바꾼다.</summary>
-    private static string InsertName(string text, string name)
+    public static string InsertName(string text, string name)
     {
         bool hasFinal = name[^1] is >= '가' and <= '힣' && (name[^1] - '가') % 28 > 0;
         if (!hasFinal)
