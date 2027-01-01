@@ -1,35 +1,21 @@
 using Microsoft.Xna.Framework;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
 using StardewValley.Pathfinding;
 
 namespace EugeneCha.ShadowsEveryNight.Framework;
 
-/// <summary>그림자가 밤마다 플레이어를 따라다니게 한다. 돌아보면 멈춰 서고, 밤이 깊을수록 가까이 온다. 호스트에서만 쓴다.</summary>
+/// <summary>그림자 하나가 플레이어 한 명을 따라다니게 한다. 돌아보면 멈춰 서고, 밤이 깊을수록 가까이 온다. 호스트에서만 쓴다.</summary>
 internal sealed class Follower
 {
     /// <summary>이보다 멀어지면 걸어오지 않고 화면 밖에서 다시 나타난다 (칸).</summary>
     private const int LostDistance = 24;
-
-    /// <summary>원본의 자리에서 기다리는 그림자를 만난 것으로 보는 거리 (칸).</summary>
-    private const int MeetingDistance = 8;
-
-    /// <summary>원본의 자리에서 기다리다가 찾아 나서는 시각.</summary>
-    private const int LeaveTime = 2300;
 
     /// <summary>길을 찾을 때 살펴볼 칸 수. 막힌 곳에서 게임이 느려지지 않게 한다.</summary>
     private const int PathLimit = 1500;
 
     /// <summary>걷다가 이만큼 제자리에 있으면 무언가에 걸린 것으로 본다 (1초에 세 번 세는 단위).</summary>
     private const int UpdatesToStuck = 3;
-
-    private readonly IReflectionHelper Reflection;
-
-    private NPC? Stranger;
-    private Farmer? Target;
-    private bool IsFree;
-    private bool HasMet;
 
     /// <summary>플레이어가 있던 곳과 들어온 자리. 그림자는 조금 뒤 같은 자리로 들어온다.</summary>
     private GameLocation? Place;
@@ -40,74 +26,21 @@ internal sealed class Follower
     private Vector2 LastPosition;
     private int StillUpdates;
 
-    public Follower(IReflectionHelper reflection)
+    public Follower(NPC stranger)
     {
-        this.Reflection = reflection;
+        this.Stranger = stranger;
     }
 
-    /// <summary>아침에는 게임이 그림자를 집으로 돌려보낸다. 여기서는 기억만 지운다.</summary>
-    public void StartDay()
-    {
-        this.Stranger = null;
-        this.Target = null;
-        this.Place = null;
-        this.IsFree = false;
-        this.HasMet = false;
-        this.UpdatesToWait = 0;
-    }
+    public NPC Stranger { get; }
 
     /// <summary>1초에 세 번 호출한다.</summary>
-    public void Update()
+    public void Update(Farmer target)
     {
-        this.Stranger ??= Night.GetStranger();
-        if (this.Stranger is not { } stranger || Night.IsKeptAway(stranger))
-            return;
-
-        Farmer target = this.GetTarget();
-        if (!this.IsFree && !this.TryLeavePlan(stranger, target))
-            return;
-
+        NPC stranger = this.Stranger;
         // 말하는 동안에는 움직이지 않는다
-        if (Game1.activeClickableMenu is not null && Night.IsStranger(Game1.currentSpeaker))
+        if (Game1.activeClickableMenu is not null && Game1.currentSpeaker == stranger)
             return;
 
-        this.Follow(stranger, target);
-    }
-
-    /// <summary>오늘 밤 따라갈 플레이어. 멀티플레이에서는 밤마다 한 명을 고른다.</summary>
-    private Farmer GetTarget()
-    {
-        List<Farmer> farmers = Game1.getOnlineFarmers().ToList();
-        if (this.Target is null || !farmers.Contains(this.Target))
-            this.Target = farmers[Utility.CreateDaySaveRandom(2913).Next(farmers.Count)];
-        return this.Target;
-    }
-
-    /// <summary>원본의 일정에서 벗어나게 한다. 그림자가 나오는 날에는 만났다 헤어지거나 밤이 깊은 뒤에 벗어난다.</summary>
-    private bool TryLeavePlan(NPC stranger, Farmer target)
-    {
-        if (Night.HasOwnPlan(stranger))
-        {
-            bool isNear = target.currentLocation == stranger.currentLocation && Night.GetDistance(target, stranger) <= MeetingDistance;
-            this.HasMet |= isNear;
-            if (isNear || (!this.HasMet && Game1.timeOfDay < LeaveTime))
-                return false;
-        }
-
-        stranger.ClearSchedule();
-        // 원본의 자세(담배, 걸터앉기)를 끝내는 게임의 함수는 공개되어 있지 않다
-        this.Reflection.GetMethod(stranger, "routeEndAnimationFinished").Invoke(new object?[] { null });
-        stranger.DirectionsToNewLocation = null;
-        stranger.ignoreScheduleToday = true;
-        // 길에 놓인 물건을 부수거나 플레이어를 막지 않는다
-        stranger.willDestroyObjectsUnderfoot = false;
-        stranger.farmerPassesThrough = true;
-        Stop(stranger);
-        return this.IsFree = true;
-    }
-
-    private void Follow(NPC stranger, Farmer target)
-    {
         GameLocation location = target.currentLocation;
         if (location != this.Place)
         {
@@ -264,7 +197,7 @@ internal sealed class Follower
         stranger.faceDirection(Game1.up);
     }
 
-    private static void Stop(NPC stranger)
+    public static void Stop(NPC stranger)
     {
         stranger.controller = null;
         stranger.Halt();

@@ -10,6 +10,8 @@ internal sealed class Night
     /// <summary>원본 모드에서 정한 주민 이름.</summary>
     private const string StrangerName = "Shadow";
 
+    private const string OwnerKey = "EugeneCha.ShadowsEveryNight/Owner";
+
     /// <summary>플레이어가 바라보면 멈추는 거리 (칸).</summary>
     private const int SightDistance = 12;
 
@@ -28,6 +30,26 @@ internal sealed class Night
     public static NPC? GetStranger()
     {
         return Game1.getCharacterFromName(StrangerName);
+    }
+
+    /// <summary>이 그림자가 따라다니는 플레이어를 적어 둔다. 주민의 <c>modData</c>는 멀티플레이에서도 전해진다.</summary>
+    public static void SetOwner(NPC stranger, Farmer farmer)
+    {
+        stranger.modData[OwnerKey] = farmer.UniqueMultiplayerID.ToString();
+    }
+
+    /// <summary>다시 모두와 이야기하게 한다.</summary>
+    public static void ClearOwner(NPC stranger)
+    {
+        stranger.modData.Remove(OwnerKey);
+    }
+
+    /// <summary>이 화면의 플레이어가 있는 곳에 온 자기 그림자. 원본의 자리에 있는 그림자는 누구의 것도 아니어서 모두와 이야기한다.</summary>
+    public static NPC? GetMine(GameLocation? location)
+    {
+        List<NPC> strangers = location?.characters.Where(IsStranger).ToList() ?? new();
+        return strangers.Find(stranger => stranger.modData.TryGetValue(OwnerKey, out string? owner) && owner == Game1.player.UniqueMultiplayerID.ToString())
+            ?? strangers.Find(stranger => !stranger.modData.ContainsKey(OwnerKey));
     }
 
     /// <summary>밤이고, 이벤트나 축제 중이 아닌지.</summary>

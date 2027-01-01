@@ -109,7 +109,7 @@ internal sealed class Bond
 
     private void Ask()
     {
-        if (Game1.currentLocation.characters.FirstOrDefault(Night.IsStranger) is not { } stranger)
+        if (Night.GetMine(Game1.currentLocation) is not { } stranger)
             return;
 
         MemoryState state = this.Memory.Get();

@@ -11,7 +11,7 @@ internal sealed class ModEntry : Mod
 {
     private Disguise Disguise = null!;
     private Night Night = null!;
-    private Follower Follower = null!;
+    private Strangers Strangers = null!;
     private Bond Bond = null!;
     private Witness Witness = null!;
     private Voice Voice = null!;
@@ -25,14 +25,14 @@ internal sealed class ModEntry : Mod
         this.Bond = new Bond(lines, memory);
         this.Witness = new Witness(lines, memory, this.Bond);
         this.Night = new Night(helper.ReadConfig<ModConfig>());
-        this.Follower = new Follower(helper.Reflection);
+        this.Strangers = new Strangers(helper, this.ModManifest.UniqueID);
         this.Voice = new Voice(lines, memory, this.Bond);
         this.Letters = new Letters(this.ModManifest.UniqueID, this.Night, helper, lines, memory, this.Bond);
 
         helper.Events.Content.AssetRequested += this.OnAssetRequested;
         helper.Events.GameLoop.SaveLoaded += (_, _) => this.Letters.InvalidateMail();
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
-        helper.Events.GameLoop.DayEnding += (_, _) => this.Letters.WriteForTomorrow();
+        helper.Events.GameLoop.DayEnding += this.OnDayEnding;
         helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
         helper.Events.Display.MenuChanged += this.OnMenuChanged;
     }
@@ -51,7 +51,14 @@ internal sealed class ModEntry : Mod
         this.Bond.StartDay();
         this.Witness.StartDay();
         if (Context.IsMainPlayer)
-            this.Follower.StartDay();
+            this.Strangers.StartDay();
+    }
+
+    private void OnDayEnding(object? sender, DayEndingEventArgs e)
+    {
+        this.Letters.WriteForTomorrow();
+        if (Context.IsMainPlayer)
+            this.Strangers.EndDay();
     }
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
@@ -64,7 +71,7 @@ internal sealed class ModEntry : Mod
 
         // 그림자는 호스트가 움직이고, 말은 플레이어마다 따로 듣는다
         if (Context.IsMainPlayer)
-            this.Follower.Update();
+            this.Strangers.Update();
         this.Voice.Update();
         this.Bond.Update();
     }

@@ -50,8 +50,7 @@ internal sealed class Voice
     {
         this.RememberPlace();
 
-        GameLocation location = Game1.currentLocation;
-        NPC? stranger = location?.characters.FirstOrDefault(Night.IsStranger);
+        NPC? stranger = Night.GetMine(Game1.currentLocation);
         if (stranger is null || Game1.activeClickableMenu is not null)
             return;
 
