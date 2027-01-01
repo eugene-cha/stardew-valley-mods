@@ -16,6 +16,9 @@ internal sealed class Voice
     /// <summary>처음 말을 걸었을 때 원본의 대사 대신 새 대사를 할 확률.</summary>
     private const int NewLineChance = 65;
 
+    /// <summary>따라오며 중얼거릴 때 오늘 한 일을 꺼낼 확률.</summary>
+    private const int TodayBubbleChance = 40;
+
     private const int HearingDistance = 11;
 
     private sealed class ScreenState
@@ -31,13 +34,15 @@ internal sealed class Voice
     private readonly Lines Lines;
     private readonly Memory Memory;
     private readonly Bond Bond;
+    private readonly Diary Diary;
     private readonly PerScreen<ScreenState> Screen = new(() => new());
 
-    public Voice(Lines lines, Memory memory, Bond bond)
+    public Voice(Lines lines, Memory memory, Bond bond, Diary diary)
     {
         this.Lines = lines;
         this.Memory = memory;
         this.Bond = bond;
+        this.Diary = diary;
     }
 
     public void StartDay()
@@ -87,14 +92,16 @@ internal sealed class Voice
         this.Memory.Save();
     }
 
-    /// <summary>말을 걸면 할 말을 미리 넣어 둔다. 원본의 대사도 섞여 나온다.</summary>
+    /// <summary>말을 걸면 할 말을 미리 넣어 둔다. 오늘 한 일을 먼저 이야기하고, 원본의 대사도 섞여 나온다.</summary>
     private void PrepareTalk(NPC stranger)
     {
         ScreenState screen = this.Screen.Value;
+        (string Key, string Text)? today = null;
         if (!screen.IsPrepared)
         {
             screen.IsPrepared = true;
-            if (stranger.CurrentDialogue.Count > 0 && Game1.random.Next(100) >= NewLineChance)
+            today = this.Diary.Pick("talk");
+            if (today is null && stranger.CurrentDialogue.Count > 0 && Game1.random.Next(100) >= NewLineChance)
                 return;
             stranger.CurrentDialogue.Clear();
         }
@@ -102,7 +109,9 @@ internal sealed class Voice
         bool isAgain = screen.LastTalk >= 0;
         if (stranger.CurrentDialogue.Count > 0 || (isAgain && Utility.ConvertTimeToMinutes(Game1.timeOfDay) - screen.LastTalk < MinutesBetweenTalks))
             return;
-        if (this.Lines.Pick("talk", this.GetSituations(isAgain).ToArray()) is { } line)
+        if (isAgain)
+            today = this.Diary.Pick("talk");
+        if ((today ?? this.Lines.Pick("talk", this.GetSituations(isAgain).ToArray())) is { } line)
             stranger.CurrentDialogue.Push(new Dialogue(stranger, $"EugeneCha.ShadowsEveryNight:{line.Key}", line.Text));
     }
 
@@ -160,7 +169,10 @@ internal sealed class Voice
             : hasTurned && Game1.random.Next(100) < 50 ? "watched"
             : !isWatching && Game1.random.Next(100) < 4 ? "follow"
             : null;
-        if (situation is null || this.Lines.Pick("bubble", situation == "follow" && this.Bond.Stage >= 2 ? new[] { "follow", "close" } : new[] { situation }) is not { } line)
+        if (situation is null)
+            return;
+        (string Key, string Text)? today = situation == "follow" && Game1.random.Next(100) < TodayBubbleChance ? this.Diary.Pick("bubble") : null;
+        if ((today ?? this.Lines.Pick("bubble", situation == "follow" && this.Bond.Stage >= 2 ? new[] { "follow", "close" } : new[] { situation })) is not { } line)
             return;
         screen.HasAppeared = true;
         screen.UpdatesToBubble = UpdatesBetweenBubbles;

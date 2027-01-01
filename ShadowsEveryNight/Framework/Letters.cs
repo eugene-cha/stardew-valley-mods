@@ -15,8 +15,9 @@ internal sealed class Letters
     private readonly Lines Lines;
     private readonly Memory Memory;
     private readonly Bond Bond;
+    private readonly Diary Diary;
 
-    public Letters(string modId, Night night, IModHelper helper, Lines lines, Memory memory, Bond bond)
+    public Letters(string modId, Night night, IModHelper helper, Lines lines, Memory memory, Bond bond, Diary diary)
     {
         this.ModId = modId;
         this.Night = night;
@@ -24,6 +25,7 @@ internal sealed class Letters
         this.Lines = lines;
         this.Memory = memory;
         this.Bond = bond;
+        this.Diary = diary;
     }
 
     public void InvalidateMail()
@@ -55,7 +57,7 @@ internal sealed class Letters
         // 첫 편지는 자신을 알리는 글로 시작한다
         var picked = isMorningAfter ? this.Lines.PickFrom("letter.morning.")
             : state.Letters.Count == 0 ? this.Lines.PickFrom("letter.first.")
-            : this.Lines.Pick("letter", this.GetSituations(state).ToArray());
+            : this.Diary.Pick("letter") ?? this.Lines.Pick("letter", this.GetSituations(state).ToArray());
         if (picked is not { } line)
             return;
 

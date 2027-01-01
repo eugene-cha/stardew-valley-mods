@@ -21,6 +21,9 @@ internal sealed class Bond
     private const int MinDaysBetweenNights = 7;
     private const int NightTime = 2200;
 
+    /// <summary>배우자나 연인이 있을 때, 그 사람을 의식하는 장면을 고를 확률.</summary>
+    private const int AffairChance = 40;
+
     private enum Step
     {
         None,
@@ -114,7 +117,9 @@ internal sealed class Bond
 
         MemoryState state = this.Memory.Get();
         bool isNight = this.Stage == StagePoints.Length && Game1.timeOfDay >= NightTime && Game1.Date.TotalDays - state.LastNightDay >= MinDaysBetweenNights;
-        if (this.Lines.PickFrom(isNight ? "scene.night." : $"scene.{this.Stage}.", ".ask") is not { } line)
+        bool isAffair = !isNight && this.Stage > 0 && Diary.GetPartners().Count > 0 && Game1.random.Next(100) < AffairChance;
+        string kind = isNight ? "night" : isAffair ? $"affair{Math.Min(this.Stage, 2)}" : this.Stage.ToString();
+        if (this.Lines.PickFrom($"scene.{kind}.", ".ask") is not { } line)
             return;
 
         state.LastAskDay = Game1.Date.TotalDays;

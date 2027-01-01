@@ -102,9 +102,9 @@
   "talk.beach.3": "소라에 귀를 대 봐. 내 목소리가 들릴지도 몰라.$l",
   "talk.beach.4": "수영복 입은 모습도 좋았어.$l#$b#그날 너만 봤다는 건 아니야.#$b#...너만 봤어.$l",
 
-  "talk.married.1": "집에 기다리는 사람도 있으면서 왜 아직 밖에 있어?$h",
-  "talk.married.2": "반지, 잘 어울려.#$b#...밤에는 빼 놓고 다니면 안 돼?$s",
-  "talk.married.3": "네 옆자리에서 자는 사람, 잠귀가 어둡더라.$h",
+  "talk.married.1": "집에 기다리는 사람도 있으면서 왜 아직 밖에 있어?$h#$b#...나한테 나쁜 짓을 배우고 싶은 거지.$l",
+  "talk.married.2": "%그가 당신의 반지를 손끝으로 천천히 돌린다.#$b#이거 낀 손으로 나를 만지면 기분이 어때?$l",
+  "talk.married.3": "네 옆자리에서 자는 사람, 잠귀가 어둡더라.$h#$b#네가 내 이름 대신 숨을 삼키는 소리도 못 듣겠네.$l",
   "talk.married.4": "결혼 축하한다는 말, 아직 안 했지?#$b#앞으로도 안 할 거야.$a",
   "talk.married.5": "그 사람은 네 목에 점이 어디 있는지 알아?$h#$b#나는 여기서도 보이는데.$l",
   "talk.married.6": "나한테 오면 더는 묻지 않을게. 결혼도, 그 반지도.$l#$b#오늘 밤만 빼놔.$l",
@@ -167,6 +167,105 @@
   "talk.stage3.5": "%그가 당신의 손을 후드 안으로 이끈다. 어둠 속에서 뜨거운 볼과 떨리는 숨이 만져진다.#$b#너한테만이야. 이렇게 되는 거.$l",
   "talk.stage3.6": "오늘도 그냥 보내면 나는 아마 미칠 거야.$l#$b#농담 같아?",
 
+  "talk.today-kiss.1": "오늘 {{name}}하고 키스하더라.#$b#눈은 감았으면서, 손은 왜 그렇게 어색했어?$h",
+  "talk.today-kiss.2": "%그가 당신의 입술을 오래 바라본다.#$b#{{name}}한테 준 거지, 그거. 오늘.$a#$b#...나한테는 얼마나 남겨 왔어?$l",
+  "talk.today-kiss.3": "{{name}} 품에 안겨 있을 때, 나랑 눈이 마주쳤으면 어떤 표정을 지었을까.$h#$b#상상만 해도 떨리네.$l",
+  "talk.today-kiss.4": "낮에는 {{name}}, 밤에는 나.#$b#바쁘게 사네, @.$h",
+  "talk.today-kiss.5": "입술 닦고 왔어?#$b#%그가 엄지로 당신의 입가를 천천히 문지른다.#$b#아직 {{name}}의 온기가 남아 있는 것 같아서.$a",
+  "talk.today-kiss.6": "{{name}}한테 입 맞추고 몇 시간 만에 나를 만나러 온 거야?#$b#나쁜 사람이네.$h#$b#...그래서 좋아.$l",
+  "talk.today-kiss.7": "{{name}}, 오늘 행복해 보이더라.#$b#네가 밤에 누구를 만나는지 모르니까.$h",
+  "talk.today-kiss.8": "%그가 당신의 목덜미에 코끝을 대고 숨을 들이쉰다.#$b#다른 사람 냄새가 나.$a#$b#내 걸로 덮어도 돼?$l",
+  "talk.today-kiss-close.1": "{{name}}하고 입 맞출 때 내 생각 했지?$h#$b#%당신이 대답을 못 하자 그가 귓불을 살짝 깨문다.#$b#거짓말은 못 하네. 여기가 이렇게 뜨거운데.$l",
+  "talk.today-kiss-close.2": "%말없이 다가온 그가 깊게 입을 맞춘다. 낮의 기억이 지워질 때까지, 집요하게.#$b#됐다. 이제 {{name}} 맛은 안 나.$l",
+  "talk.today-kiss-close.3": "{{name}}의 입술이 닿은 데를 말해 봐.$a#$b#%그의 손끝이 입술에서 턱으로, 턱에서 쇄골로 느리게 내려간다.#$b#전부 다시 할 거니까.$l",
+  "talk.today-kiss-close.4": "내가 남긴 자국, {{name}}한테는 뭐라고 했어?$h#$b#벌레? 나뭇가지?#$b#...오늘은 더 안 보이는 데에 남길게.$l",
+  "talk.today-kiss-close.5": "낮에 그렇게 다정하게 키스해 놓고, 밤에는 내 옷깃을 붙잡네.#$b#%그가 당신의 허리를 바짝 끌어당긴다.#$b#죄책감 들어? 심장은 좋다는데.$l",
+  "talk.today-kiss-close.6": "{{name}}한테는 천천히, 나한테는 급하게.#$b#그게 무슨 뜻인지 너도 알지?$l",
+  "talk.today-kiss-close.7": "오늘 {{name}}이 너를 안았을 때, 나는 그 등 뒤에서 보고 있었어.$h#$b#%낮은 숨이 목덜미에 닿는다.#$b#그 품에서도 내 손길이 떠올랐어? 솔직하게 말하면 상을 줄게.$l",
+
+  "talk.today-gift-partner.1": "오늘 {{name}}한테 선물했더라.#$b#미안해서 준 거야?$h#$b#아직 미안할 짓은 시작도 안 했는데.$l",
+  "talk.today-gift-partner.2": "{{item}}, {{name}}한테 줬지?#$b#포장하는 손이 떨리던데. 찔리는 게 있는 사람처럼.$h",
+  "talk.today-gift-partner.3": "선물을 받고 웃는 {{name}}의 얼굴, 봤어?#$b#그 얼굴을 보고도 오늘 밤 나한테 왔네.$l",
+  "talk.today-gift-partner.4": "낮에는 {{name}}한테 선물을 주고, 밤에는 나한테 너를 주고.#$b#공평해서 좋다.$l",
+  "talk.today-gift-partner.5": "{{name}}한테 선물을 주면 마음이 좀 가벼워져?$h#$b#걱정 마. 내가 다시 무겁게 해 줄게.$l",
+  "talk.today-gift-partner.6": "{{item}}, 예쁘더라.#$b#나는 그런 거 필요 없어.#$b#%그의 시선이 당신의 입술에서 단추로 천천히 내려간다.#$b#포장 푸는 건 좋아하지만.$l",
+  "talk.today-gift-partner-close.1": "{{name}}한테 선물하는 날은 꼭 나를 더 세게 안더라.$h#$b#죄책감이 너를 뜨겁게 만드는구나.$l",
+  "talk.today-gift-partner-close.2": "%그가 당신의 손가락을 하나씩 펴서 입을 맞춘다.#$b#이 손으로 {{name}}한테 선물을 줬지.$a#$b#...이제 이 손으로 나를 만져 줘.$l",
+  "talk.today-gift-partner-close.3": "{{name}}은 {{item}} 하나에 그렇게 좋아하네.#$b#네가 밤에 나한테 뭘 주는지 알면 어떤 얼굴을 할까.$h",
+  "talk.today-gift-partner-close.4": "좋은 사람인 척은 낮에 다 했지?#$b#%그가 당신의 윗단추를 하나 풀고 그 자리에 입술을 댄다.#$b#지금부터는 안 그래도 돼.$l",
+  "talk.today-gift-partner-close.5": "선물은 {{name}}, 숨소리는 나.#$b#%귓가에 닿은 입술이 웃는다.#$b#나는 내 몫이 훨씬 마음에 들어.$l",
+
+  "talk.today-talk-partner.1": "오늘 {{name}}하고 이야기할 때, 눈을 피하더라.$h#$b#나 때문이야?$l",
+  "talk.today-talk-partner.2": "{{name}}이 오늘 뭐 할 거냐고 안 물어봤어?#$b#나 만난다고는 말 안 했겠지.$h",
+  "talk.today-talk-partner.3": "{{name}}한테는 다정한 목소리, 나한테는 떨리는 목소리.#$b#어느 쪽이 진짜 너야?$l",
+  "talk.today-talk-partner.4": "오늘은 {{name}}한테 손도 안 댔더라.#$b#%그가 만족스럽게 웃으며 당신의 손을 끌어간다.#$b#나 주려고 아껴 둔 거지?$l",
+  "talk.today-talk-partner.5": "{{name}} 앞에서 웃는 얼굴, 연기가 늘었네.$h",
+  "talk.today-talk-partner-close.1": "{{name}}하고 말하는 내내 목을 가리고 있더라.$h#$b#내가 어젯밤을 떠올리게 하는 데가 거기야?$l",
+  "talk.today-talk-partner-close.2": "말만 하고 왔구나. {{name}}은 오늘도 모르겠네.#$b#%그의 손이 등줄기를 따라 느리게 내려간다.#$b#네가 어디를 만지면 말을 잇지 못하는지.$l",
+  "talk.today-talk-partner-close.3": "{{name}}이 네 이름을 부를 때보다, 내가 부를 때 더 떨던데.#$b#@.#$b#...봐.$l",
+
+  "talk.today-ignored.1": "오늘 {{name}}하고 한마디도 안 했더라.#$b#그런데 나한테는 왔네.$l",
+  "talk.today-ignored.2": "{{name}}이 기다리던데.#$b#들어가 봐야 하는 거 아니야?$h#$b#%말과 다르게, 그의 손은 당신의 소매를 놓지 않는다.",
+  "talk.today-ignored.3": "하루 종일 {{name}} 얼굴을 못 봤지?#$b#미안해해야지. 왜 웃고 있어.$h",
+  "talk.today-ignored.4": "{{name}}한테는 바빴다고 할 거야?#$b#거짓말은 내가 도와줄게. 둘이 하면 더 재미있거든.$l",
+  "talk.today-ignored.5": "오늘 네 첫마디는 {{name}} 거가 아니었어.#$b#마지막 말은 내 거였으면 좋겠다.$l",
+
+  "talk.today-partner.1": "{{name}}이 지금 뭐 하는지 알아?#$b#모르지. {{name}}도 네가 뭐 하는지 몰라.$h",
+  "talk.today-partner.2": "{{name}}한테 내 이야기 했어?#$b#안 했구나.#$b#%그가 입술 앞에 손가락을 세운다.#$b#그럼 우리 이제 비밀이 있는 사이네.$l",
+  "talk.today-partner.3": "한 발만 물러서면 {{name}}의 사람, 한 발만 다가오면 내 사람.#$b#발이 어느 쪽으로 움직이는지 볼까.$l",
+  "talk.today-partner.4": "{{name}} 생각하면 나를 밀어내야지.#$b#...왜 가만히 있어?$l",
+  "talk.today-partner.5": "나쁜 짓은 들키기 직전이 제일 달콤하대.$h#$b#%그가 {{name}}의 이름을 입 모양으로만 불러 본다.#$b#불러 볼까, 큰 소리로?$l",
+  "talk.today-partner.6": "{{name}}은 네가 착한 줄 알지?#$b#나는 지금 그 반대쪽을 보고 있고.$l",
+  "talk.today-partner-close.1": "{{name}}의 이름을 부르면서 나한테 안겨 봐.$h#$b#...싫어? 그럼 내 이름만 불러.$l",
+  "talk.today-partner-close.2": "집에 가면 {{name}} 옆에서 자겠지.#$b#%그가 당신의 셔츠 깃을 벌리고 쇄골 아래에 입술을 누른다.#$b#불 끄고 누워. 이거 보이니까.$l",
+  "talk.today-partner-close.3": "%입술이 떨어진 사이로 가쁜 숨이 섞인다.#$b#{{name}}한테도 이런 소리 들려줘?$h#$b#...아니지. 이건 나만 아는 거지.$l",
+  "talk.today-partner-close.4": "그만해야 한다는 얼굴로 더 가까이 오네.#$b#{{name}}이 봤으면 울었을 거야.$h#$b#그래도 안 멈출 거지?$l",
+  "talk.today-partner-close.5": "{{name}}은 네 낮을 다 가졌잖아.#$b#%그의 손이 허리를 감고 옷자락 끝에서 멈춘다.#$b#밤은 내가 다 가질게. 구석구석.$l",
+  "talk.today-partner-close.6": "죄책감에서 무슨 맛이 나는지 알아?#$b#%그가 느리게 입을 맞추고, 아쉬운 듯 입술을 핥는다.#$b#달아. 네 입술에서 나던데.$l",
+  "talk.today-partner-close.7": "{{name}}이 모르는 점이 네 몸에 몇 개 있는지 세어 봤어.$h#$b#나는 벌써 다 외웠는데.$l",
+  "talk.today-partner-close.8": "한 번이면 실수라고 하지.#$b#우리는 이제 뭐라고 불러야 해?$h#$b#%대답을 기다리지 않고 그가 당신의 입을 막는다.$l",
+
+  "talk.today-gift.1": "오늘 {{name}}한테 선물했더라.#$b#나는 빈손으로 기다렸는데.$s",
+  "talk.today-gift.2": "{{item}}, {{name}}한테 줬지?#$b#다 봤어. 고르는 데 얼마나 걸렸는지도.$h",
+  "talk.today-gift.3": "{{name}}한테 웃어 줄 때, 이가 몇 개 보였는지 알아?#$b#여섯 개. 나한테는 네 개였고.$a",
+  "talk.today-gift.4": "{{name}}은 네 선물을 어디에 뒀을까.#$b#확인해 보고 올까?$h#$b#...농담이야.",
+  "talk.today-gift.5": "그 {{item}}, 나도 좋아하는데.#$b#%그림자가 고개를 기울인다.#$b#네가 주는 거면 뭐든.$l",
+  "talk.today-gift.6": "선물을 주려고 {{name}}을 찾아다니는 네 뒤를, 내가 하루 종일 따라다녔어.#$b#오늘은 우리 셋이었네.$h",
+  "talk.today-gift.7": "{{name}}한테 준 거, 다음에는 나한테 줘.#$b#부탁하는 거 아니야.$a",
+
+  "talk.today-crowd.1": "오늘 인사를 참 많이 하고 다니더라.#$b#내 몫은 남겨 뒀어?$l",
+  "talk.today-crowd.2": "너랑 말한 사람들 이름, 다 적어 뒀어.#$b#종이가 모자랄 뻔했어.$a",
+  "talk.today-crowd.3": "오늘 몇 명한테 웃어 줬는지 세다가 그만뒀어.#$b#세면 셀수록 기분이 나빠져서.$a",
+  "talk.today-crowd.4": "마을 사람들하고 그렇게 친하게 지내면서, 아무한테도 내 이야기는 안 했네.#$b#착하다.$l",
+
+  "talk.today-bath.1": "오늘 목욕탕에 갔지?#$b#김이 서려서 잘 안 보이더라.$s#$b#...뭐가 안 보였는지는 묻지 마.$h",
+  "talk.today-bath.2": "머리에서 온천 냄새가 나.#$b#%그가 당신의 젖은 머리끝을 손가락으로 쓸어내린다.#$b#나도 부르지 그랬어.$l",
+  "talk.today-bath.3": "탕 안에서 콧노래 부르더라.#$b#문 앞에 오래 서 있으니까 다 외워지던데.$h",
+  "talk.today-bath.4": "따뜻한 물에 오래 있었지. 아직도 볼이 발그레해.#$b#...아니면 나 때문이야?$l",
+
+  "talk.today-mine.1": "오늘 광산에 내려갔지?#$b#네가 올라올 때까지 숨을 몇 번 쉬었는지 모르겠어.$s",
+  "talk.today-mine.2": "옷에 돌가루가 묻었어.#$b#%그가 어깨를 털어 주고도 손을 떼지 않는다.#$b#밑에는 내가 못 따라가. 그러니까 꼭 올라와.$l",
+  "talk.today-mine.3": "땅속에서는 네 발소리가 안 들려.#$b#그래서 광산이 싫어.$a",
+  "talk.today-mine.4": "몇 층까지 갔어?#$b#나는 승강기 소리를 세고 있었거든.$h",
+
+  "talk.today-monsters.1": "오늘은 많이도 베었더라.#$b#칼을 든 네 눈, 꽤 좋았어.$l",
+  "talk.today-monsters.2": "너한테 덤빈 것들은 다 사라졌지.#$b#나는 아직 여기 있고.$h",
+  "talk.today-monsters.3": "손에 물집이 잡혔네. 칼을 너무 오래 쥐었어.#$b#%그가 당신의 손바닥을 펴서 가만히 입김을 분다.$l",
+
+  "talk.today-fish.1": "오늘은 종일 찌만 보고 있더라.#$b#나는 종일 너만 봤고.$l",
+  "talk.today-fish.2": "물고기가 부러웠어.#$b#네가 그렇게 숨죽이고 기다려 주잖아.$s",
+  "talk.today-fish.3": "낚싯대를 당길 때 입술을 깨무는 버릇, 알고 있어?$h#$b#오늘 여러 번 봤어.$l",
+  "talk.today-fish.4": "손에서 물비린내가 나.#$b#괜찮아. 그래도 잡을 거야.$l",
+
+  "talk.today-saloon.1": "오늘 주점에 갔지?#$b#창밖에서 봤어. 네 잔이 몇 번 비었는지도.$h",
+  "talk.today-saloon.2": "술집 불빛 아래 있는 너는 좀 위험해 보이더라.#$b#나한테.$l",
+  "talk.today-saloon.3": "주점에서 네 옆자리가 비어 있던데.#$b#앉을 뻔했어. 후드를 벗고.$h",
+  "talk.today-saloon.4": "주점 음식 냄새가 나.#$b#누구랑 마셨어?$a#$b#아, 대답 안 해도 돼. 봤으니까.",
+
+  "talk.today-trash.1": "오늘 쓰레기통 뒤졌지?$h#$b#괜찮아. 네가 버린 건 내가 뒤지니까.",
+  "talk.today-trash.2": "쓰레기통에서 뭘 찾았어?#$b#내가 너한테 쓰다 버린 편지는 아니지?$s",
+  "talk.today-trash.3": "아무도 안 보는 줄 알고 쓰레기통 뚜껑을 열던데.#$b#나는 늘 보고 있어.$h",
+
   "bubble.appear.1": "찾았다.",
   "bubble.appear.2": "...여기 있었네.",
   "bubble.appear.3": "또 만났네, @.",
@@ -218,6 +317,46 @@
   "bubble.close.7": "오늘은 어디까지 갈까.",
   "bubble.close.8": "또 입술 보네.",
   "bubble.close.9": "숨기지 마. 다 보여.",
+
+  "bubble.today-kiss.1": "{{name}}하고... 좋았어?",
+  "bubble.today-kiss.2": "입술, 아직 빨갛네.",
+  "bubble.today-kiss.3": "낮에는 {{name}}, 밤에는 나.",
+  "bubble.today-kiss.4": "{{name}}한테 안 미안해?",
+  "bubble.today-kiss-close.1": "내가 더 잘하지?",
+  "bubble.today-kiss-close.2": "다시 덮어 줄게.",
+
+  "bubble.today-gift-partner.1": "{{name}}은 좋겠다.",
+  "bubble.today-gift-partner.2": "미안해서 준 거지?",
+  "bubble.today-gift-partner.3": "{{name}}은 모르지?",
+
+  "bubble.today-talk-partner.1": "{{name}}한테 뭐라고 했어?",
+  "bubble.today-talk-partner.2": "{{name}}은 자고 있어.",
+
+  "bubble.today-ignored.1": "{{name}}이 기다려.",
+  "bubble.today-ignored.2": "집에 안 가도 돼?",
+
+  "bubble.today-partner.1": "들키면 어쩌려고.",
+  "bubble.today-partner.2": "{{name}}한테는 비밀.",
+  "bubble.today-partner.3": "나쁜 사람.",
+  "bubble.today-partner-close.1": "{{name}}보다 내가 좋지?",
+  "bubble.today-partner-close.2": "오늘도 씻고 들어가.",
+  "bubble.today-partner-close.3": "소리 내면 들켜.",
+
+  "bubble.today-gift.1": "{{name}}한테는 주면서.",
+  "bubble.today-gift.2": "내 선물은?",
+  "bubble.today-gift.3": "{{name}}이 부럽네.",
+
+  "bubble.today-crowd.1": "오늘 너무 많이 웃었어.",
+
+  "bubble.today-bath.1": "비누 냄새 난다.",
+
+  "bubble.today-mine.1": "오늘도 살아 왔네.",
+
+  "bubble.today-fish.1": "물고기 말고 나 봐.",
+
+  "bubble.today-saloon.1": "술 냄새 나.",
+
+  "bubble.today-trash.1": "쓰레기통은 왜 뒤졌어?",
 
   "letter.first.1": "@에게^^드디어 편지를 써.^너는 나를 모르겠지만, 나는 너를 알아.^^답장은 안 해도 돼.^어차피 네가 읽는 모습을 보고 있을 테니까.",
 
@@ -301,6 +440,40 @@
   "letter.refused.1": "@에게^^어제는 내가 너무 가까이 갔어.^^미안. 네가 부를 때까지 기다릴게.",
   "letter.refused.2": "@에게^^싫다는 말도 네 목소리라서 오래 듣고 있었어.^^다음에는 네가 오라고 할 때만 갈게.",
   "letter.refused.3": "@에게^^밀어낸 손이 따뜻했어.^^괜찮아. 나는 기다리는 걸 제일 잘하니까.",
+
+  "letter.today-kiss.1": "@에게^^어제 {{name}}하고 입 맞추는 걸 봤어.^^눈을 뜨고 있더라.^누구를 찾고 있었어?",
+  "letter.today-kiss.2": "@에게^^{{name}}한테 입 맞춘 입술로 이 편지를 읽고 있겠네.^^소리 내서 읽어 줘.^나한테도 닿게.",
+  "letter.today-kiss.3": "@에게^^어제 {{name}}한테 안긴 너를 봤어.^^질투가 나서 한참 웃었어.^오늘 밤에는 내 차례야.",
+  "letter.today-kiss-close.1": "@에게^^{{name}}의 입술 위에 내 입술을 덧칠했지.^^하나도 안 지워졌길 바라.^{{name}}이 눈치챌 만큼만.",
+  "letter.today-kiss-close.2": "@에게^^{{name}}한테 입 맞출 때마다 내 숨소리가 떠오르게 해 줄게.^^벌써 그렇다면,^오늘 밤은 더 천천히 할게.",
+
+  "letter.today-gift-partner.1": "@에게^^어제 {{name}}한테 선물했더라.^^좋은 사람이네.^이 편지는 어디에 숨길 거야?",
+  "letter.today-gift-partner.2": "@에게^^{{name}}한테 줄 선물을 고르면서 한숨을 쉬더라.^^괜찮아.^그 한숨까지 내가 가질게.",
+  "letter.today-gift-partner-close.1": "@에게^^선물은 {{name}}한테,^흐트러진 머리는 나한테.^^나는 불만 없어. 오늘도 그렇게 해 줘.",
+
+  "letter.today-talk-partner.1": "@에게^^{{name}}한테 '별일 없었어' 하고 말했지?^^나는 별일이 아니구나.^오늘 밤에는 별일을 만들어 줄게.",
+
+  "letter.today-ignored.1": "@에게^^어제는 {{name}}한테 말 한마디 안 했더라.^^아침에는 웃어 줘.^의심받으면 우리가 곤란하잖아.",
+
+  "letter.today-partner.1": "@에게^^이 편지는 {{name}}이 일어나기 전에 읽어.^^읽고 나면 베개 밑에 넣어 둬.^둘 사이에 내가 누워 있게.",
+  "letter.today-partner.2": "@에게^^{{name}}이 편지가 누구한테서 왔는지 물으면,^^얼굴부터 빨개지지 마.^그게 대답이니까.",
+  "letter.today-partner-close.1": "@에게^^{{name}} 옆에서 내 꿈을 꿨지?^^이불을 꼭 쥐고 있더라.^내 옷자락을 쥐던 것처럼.",
+  "letter.today-partner-close.2": "@에게^^셔츠를 뒤집어 입고 들어갔더라.^^{{name}}이 못 봐서 다행이야.^...조금 아쉽기도 하고.",
+
+  "letter.today-gift.1": "@에게^^어제 {{name}}한테 선물했지?^^나는 네가 떨어뜨린 리본을 주웠어.^이걸로 비긴 걸로 할게.",
+  "letter.today-gift.2": "@에게^^{{name}}한테 준 {{item}},^나도 똑같은 걸 구했어.^^네가 줬다고 생각하려고.",
+
+  "letter.today-crowd.1": "@에게^^어제 너랑 말한 사람들의 이름을 적었어.^^내 이름은 맨 위에 적었어.^아직 네가 모르는 이름이지만.",
+
+  "letter.today-bath.1": "@에게^^어제 목욕탕 바닥에 네 발자국이 남아 있었어.^^마를 때까지 보고 있었어.^생각보다 금방 사라지더라.",
+
+  "letter.today-mine.1": "@에게^^어제 네가 광산에서 나올 때까지 입구에 서 있었어.^^백까지 서른 번 세었어.^다음에는 더 일찍 올라와.",
+
+  "letter.today-fish.1": "@에게^^어제 낚시하는 네 등을 오래 봤어.^^물에 비친 사람은 둘이었는데,^너는 찌만 보더라.",
+
+  "letter.today-saloon.1": "@에게^^어제 주점에서 네가 마신 잔을 봐 뒀어.^^입술 자국이 남은 쪽으로 나도 마셨어.",
+
+  "letter.today-trash.1": "@에게^^어제 뒤진 쓰레기통 말이야.^^다음에는 세 번째 통을 봐.^너한테 줄 걸 넣어 둘게.",
 
   "scene.0.1.ask": "그림자가 손을 내민다. 잡으라는 뜻인지, 보여 주려는 뜻인지 알 수 없다.",
   "scene.0.1.yes": "손을 잡는다",
@@ -432,6 +605,62 @@
   "scene.3.4.yes-reply": "%입술이 닿을 때마다 숨이 엉킨다. 손목을 잡은 손은 끝까지 다정하다.#$b#착하네. ...나만 이런 모습 보는 거 맞지?$l",
   "scene.3.4.tease-reply": "%도발은 통했다. 그의 이마에 땀이 맺히고, 먼저 무너진 것은 그쪽이다.#$b#...졌어. 뭐든 할게.$l",
   "scene.3.4.no-reply": "%말이 끝나기도 전에 손이 풀린다. 그가 붉어진 자리를 살살 문질러 준다.#$b#응. 말해 줘서 고마워.$l",
+
+  "scene.affair1.1.ask": "그가 당신의 손을 들어 올려 손가락 사이를 천천히 훑는다.^\"그 사람 손도 이렇게 잡아?\"",
+  "scene.affair1.1.yes": "고개를 젓는다",
+  "scene.affair1.1.tease": "왜, 궁금해?",
+  "scene.affair1.1.no": "그 사람 얘기는 하지 마",
+  "scene.affair1.1.yes-reply": "%손가락이 더 깊이 얽힌다. 놓아야 하는데 놓을 수가 없다.#$b#그럼 이건 나만 아는 거네.$l",
+  "scene.affair1.1.tease-reply": "궁금하지.$h#$b#%그가 당신의 손목 안쪽에 입술을 댄다.#$b#여기서 이렇게 빨리 뛰는 것도, 그 사람은 알아?$l",
+  "scene.affair1.1.no-reply": "%그가 천천히 손을 내려놓는다.#$b#...그래. 오늘은 돌려보낼게.$s",
+
+  "scene.affair1.2.ask": "\"지금 집에 가면 아무 일도 없던 게 돼. 갈래?\"",
+  "scene.affair1.2.yes": "가지 않는다",
+  "scene.affair1.2.tease": "아직 아무 일도 없었잖아",
+  "scene.affair1.2.no": "갈래",
+  "scene.affair1.2.yes-reply": "%그의 입술이 귀 바로 아래에서 멈춘다. 닿지 않아서 더 뜨겁다.#$b#방금 네가 고른 거야. 기억해.$l",
+  "scene.affair1.2.tease-reply": "그러네.$h#$b#%그가 당신의 턱을 들어 올린다. 숨이 섞이는 거리다.#$b#그럼 이제부터 만들까.$l",
+  "scene.affair1.2.no-reply": "%그가 길을 비켜 준다.#$b#응. 조심히 가. 기다리는 사람한테.$s",
+
+  "scene.affair1.3.ask": "그가 당신의 옷깃에서 머리카락 한 올을 집어낸다.^\"이거, 네 거 아니네.\"",
+  "scene.affair1.3.yes": "가만히 있는다",
+  "scene.affair1.3.tease": "질투 나?",
+  "scene.affair1.3.no": "손 떼",
+  "scene.affair1.3.yes-reply": "%그가 머리카락을 바람에 날려 보내고, 빈자리에 길게 숨을 불어 넣는다.#$b#됐다. 이제 여기는 내 자리야.$l",
+  "scene.affair1.3.tease-reply": "나.$a#$b#%그가 당신의 목덜미에 얼굴을 묻는다.#$b#그러니까 달래 줘. 네가 아는 방법으로.$l",
+  "scene.affair1.3.no-reply": "%손이 바로 떨어진다.#$b#알았어. 선은 네가 그어.$s",
+
+  "scene.affair2.1.ask": "입술이 닿기 직전, 그가 멈춘다.^\"그 사람 이름을 한 번만 불러 봐. 그럼 놔줄게.\"",
+  "scene.affair2.1.yes": "부르지 않는다",
+  "scene.affair2.1.tease": "네 이름이 더 궁금해",
+  "scene.affair2.1.no": "이름을 부른다",
+  "scene.affair2.1.yes-reply": "%침묵이 대답이 된다. 그가 낮게 웃으며 남은 거리를 없앤다. 다리에 힘이 풀릴 때까지 놓아주지 않는다.#$b#방금 그 사람을 버린 거야. 알지?$l",
+  "scene.affair2.1.tease-reply": "%그가 숨을 멈췄다가, 당신의 아랫입술을 살짝 깨문다.#$b#그건 네가 더 못 참게 되면.$l",
+  "scene.affair2.1.no-reply": "%그가 눈을 감고 팔을 푼다.#$b#...약속은 지켜야지. 가 봐.$s",
+
+  "scene.affair2.2.ask": "그가 당신의 단추에 손을 얹고 묻는다.^\"그 사람이 채워 준 거야, 네가 채운 거야?\"",
+  "scene.affair2.2.yes": "대답 대신 손을 겹친다",
+  "scene.affair2.2.tease": "풀어 보면 알지",
+  "scene.affair2.2.no": "그만해",
+  "scene.affair2.2.yes-reply": "%단추 하나가 소리 없이 풀린다. 차가운 공기보다 그의 입술이 먼저 닿는다.#$b#누가 채웠든 상관없어. 푸는 건 나니까.$l",
+  "scene.affair2.2.tease-reply": "%하나, 둘. 그가 단추마다 입을 맞추며 숫자를 센다. 셋부터는 세는 소리가 들리지 않는다.#$b#집에 갈 때는 내가 다시 채워 줄게. 하나도 안 틀리게.$l",
+  "scene.affair2.2.no-reply": "%그가 바로 손을 거두고, 벌어진 깃을 여며 준다.#$b#응. 여기까지.$s",
+
+  "scene.affair2.3.ask": "멀리서 발소리가 난다. 그가 당신을 나무 그늘로 끌어당긴다.^\"들키고 싶으면 소리 내.\"",
+  "scene.affair2.3.yes": "숨을 죽인다",
+  "scene.affair2.3.tease": "네가 먼저 낼걸",
+  "scene.affair2.3.no": "떨어져",
+  "scene.affair2.3.yes-reply": "%발소리가 지나가는 동안 그의 입술이 목선을 타고 내려간다. 당신은 손등을 깨물고 버틴다.#$b#잘 참네. ...그 사람 앞에서도 그렇게 숨기는 거지?$l",
+  "scene.affair2.3.tease-reply": "%당신이 그의 귓가에 숨을 불어 넣자, 그의 어깨가 크게 떨린다.#$b#...반칙이야. 진짜 들킬 뻔했잖아.$l",
+  "scene.affair2.3.no-reply": "%그가 바로 한 걸음 물러나 그늘 밖을 살핀다.#$b#지나갔어. 이제 가도 돼.$s",
+
+  "scene.affair2.4.ask": "그가 당신을 등 뒤에서 안고 속삭인다.^\"그 사람 침대로 돌아갈 거면서, 왜 내 손을 안 놔?\"",
+  "scene.affair2.4.yes": "더 세게 잡는다",
+  "scene.affair2.4.tease": "놓는 법을 잊었어",
+  "scene.affair2.4.no": "손을 놓는다",
+  "scene.affair2.4.yes-reply": "%그가 당신의 몸을 돌려 세운다. 입맞춤은 길고, 깊고, 조금도 미안해하지 않는다.#$b#그럼 늦게 들어가. 아주 늦게.$l",
+  "scene.affair2.4.tease-reply": "그럼 내가 기억나게 해 줄 때까지 잡고 있어.$h#$b#%귓바퀴를 따라 입술이 느리게 움직인다.#$b#...아마 오늘은 못 알려 줄 것 같지만.$l",
+  "scene.affair2.4.no-reply": "%그의 팔이 천천히 풀린다.#$b#...응. 그 손은 그 사람 거니까.$s",
 
   "scene.night.1.ask": "그가 당신의 이마에 이마를 맞댄다. 목소리가 낮게 갈라진다.^\"오늘은... 보내기 싫어. 같이 있을래?\"",
   "scene.night.1.yes": "같이 있을래",

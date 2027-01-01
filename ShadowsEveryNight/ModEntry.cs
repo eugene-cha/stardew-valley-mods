@@ -14,6 +14,7 @@ internal sealed class ModEntry : Mod
     private Strangers Strangers = null!;
     private Bond Bond = null!;
     private Witness Witness = null!;
+    private Diary Diary = null!;
     private Voice Voice = null!;
     private Letters Letters = null!;
 
@@ -26,8 +27,9 @@ internal sealed class ModEntry : Mod
         this.Witness = new Witness(lines, memory, this.Bond);
         this.Night = new Night(helper.ReadConfig<ModConfig>());
         this.Strangers = new Strangers(helper, this.ModManifest.UniqueID);
-        this.Voice = new Voice(lines, memory, this.Bond);
-        this.Letters = new Letters(this.ModManifest.UniqueID, this.Night, helper, lines, memory, this.Bond);
+        this.Diary = new Diary(lines, this.Bond);
+        this.Voice = new Voice(lines, memory, this.Bond, this.Diary);
+        this.Letters = new Letters(this.ModManifest.UniqueID, this.Night, helper, lines, memory, this.Bond, this.Diary);
 
         helper.Events.Content.AssetRequested += this.OnAssetRequested;
         helper.Events.GameLoop.SaveLoaded += (_, _) => this.Letters.InvalidateMail();
@@ -47,6 +49,7 @@ internal sealed class ModEntry : Mod
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
         this.Disguise.StartDay();
+        this.Diary.StartDay();
         this.Voice.StartDay();
         this.Bond.StartDay();
         this.Witness.StartDay();
@@ -65,6 +68,7 @@ internal sealed class ModEntry : Mod
     {
         if (!Context.IsWorldReady || !e.IsMultipleOf(20))
             return;
+        this.Diary.Update();
         this.Witness.Update();
         if (!Game1.shouldTimePass())
             return;

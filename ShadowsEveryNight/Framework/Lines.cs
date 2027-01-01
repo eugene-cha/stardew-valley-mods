@@ -52,6 +52,12 @@ internal sealed class Lines
         return this.PickLeastRecent(this.GetLines(new[] { prefix }).Where(line => line.Key.EndsWith(suffix)).ToList());
     }
 
+    /// <summary>키가 이 가운데 하나로 시작하고 지금 쓸 수 있는 글에서만 고른다.</summary>
+    public (string Key, string Text)? PickFrom(string[] prefixes, Func<string, bool> canUse)
+    {
+        return this.PickLeastRecent(this.GetLines(prefixes).Where(line => canUse(line.Text)).ToList());
+    }
+
     /// <summary>한 주민의 글에서만 고른다. 키는 <c>종류.주민.상황.번호</c>이다.</summary>
     public (string Key, string Text)? PickFrom(string type, string npcName, string[] situations)
     {
