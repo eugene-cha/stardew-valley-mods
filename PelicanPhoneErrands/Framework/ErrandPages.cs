@@ -154,11 +154,12 @@ internal sealed class ErrandPages
         }
     }
 
-    /// <summary>받은 의뢰의 할 일과 기한.</summary>
+    /// <summary>받은 의뢰의 할 일과 기한. 멀티플레이에서 다시 접속하면 게임이 할 일의 글을 전하지 않을 때가 있어, 그때는 제목을 쓴다.</summary>
     private void AddQuest(IPhoneScreen screen, Quest quest, string? subText, Action? onClick)
     {
         string deadline = this.GetDeadline(quest.HasMoneyReward(), quest.GetDaysLeft());
-        screen.AddRow(quest.HasMoneyReward() ? quest.questTitle : quest.currentObjective, subText, deadline, Errands.GetClient(quest)?.Name, onClick: onClick);
+        string objective = quest.HasMoneyReward() ? "" : quest.currentObjective;
+        screen.AddRow(objective.Length > 0 ? objective : quest.questTitle, subText, deadline, Errands.GetClient(quest)?.Name, onClick: onClick);
     }
 
     private void AddRewardButton(IPhoneScreen screen, Quest quest, Action onRewarded)
