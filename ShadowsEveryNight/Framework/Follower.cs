@@ -25,6 +25,7 @@ internal sealed class Follower
     /// <summary>걷다가 물건 모서리에 걸렸는지 알아보기 위한 값.</summary>
     private Vector2 LastPosition;
     private int StillUpdates;
+    private Vector2? StuckTile;
 
     public Follower(NPC stranger)
     {
@@ -78,6 +79,7 @@ internal sealed class Follower
         {
             Stop(stranger);
             stranger.faceGeneralDirection(target.getStandingPosition());
+            this.StillUpdates = 0;
         }
         else if (distance > wanted + 1)
             this.WalkTo(stranger, target, distance, wanted);
@@ -124,6 +126,14 @@ internal sealed class Follower
         // 가던 곳이 그대로면 길을 다시 찾지 않는다
         if (this.IsStuck(stranger))
         {
+            // 길은 있는데 같은 칸에서 또 걸리면(분수의 가장자리 등) 빠져나오지 못하므로 다른 자리에서 나타난다
+            if (this.StuckTile == stranger.Tile)
+            {
+                this.StuckTile = null;
+                this.Appear(stranger, target);
+                return;
+            }
+            this.StuckTile = stranger.Tile;
             // 칸에 맞춰 서면 대개 다시 걸을 수 있다
             Stop(stranger);
             stranger.Position = stranger.Tile * Game1.tileSize;
@@ -145,7 +155,7 @@ internal sealed class Follower
 
     private bool IsStuck(NPC stranger)
     {
-        bool isStill = stranger.controller is not null && stranger.Position == this.LastPosition;
+        bool isStill = stranger.Position == this.LastPosition;
         this.LastPosition = stranger.Position;
         this.StillUpdates = isStill ? this.StillUpdates + 1 : 0;
         if (this.StillUpdates < UpdatesToStuck)
