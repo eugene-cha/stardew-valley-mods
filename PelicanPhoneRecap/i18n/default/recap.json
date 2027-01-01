@@ -46,6 +46,12 @@
 
   // Multiplayer
   "recap.players": "Played with",
+  "recap.ranking": "Everyone's ranking",
+  "recap.ranking-hint": "See who came first among {{count}} players",
+  "recap.money": "Earnings",
+  "recap.my-rank": "You: #{{rank}}",
+  "recap.rank": "#{{rank}} {{name}}",
+  "recap.shared-first": "Tied",
   "recap.compare": "See side by side",
   "recap.as-of-morning": "Your friend's record is from this morning, or from when they last opened this app.",
   "recap.their-start": "{{name}}'s record starts on day {{first}}.",

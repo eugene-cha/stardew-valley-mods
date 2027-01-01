@@ -46,6 +46,12 @@
 
   // 멀티플레이
   "recap.players": "함께한 친구",
+  "recap.ranking": "모두의 순위",
+  "recap.ranking-hint": "{{count}}명이 한 일마다 누가 1위인지 보기",
+  "recap.money": "번 돈",
+  "recap.my-rank": "나는 {{rank}}위",
+  "recap.rank": "{{rank}}위 {{name}}",
+  "recap.shared-first": "공동 1위",
   "recap.compare": "나와 나란히 보기",
   "recap.as-of-morning": "친구의 기록은 오늘 아침이나, 친구가 결산을 마지막으로 연 때의 것이에요.",
   "recap.their-start": "{{name}}의 기록은 {{first}}일부터예요.",

@@ -82,8 +82,45 @@ internal sealed class RecapPages
         List<Farmer> others = Game1.getAllFarmers().Where(farmer => farmer.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID && this.Log.Get(farmer, season) is not null).ToList();
         if (others.Count > 0)
             screen.AddHeader(this.Translation.Get("recap.players"));
+        if (others.Count > 1)
+            screen.AddRow(this.Translation.Get("recap.ranking"), this.Translation.Get("recap.ranking-hint", new { count = others.Count + 1 }), isHighlighted: true, onClick: () => screen.Open(this.Translation.Get("app.recap"), page => this.BuildRanking(page, others.Prepend(Game1.player), season)));
         foreach (Farmer other in others)
             screen.AddRow(other.Name, this.Translation.Get("recap.compare"), onClick: () => screen.Open(this.Translation.Get("app.recap"), page => this.BuildComparison(page, mine, other, season)));
+    }
+
+    /// <summary>셋 이상이 함께할 때, 한 일마다 누가 가장 많이 했는지. 누르면 모두의 순위가 나온다.</summary>
+    private void BuildRanking(IPhoneScreen screen, IEnumerable<Farmer> farmers, int? season)
+    {
+        List<(Farmer Farmer, Recap Recap)> players = farmers.Select(farmer => (farmer, this.Log.Get(farmer, season)!)).ToList();
+        screen.AddHeader(this.FormatTitle(season));
+        if (players.All(player => player.Recap.IsOwnMoney))
+            this.AddRanking(screen, "recap.money", players.Select(player => (player.Farmer, player.Recap.Money)));
+        foreach (string name in Totals.CountNames.Where(name => players.Any(player => player.Recap.Counts.ContainsKey(name))))
+            this.AddRanking(screen, $"count.{name}", players.Select(player => (player.Farmer, (long)player.Recap.Counts.GetValueOrDefault(name))));
+        if (this.IsGoing(season))
+            screen.AddRow(this.Translation.Get("recap.as-of-morning"), isSmall: true);
+    }
+
+    private void AddRanking(IPhoneScreen screen, string titleKey, IEnumerable<(Farmer Farmer, long Count)> counts)
+    {
+        // 같은 수이면 같은 등수다
+        List<(Farmer Farmer, long Count)> sorted = counts.OrderByDescending(entry => entry.Count).ToList();
+        int GetRank(long count) => sorted.Count(entry => entry.Count > count) + 1;
+        bool IsMe(Farmer farmer) => farmer.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID;
+
+        int myRank = GetRank(sorted.Find(entry => IsMe(entry.Farmer)).Count);
+        bool isShared = GetRank(sorted[1].Count) == 1;
+        screen.AddRow(
+            this.Translation.Get(titleKey),
+            this.Translation.Get("recap.my-rank", new { rank = myRank }),
+            $"{(isShared ? this.Translation.Get("recap.shared-first").ToString() : sorted[0].Farmer.Name)} {FormatNumber(sorted[0].Count)}",
+            isHighlighted: myRank == 1,
+            onClick: () => screen.Open(this.Translation.Get("app.recap"), page =>
+            {
+                page.AddHeader(this.Translation.Get(titleKey));
+                foreach ((Farmer farmer, long count) in sorted)
+                    page.AddRow(this.Translation.Get("recap.rank", new { rank = GetRank(count), name = farmer.Name }), detail: FormatNumber(count), isHighlighted: IsMe(farmer));
+            }));
     }
 
     /// <summary>나와 다른 플레이어의 기록을 나란히 놓는다.</summary>
@@ -97,7 +134,7 @@ internal sealed class RecapPages
             screen.AddRow(this.Translation.Get("recap.my-money"), detail: $"{FormatNumber(mine.Money)} : {FormatNumber(theirs.Money)}");
         foreach (string name in Totals.CountNames.Where(name => mine.Counts.ContainsKey(name) || theirs.Counts.ContainsKey(name)))
             screen.AddRow(this.Translation.Get($"count.{name}"), detail: $"{FormatNumber(mine.Counts.GetValueOrDefault(name))} : {FormatNumber(theirs.Counts.GetValueOrDefault(name))}");
-        if (season is null || season == Recap.GetSeason(Game1.Date.TotalDays))
+        if (this.IsGoing(season))
             screen.AddRow(this.Translation.Get("recap.as-of-morning"), isSmall: true);
         if (season is not null && mine.FirstDay != theirs.FirstDay)
             screen.AddRow(this.Translation.Get("recap.their-start", new { name = other.Name, first = theirs.FirstDay % 28 + 1 }), isSmall: true);
@@ -156,6 +193,12 @@ internal sealed class RecapPages
         if (!farm.IsWhole() || !last.IsWhole() || farm.IsOwnMoney != last.IsOwnMoney || farm.Money == last.Money)
             return null;
         return this.Translation.Get(farm.Money > last.Money ? "recap.more" : "recap.less", new { money = FormatNumber(Math.Abs(farm.Money - last.Money)) });
+    }
+
+    /// <summary>아직 늘고 있는 기록인지.</summary>
+    private bool IsGoing(int? season)
+    {
+        return season is null || season == Recap.GetSeason(Game1.Date.TotalDays);
     }
 
     private string FormatTitle(int? season)
