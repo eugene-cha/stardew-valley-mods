@@ -6,8 +6,8 @@ namespace EugeneCha.ShadowsEveryNight.Framework;
 /// <summary>발신인을 알 수 없는 편지. 하루가 끝날 때 그날 본 것을 바탕으로 써서 다음 날 아침 우편함에 넣는다.</summary>
 internal sealed class Letters
 {
-    /// <summary>편지 사이의 가장 짧은 간격 (일).</summary>
-    private const int MinDaysBetween = 2;
+    /// <summary>편지 사이의 가장 짧은 간격 (일). 많이 가까워지면 날마다 오기도 한다.</summary>
+    private int MinDaysBetween => this.Bond.Stage >= Diary.CloseStage ? 1 : 2;
 
     private readonly string ModId;
     private readonly Night Night;
@@ -49,7 +49,7 @@ internal sealed class Letters
         int tomorrow = Game1.Date.TotalDays + 1;
         // 함께 밤을 보낸 다음 날에는 꼭 온다
         bool isMorningAfter = state.LastNightDay == Game1.Date.TotalDays;
-        if (!isMorningAfter && (tomorrow - state.LastLetterDay < MinDaysBetween || !this.Night.RollLetter(Game1.random)))
+        if (!isMorningAfter && (tomorrow - state.LastLetterDay < this.MinDaysBetween || !this.Night.RollLetter(Game1.random)))
             return;
         if (Night.GetStranger() is not { } stranger || Night.IsKeptAway(stranger))
             return;
@@ -62,7 +62,7 @@ internal sealed class Letters
             return;
 
         string key = $"{this.ModId}/{line.Key}";
-        string text = line.Text.Replace("{{place}}", state.LastPlace).Replace("{{time}}", Game1.getTimeOfDayString(Game1.timeOfDay));
+        string text = line.Text.Replace("{{place}}", state.LastPlace).Replace("{{nights}}", state.NightsMet.ToString()).Replace("{{time}}", Game1.getTimeOfDayString(Game1.timeOfDay));
         state.Letters[key] = $"[letterbg 3]{text}[#]{this.Lines.Get("letter-title")}";
         state.LastLetterDay = tomorrow;
         this.Memory.Save();
@@ -87,6 +87,8 @@ internal sealed class Letters
             yield return "rain";
         if (Game1.isSnowing)
             yield return "snow";
+        if (state.NightsMet >= Voice.CountedNights && state.LastTalkDay == today)
+            yield return "count";
         if (state.LastTalkDay == today)
             yield return "talked";
         if (state.LastOutsideDay == today && state.LastPlace is not null)

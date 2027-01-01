@@ -19,6 +19,12 @@ internal sealed class Voice
     /// <summary>따라오며 중얼거릴 때 오늘 한 일을 꺼낼 확률.</summary>
     private const int TodayBubbleChance = 40;
 
+    /// <summary>만난 밤을 세어 말하기 시작하는 수.</summary>
+    public const int CountedNights = 3;
+
+    /// <summary>밤에 집에 들어왔을 때 집 밖에서 기척을 낼 확률.</summary>
+    private const int HomeChance = 60;
+
     private const int HearingDistance = 11;
 
     private sealed class ScreenState
@@ -29,6 +35,9 @@ internal sealed class Voice
         public int UpdatesToBubble;
         public bool HasAppeared;
         public bool WasWatching;
+        public GameLocation? LastLocation;
+        public bool HasArrived;
+        public bool HasHeardAtHome;
     }
 
     private readonly Lines Lines;
@@ -54,6 +63,7 @@ internal sealed class Voice
     public void Update()
     {
         this.RememberPlace();
+        this.NoticeMove();
 
         NPC? stranger = Night.GetMine(Game1.currentLocation);
         if (stranger is null || Game1.activeClickableMenu is not null)
@@ -68,7 +78,10 @@ internal sealed class Voice
     {
         this.Screen.Value.IsTalking = true;
         this.Screen.Value.LastTalk = Utility.ConvertTimeToMinutes(Game1.timeOfDay);
-        this.Memory.Get().LastTalkDay = Game1.Date.TotalDays;
+        MemoryState state = this.Memory.Get();
+        if (state.LastTalkDay != Game1.Date.TotalDays)
+            state.NightsMet++;
+        state.LastTalkDay = Game1.Date.TotalDays;
         this.Memory.Save();
     }
 
@@ -78,6 +91,32 @@ internal sealed class Voice
         bool wasTalking = this.Screen.Value.IsTalking;
         this.Screen.Value.IsTalking = false;
         return wasTalking;
+    }
+
+    /// <summary>장소를 옮기면 따라온 그림자가 곧바로 중얼거리고, 집에 들어가면 하룻밤에 한 번 집 밖에서 기척을 낸다.</summary>
+    private void NoticeMove()
+    {
+        ScreenState screen = this.Screen.Value;
+        GameLocation location = Game1.currentLocation;
+        if (location == screen.LastLocation)
+            return;
+        bool isFirst = screen.LastLocation is null;
+        screen.LastLocation = location;
+        if (isFirst || this.Bond.IsKeptAway)
+            return;
+
+        screen.HasArrived = screen.HasAppeared && Night.IsOutside(location);
+        if (screen.HasArrived)
+            screen.UpdatesToBubble = 0;
+        if (location is not FarmHouse || screen.HasHeardAtHome || this.Bond.Stage == 0 || Game1.random.Next(100) >= HomeChance)
+            return;
+        // 함께 들어온 밤이거나 원본의 설정이 그림자를 막고 있으면 밖에 아무도 없다
+        if (this.Memory.Get().LastNightDay == Game1.Date.TotalDays || Night.GetStranger() is not { } stranger || Night.IsKeptAway(stranger))
+            return;
+        screen.HasHeardAtHome = true;
+        string[] prefixes = this.Bond.Stage >= Diary.CloseStage ? new[] { "home.any.", "home.close." } : new[] { "home.any." };
+        if (this.Lines.PickFrom(prefixes, _ => true) is { } line)
+            Game1.addHUDMessage(HUDMessage.ForCornerTextbox(line.Text));
     }
 
     /// <summary>편지에서 이야기할 수 있게, 밤에 마지막으로 있던 바깥을 기억한다.</summary>
@@ -111,8 +150,14 @@ internal sealed class Voice
             return;
         if (isAgain)
             today = this.Diary.Pick("talk");
-        if ((today ?? this.Lines.Pick("talk", this.GetSituations(isAgain).ToArray())) is { } line)
-            stranger.CurrentDialogue.Push(new Dialogue(stranger, $"EugeneCha.ShadowsEveryNight:{line.Key}", line.Text));
+        if ((today ?? this.Lines.Pick("talk", this.AddClose(this.GetSituations(isAgain)).ToArray())) is { } line)
+            stranger.CurrentDialogue.Push(new Dialogue(stranger, $"EugeneCha.ShadowsEveryNight:{line.Key}", line.Text.Replace("{{nights}}", this.Memory.Get().NightsMet.ToString())));
+    }
+
+    /// <summary>많이 가까워졌으면 날씨와 장소마다 더 대담한 말(<c>상황-close</c>)도 한다.</summary>
+    private IEnumerable<string> AddClose(IEnumerable<string> situations)
+    {
+        return this.Bond.Stage >= Diary.CloseStage ? situations.SelectMany(situation => new[] { situation, $"{situation}-close" }) : situations;
     }
 
     /// <summary>지금 이야기할 만한 상황들.</summary>
@@ -123,6 +168,8 @@ internal sealed class Voice
         yield return Game1.currentSeason;
         foreach (int stage in Enumerable.Range(1, this.Bond.Stage))
             yield return $"stage{stage}";
+        if (this.Memory.Get().NightsMet >= CountedNights)
+            yield return "count";
         if (isAgain)
             yield return "again";
         if (Game1.timeOfDay >= 2400)
@@ -166,6 +213,7 @@ internal sealed class Voice
             return;
 
         string? situation = !screen.HasAppeared ? "appear"
+            : screen.HasArrived ? "arrive"
             : hasTurned && Game1.random.Next(100) < 50 ? "watched"
             : !isWatching && Game1.random.Next(100) < 4 ? "follow"
             : null;
@@ -175,6 +223,7 @@ internal sealed class Voice
         if ((today ?? this.Lines.Pick("bubble", situation == "follow" && this.Bond.Stage >= 2 ? new[] { "follow", "close" } : new[] { situation })) is not { } line)
             return;
         screen.HasAppeared = true;
+        screen.HasArrived = false;
         screen.UpdatesToBubble = UpdatesBetweenBubbles;
         stranger.showTextAboveHead(line.Text.Replace("@", Game1.player.Name));
     }

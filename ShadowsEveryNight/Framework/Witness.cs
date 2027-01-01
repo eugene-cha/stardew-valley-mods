@@ -3,7 +3,7 @@ using StardewValley;
 
 namespace EugeneCha.ShadowsEveryNight.Framework;
 
-/// <summary>배우자나 연인이 가끔 농장 근처에서 본 수상한 사람 이야기를 꺼낸다. 그 주민과의 대화가 끝난 뒤에 이어서 말한다.</summary>
+/// <summary>배우자나 연인이 가끔 농장 근처에서 본 수상한 사람 이야기를 꺼낸다. 그 주민과의 대화가 끝난 뒤에 이어서 말하고, 플레이어를 의심하면 대답을 고르게 한다 (<see cref="Romance"/>).</summary>
 internal sealed class Witness
 {
     private const int Chance = 40;
@@ -15,14 +15,16 @@ internal sealed class Witness
     private readonly Lines Lines;
     private readonly Memory Memory;
     private readonly Bond Bond;
+    private readonly Romance Romance;
 
     /// <summary>오늘 말을 꺼낼지. 하루에 한 번만 정한다.</summary>
     private readonly PerScreen<bool> IsPlanned = new();
     private readonly PerScreen<NPC?> Speaker = new();
     private readonly PerScreen<bool> IsWaiting = new();
 
-    public Witness(Lines lines, Memory memory, Bond bond)
+    public Witness(Lines lines, Memory memory, Bond bond, Romance romance)
     {
+        this.Romance = romance;
         this.Lines = lines;
         this.Memory = memory;
         this.Bond = bond;
@@ -40,7 +42,7 @@ internal sealed class Witness
     /// <summary>주민과의 대화창이 열렸을 때 호출한다.</summary>
     public void OnTalkStarted(NPC? speaker)
     {
-        this.Speaker.Value = this.IsPlanned.Value && IsPartner(speaker) ? speaker : null;
+        this.Speaker.Value = speaker is not null && IsPartner(speaker) && (this.IsPlanned.Value || this.Romance.GetTopic(speaker.Name) is not null) ? speaker : null;
     }
 
     /// <summary>대화창이 닫혔을 때 호출한다.</summary>
@@ -62,6 +64,14 @@ internal sealed class Witness
         if (speaker.currentLocation != Game1.currentLocation)
             return;
 
+        if (this.Romance.GetTopic(speaker.Name) is { } topic)
+        {
+            this.Romance.Speak(speaker, topic);
+            return;
+        }
+        if (!this.IsPlanned.Value)
+            return;
+
         this.IsPlanned.Value = false;
         string[] kinds = this.Bond.Stage >= DoubtStage ? new[] { "sight", "doubt" } : new[] { "sight" };
         if ((this.Lines.PickFrom("witness", speaker.Name, kinds) ?? this.Lines.PickFrom("witness", "any", kinds)) is not { } line)
@@ -69,6 +79,8 @@ internal sealed class Witness
         this.Memory.Get().LastWitnessDay = Game1.Date.TotalDays;
         this.Memory.Save();
         Game1.DrawDialogue(new Dialogue(speaker, $"EugeneCha.ShadowsEveryNight:{line.Key}", line.Text));
+        if (line.Key.Contains(".doubt."))
+            this.Romance.Confront(speaker);
     }
 
     private static bool IsPartner(NPC? npc)

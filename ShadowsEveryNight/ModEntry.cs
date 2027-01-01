@@ -12,6 +12,7 @@ internal sealed class ModEntry : Mod
     private Disguise Disguise = null!;
     private Night Night = null!;
     private Strangers Strangers = null!;
+    private Romance Romance = null!;
     private Bond Bond = null!;
     private Witness Witness = null!;
     private Diary Diary = null!;
@@ -23,11 +24,12 @@ internal sealed class ModEntry : Mod
         var memory = new Memory($"{this.ModManifest.UniqueID}/State", this.Monitor);
         this.Disguise = new Disguise(helper);
         var lines = new Lines(helper.Translation, memory, this.Disguise);
-        this.Bond = new Bond(lines, memory);
-        this.Witness = new Witness(lines, memory, this.Bond);
+        this.Romance = new Romance(lines, memory);
+        this.Bond = new Bond(lines, memory, this.Romance);
+        this.Witness = new Witness(lines, memory, this.Bond, this.Romance);
         this.Night = new Night(helper.ReadConfig<ModConfig>());
         this.Strangers = new Strangers(helper, this.ModManifest.UniqueID);
-        this.Diary = new Diary(lines, this.Bond);
+        this.Diary = new Diary(lines, this.Bond, this.Romance);
         this.Voice = new Voice(lines, memory, this.Bond, this.Diary);
         this.Letters = new Letters(this.ModManifest.UniqueID, this.Night, helper, lines, memory, this.Bond, this.Diary);
 
@@ -52,6 +54,7 @@ internal sealed class ModEntry : Mod
         this.Diary.StartDay();
         this.Voice.StartDay();
         this.Bond.StartDay();
+        this.Romance.StartDay();
         this.Witness.StartDay();
         if (Context.IsMainPlayer)
             this.Strangers.StartDay();
@@ -60,6 +63,7 @@ internal sealed class ModEntry : Mod
     private void OnDayEnding(object? sender, DayEndingEventArgs e)
     {
         this.Letters.WriteForTomorrow();
+        this.Romance.EndDay();
         if (Context.IsMainPlayer)
             this.Strangers.EndDay();
     }
@@ -70,6 +74,7 @@ internal sealed class ModEntry : Mod
             return;
         this.Diary.Update();
         this.Witness.Update();
+        this.Romance.Update();
         if (!Game1.shouldTimePass())
             return;
 

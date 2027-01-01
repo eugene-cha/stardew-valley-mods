@@ -47,8 +47,8 @@ internal sealed class Follower
             // 밤이 되었을 때 이미 있던 곳이면 들어온 자리를 모른다
             this.Entrance = this.Place is null ? null : target.Tile;
             this.Place = location;
-            // 플레이어가 자리를 벗어난 뒤에 들어온다 (3초)
-            this.UpdatesToWait = 9;
+            // 플레이어가 자리를 벗어난 뒤에 들어온다 (2초)
+            this.UpdatesToWait = 6;
             if (location is FarmHouse home)
                 this.WatchHouse(stranger, home);
         }
@@ -88,9 +88,9 @@ internal sealed class Follower
     {
         return Game1.timeOfDay switch
         {
-            < 2200 => 7,
-            < 2400 => 5,
-            _ => 3
+            < 2200 => 6,
+            < 2400 => 4,
+            _ => 2
         };
     }
 

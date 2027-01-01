@@ -20,6 +20,9 @@ internal sealed class MemoryState
     /// <summary>마지막으로 이야기한 날.</summary>
     public int LastTalkDay { get; set; } = -10;
 
+    /// <summary>이야기를 나눈 밤의 수. 그림자가 세고 있다.</summary>
+    public int NightsMet { get; set; }
+
     /// <summary>밤에 마지막으로 밖에 있던 날.</summary>
     public int LastOutsideDay { get; set; } = -10;
 
@@ -39,6 +42,9 @@ internal sealed class MemoryState
 
     /// <summary>배우자나 연인이 수상한 사람 이야기를 마지막으로 한 날.</summary>
     public int LastWitnessDay { get; set; } = -10;
+
+    /// <summary>배우자와 연인마다의 의심과 상처 (<see cref="Romance"/>).</summary>
+    public Dictionary<string, PartnerState> Partners { get; set; } = new();
 }
 
 /// <summary><see cref="MemoryState"/>를 플레이어의 <c>modData</c>에 읽고 쓴다.</summary>

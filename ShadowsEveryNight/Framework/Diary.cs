@@ -17,7 +17,7 @@ internal sealed class Diary
     private const int LetterChance = 50;
 
     /// <summary>외도를 의식하게 하는 말을 하는 단계 (<see cref="Bond.Stage"/>).</summary>
-    private const int CloseStage = 2;
+    public const int CloseStage = 2;
 
     /// <summary>이만큼은 해야 이야기한다.</summary>
     private const int ManyVillagers = 6;
@@ -47,10 +47,12 @@ internal sealed class Diary
 
     private readonly Lines Lines;
     private readonly Bond Bond;
+    private readonly Romance Romance;
     private readonly PerScreen<DayState> Screen = new(() => new());
 
-    public Diary(Lines lines, Bond bond)
+    public Diary(Lines lines, Bond bond, Romance romance)
     {
+        this.Romance = romance;
         this.Lines = lines;
         this.Bond = bond;
     }
@@ -106,7 +108,7 @@ internal sealed class Diary
         if (moments.Count == 0)
             return null;
 
-        List<Moment> withPartner = moments.Where(moment => moment.Kind is "kiss" or "gift-partner").ToList();
+        List<Moment> withPartner = moments.Where(moment => moment.Kind is "kiss" or "gift-partner" || moment.NpcName is not null && moment.Kind == this.Romance.GetEventToday(moment.NpcName)).ToList();
         if (Game1.random.Next(100) >= (type == "letter" ? LetterChance : withPartner.Count > 0 ? PartnerChance : OtherChance))
             return null;
         List<Moment> candidates = withPartner.Count > 0 ? withPartner : moments;
@@ -141,6 +143,8 @@ internal sealed class Diary
             bool hasGift = friendship.GiftsToday > 0;
             if (IsPartner(name))
             {
+                if (this.Romance.GetEventToday(name) is { } happened)
+                    yield return new Moment(happened, name);
                 bool isKissed = day.Kissed.Contains(name);
                 if (isKissed)
                     yield return new Moment("kiss", name);
@@ -185,7 +189,8 @@ internal sealed class Diary
         return text.Replace("{{name}}", name);
     }
 
-    private static bool IsPartner(string npcName)
+    /// <summary>배우자이거나 연인인지. 함께 사는 친구는 아니다.</summary>
+    public static bool IsPartner(string npcName)
     {
         return Game1.player.friendshipData.TryGetValue(npcName, out Friendship friendship)
             && !friendship.IsRoommate()

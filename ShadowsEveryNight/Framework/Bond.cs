@@ -28,7 +28,10 @@ internal sealed class Bond
     private const int MoreChance = 65;
 
     /// <summary>먼저 해 달라고 할 수 있는 일과 그럴 수 있는 단계. 글은 <c>play.일.번호</c>에 있다.</summary>
-    private static readonly (string Name, int Stage)[] Plays = { ("hug", 1), ("whisper", 1), ("chase", 1), ("kiss", 2), ("neck", 2), ("touch", 2), ("dare", 3), ("compare", 2) };
+    private static readonly (string Name, int Stage)[] Plays = { ("hug", 1), ("whisper", 1), ("chase", 1), ("truth", 1), ("dance", 1), ("kiss", 2), ("neck", 2), ("touch", 2), ("button", 2), ("massage", 2), ("blind", 2), ("dare", 3), ("obey", 3), ("compare", 2), ("mark", 2), ("hide", 2) };
+
+    /// <summary>배우자나 연인이 있을 때만 할 수 있는 일.</summary>
+    private static readonly HashSet<string> PartnerPlays = new() { "compare", "mark", "hide" };
     private const int PlaysPerMenu = 3;
 
     private enum Step
@@ -44,6 +47,7 @@ internal sealed class Bond
 
     private readonly Lines Lines;
     private readonly Memory Memory;
+    private readonly Romance Romance;
     private readonly PerScreen<Step> NextStep = new();
 
     /// <summary>오늘 밤 장면이 이어진 횟수.</summary>
@@ -55,8 +59,9 @@ internal sealed class Bond
     /// <summary>지금 뜬 대화창이 고른 답에 대한 대답인지. 말을 건 것으로 세지 않는다.</summary>
     private readonly PerScreen<bool> IsReplying = new();
 
-    public Bond(Lines lines, Memory memory)
+    public Bond(Lines lines, Memory memory, Romance romance)
     {
+        this.Romance = romance;
         this.Lines = lines;
         this.Memory = memory;
     }
@@ -69,6 +74,9 @@ internal sealed class Bond
     {
         return farmer.modData.TryGetValue(ApproachKey, out string? value) && int.TryParse(value, out int approach) ? approach : 0;
     }
+
+    /// <summary>오늘 밀어냈는지. 그러면 조르거나 집 앞에서 부르지 않는다.</summary>
+    public bool IsKeptAway => this.WantsSpace.Value || GetApproach(Game1.player) > 0;
 
     public void StartDay()
     {
@@ -186,6 +194,8 @@ internal sealed class Bond
         // 이어진 장면까지 세면 너무 빨리 가까워진다
         if (isFirst)
             state.Closeness = Math.Clamp(state.Closeness + (answer == "yes" ? 2 : answer == "tease" ? 1 : -1), 0, StagePoints[^1] + 5);
+        if (isFirst && this.Stage >= 2)
+            this.Romance.AddDoubt(isRefused ? -1 : isNight ? 2 : 1);
         if (isRefused)
         {
             state.LastRefusedDay = Game1.Date.TotalDays;
@@ -218,7 +228,7 @@ internal sealed class Bond
             return;
 
         IEnumerable<string> names = Plays
-            .Where(play => play.Stage <= this.Stage && (play.Name != "compare" || Diary.GetPartners().Count > 0))
+            .Where(play => play.Stage <= this.Stage && (!PartnerPlays.Contains(play.Name) || Diary.GetPartners().Count > 0))
             .Select(play => play.Name)
             .OrderBy(_ => Game1.random.Next());
         if (Game1.player.ActiveObject?.canBeGivenAsGift() == true)
@@ -251,12 +261,17 @@ internal sealed class Bond
             this.SetApproach(RefusedDistance);
         }
         else
+        {
+            // 자국을 남기면 들키기 쉽고, 지우고 가면 덜 의심받는다
+            if (name is "mark" or "hide")
+                this.Romance.AddDoubt(name == "mark" ? 2 : -1);
             this.ContinueSometimes();
+        }
 
         if (this.Lines.PickFrom($"play.{kind}.") is not { } line)
             return;
         List<string> partners = Diary.GetPartners();
-        string text = name == "compare" && partners.Count > 0 ? Diary.InsertName(line.Text, GetDisplayName(partners[Game1.random.Next(partners.Count)])) : line.Text;
+        string text = PartnerPlays.Contains(name) && partners.Count > 0 ? Diary.InsertName(line.Text, GetDisplayName(partners[Game1.random.Next(partners.Count)])) : line.Text;
         this.Reply(stranger, line.Key, text);
     }
 
