@@ -28,7 +28,7 @@ internal sealed class Bond
     private const int MoreChance = 65;
 
     /// <summary>먼저 해 달라고 할 수 있는 일과 그럴 수 있는 단계. 글은 <c>play.일.번호</c>에 있다.</summary>
-    private static readonly (string Name, int Stage)[] Plays = { ("hug", 1), ("whisper", 1), ("chase", 1), ("truth", 1), ("dance", 1), ("kiss", 2), ("neck", 2), ("touch", 2), ("button", 2), ("massage", 2), ("blind", 2), ("dare", 3), ("obey", 3), ("compare", 2), ("mark", 2), ("hide", 2) };
+    private static readonly (string Name, int Stage)[] Plays = { ("hug", 1), ("whisper", 1), ("chase", 1), ("truth", 1), ("dance", 1), ("kiss", 2), ("neck", 2), ("heartbeat", 2), ("notebook", 2), ("massage", 2), ("blind", 2), ("dare", 3), ("obey", 3), ("compare", 2), ("mark", 2), ("hide", 2) };
 
     /// <summary>배우자나 연인이 있을 때만 할 수 있는 일.</summary>
     private static readonly HashSet<string> PartnerPlays = new() { "compare", "mark", "hide" };

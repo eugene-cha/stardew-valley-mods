@@ -11,7 +11,7 @@ internal sealed class Voice
     private const int MinutesBetweenTalks = 40;
 
     /// <summary>말풍선 사이의 간격 (1초에 세 번 세는 단위).</summary>
-    private const int UpdatesBetweenBubbles = 75;
+    private const int UpdatesBetweenBubbles = 50;
 
     /// <summary>처음 말을 걸었을 때 원본의 대사 대신 새 대사를 할 확률.</summary>
     private const int NewLineChance = 65;
@@ -23,7 +23,7 @@ internal sealed class Voice
     public const int CountedNights = 3;
 
     /// <summary>밤에 집에 들어왔을 때 집 밖에서 기척을 낼 확률.</summary>
-    private const int HomeChance = 60;
+    private const int HomeChance = 80;
 
     private const int HearingDistance = 11;
 
@@ -215,7 +215,7 @@ internal sealed class Voice
         string? situation = !screen.HasAppeared ? "appear"
             : screen.HasArrived ? "arrive"
             : hasTurned && Game1.random.Next(100) < 50 ? "watched"
-            : !isWatching && Game1.random.Next(100) < 4 ? "follow"
+            : !isWatching && Game1.random.Next(100) < 6 ? "follow"
             : null;
         if (situation is null)
             return;
