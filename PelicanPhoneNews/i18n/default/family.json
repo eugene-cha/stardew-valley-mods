@@ -1,0 +1,12 @@
+{
+  // Posts by the spouse
+  "post.any.family-engaged": "@ and I are engaged! I'm so happy!",
+  "post.any.family-wedding": "We're married! Thank you all for celebrating with us!",
+  "post.any.family-expecting": "Someone new is joining our family soon! I can't wait!",
+  "post.any.family-baby": "Meet our child, {{child}}! Please be nice to our little one!",
+  "post.any.family-crawl": "{{child}} has started crawling! I can't look away for a second!",
+  "post.any.family-walk": "{{child}} walked for the very first time! I'm in tears!",
+  "post.any.family-birthday": "It's {{child}}'s birthday today! Celebrate with us!",
+  "post.any.family-anniversary": "It's our wedding anniversary, @! Here's to many more!",
+  "post.any.family-house": "We made our house bigger! It feels like moving in all over again!"
+}

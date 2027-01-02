@@ -55,7 +55,7 @@ public interface IPelicanPhoneApi
     /// <param name="kind"><c>selfie</c>(셀카나 전신사진), <c>home</c>(집), <c>item</c>(물건 자랑), <c>any</c>(풍경까지 아무거나).</param>
     /// <param name="time">찍는 시각. 주민의 일정과 하늘이 달라진다.</param>
     /// <param name="locationName">찍을 장소. 없으면 그 시각에 주민이 있을 곳이다. <c>@stars</c>처럼 <c>@</c>를 붙이면 하늘이나 먼 풍경이다.</param>
-    /// <param name="friendName">함께 찍을 주민.</param>
+    /// <param name="friendName">함께 찍을 주민이나 플레이어의 아이.</param>
     string TakePhoto(string npcName, string kind, int time, string? itemId = null, string? locationName = null, string? friendName = null);
 
     /// <summary>사진첩에 있는 사진 가운데 이 기간의 것. 최근 것이 앞에 온다.</summary>

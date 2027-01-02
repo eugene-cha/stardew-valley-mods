@@ -9,6 +9,7 @@
   "news.no-comments": "아직 답글이 없어요.",
   "news.count": "답글 {{count}}",
   "news.friend": "친구",
+  "news.ad": "광고",
   "news.delete": "지우기",
   "news.keep": "그대로 두기",
   "news.delete-question": "이 글을 지울까요? 되돌릴 수 없어요.",

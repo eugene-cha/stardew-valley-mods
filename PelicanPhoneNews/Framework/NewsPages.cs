@@ -132,8 +132,8 @@ internal sealed class NewsPages
             return;
         }
         this.AddPost(screen, post, null);
-        // 예전 버전을 쓰는 친구의 글에는 번호가 없어 답글을 달 수 없다
-        if (post.Friend is null || post.Id != "")
+        // 광고주는 답하지 않고, 예전 버전을 쓰는 친구의 글에는 번호가 없어 답글을 달 수 없다
+        if (!post.IsAd && (post.Friend is null || post.Id != ""))
             screen.AddSmallButton(this.Translation.Get("comment.open"), onClick: () => this.OpenCommenting(screen, post));
         if (post.IsMine)
             screen.AddSmallButton(this.Translation.Get("news.delete"), onClick: () => this.OpenDeleting(screen, "news.delete-question", "news.deleted-too", () =>
@@ -177,7 +177,7 @@ internal sealed class NewsPages
         screen.Open(this.Translation.Get("comment.open"), page =>
         {
             string text = this.Commenting.Value.Text;
-            page.AddTextInput(text, this.Translation.Get("comment.hint", new { name = GetWriterName(post) }), MaxLength, newText => this.Commenting.Value = (post, newText));
+            page.AddTextInput(text, this.Translation.Get("comment.hint", new { name = this.GetWriterName(post) }), MaxLength, newText => this.Commenting.Value = (post, newText));
             if (string.IsNullOrWhiteSpace(text))
                 return;
             page.AddButton(this.Translation.Get("write.post"), () =>
@@ -209,19 +209,21 @@ internal sealed class NewsPages
         });
     }
 
-    private static string GetWriterName(NewsPost post)
+    private string GetWriterName(NewsPost post)
     {
+        if (post.IsAd)
+            return this.Translation.Get($"{post.NpcName}.name");
         return post.Friend?.Name ?? (post.IsMine ? Game1.player.Name : GetDisplayName(post.NpcName));
     }
 
     /// <param name="onClick">글을 여는 일. 이미 연 화면이면 <c>null</c>이고, 답글 수를 보여주지 않는다.</param>
     private void AddPost(IPhoneScreen screen, NewsPost post, Action? onClick)
     {
-        bool isVillager = post.NpcName != "";
+        bool isVillager = post.NpcName != "" && !post.IsAd;
         screen.AddHeader(
-            GetWriterName(post),
+            this.GetWriterName(post),
             $"{this.Phone.FormatDate(post.Day)}, {this.Phone.FormatTime(post.Time)}",
-            post.Friend is null ? null : this.Translation.Get("news.friend").ToString(),
+            post.Friend is not null ? this.Translation.Get("news.friend").ToString() : post.IsAd ? this.Translation.Get("news.ad").ToString() : null,
             npcName: isVillager ? post.NpcName : null,
             onClick: onClick);
         if (post.Photo is not null)

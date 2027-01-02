@@ -50,7 +50,8 @@ internal static class PhotoSpots
         Layer back = location.Map.GetLayer("Back");
         PhotoPlace? best = null;
         int bestScore = 0;
-        for (int i = 0; i < Tries; i++)
+        // 지도를 크게 바꾼 모드는 빈 곳이 많아, 하나도 못 찾았으면 더 찾아본다
+        for (int i = 0; i < Tries || (best is null && i < Tries * 20); i++)
         {
             var tile = new Point(Game1.random.Next(back.LayerWidth), Game1.random.Next(back.LayerHeight));
             if (!CanStand(location, tile))

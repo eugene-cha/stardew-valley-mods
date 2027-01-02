@@ -29,6 +29,9 @@ public sealed record Writer(long Id, string Name);
 /// <summary>마을 소식에 올라온 글 하나.</summary>
 public sealed class NewsPost
 {
+    /// <summary>광고이면 글쓴이가 이렇게 시작하고, 뒤에 광고주가 온다.</summary>
+    public const string AdPrefix = "ad.";
+
     /// <summary>글쓴이. 플레이어가 올렸으면 비어 있다.</summary>
     public string NpcName { get; set; } = "";
 
@@ -50,6 +53,9 @@ public sealed class NewsPost
 
     [JsonIgnore]
     public bool IsMine => this.NpcName == "" && this.Friend is null;
+
+    [JsonIgnore]
+    public bool IsAd => this.NpcName.StartsWith(AdPrefix);
 }
 
 /// <summary>마을 소식의 저장 데이터.</summary>
@@ -66,6 +72,13 @@ public sealed class NewsState
 
     /// <summary>최근에 쓴 글의 번역 키. 한동안 다시 쓰지 않는다.</summary>
     public List<string> RecentLines { get; set; } = new();
+
+    /// <summary>이미 이야기한 집안일 (예: <c>wedding:Leah</c>). 아직 확인한 적이 없으면 <c>null</c>.</summary>
+    public List<string>? Family { get; set; }
+
+    /// <summary>지금까지 나온 광고의 번역 키. 광고주의 것을 다 쓰면 지우고 다시 쓴다.</summary>
+    public List<string> RecentAds { get; set; } = new();
+    public int LastAdDay { get; set; }
 
     /// <summary>주민의 글을 정한 마지막 날.</summary>
     public int LastPlannedDay { get; set; }

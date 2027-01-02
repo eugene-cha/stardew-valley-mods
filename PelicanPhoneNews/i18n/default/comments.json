@@ -12,5 +12,10 @@
   "comment.any.answer.1": "Thanks for the comment!",
   "comment.any.answer.2": "Glad you stopped by!",
   "comment.any.answer.3": "Ha, you always know what to say.",
-  "comment.any.answer.4": "Let's talk more when we meet!"
+  "comment.any.answer.4": "Let's talk more when we meet!",
+
+  // Comments on the spouse's posts
+  "comment.any.family.1": "Congratulations! What wonderful news!",
+  "comment.any.family.2": "I hope you're always this happy!",
+  "comment.any.family.3": "Thank you for the good news!"
 }

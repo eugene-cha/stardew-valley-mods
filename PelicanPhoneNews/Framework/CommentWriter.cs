@@ -60,6 +60,17 @@ internal sealed class CommentWriter
         return Pick(lines, used);
     }
 
+    /// <summary>배우자가 올린 집안일에 다는 축하. 말투에 맞는 <c>comment.말투.family.번호</c>를 쓰고, 전용 답글만 쓰는 주민은 달지 않는다.</summary>
+    public string? WriteToFamily(NPC npc, HashSet<string> used)
+    {
+        if (this.HasTone(npc, "own"))
+            return null;
+        List<string> lines = this.GetLines($"comment.{this.GetTone(npc, this.GetLines($"comment.{npc.Name}").Count > 0)}.family");
+        if (lines.Count == 0)
+            lines = this.GetLines("comment.any.family");
+        return lines.Count == 0 ? null : Pick(lines, used);
+    }
+
     private static string Pick(List<string> lines, HashSet<string> used)
     {
         List<string> fresh = lines.Where(line => !used.Contains(line)).ToList();

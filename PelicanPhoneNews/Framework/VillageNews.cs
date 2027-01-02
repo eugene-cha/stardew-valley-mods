@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Characters;
@@ -28,6 +29,12 @@ internal sealed class VillageNews
     /// <summary>플레이어의 큰일을 이야기하는 글의 수.</summary>
     private const int MaxLifePosts = 2;
 
+    /// <summary>배우자가 올린 집안일에 답글을 다는 주민의 수.</summary>
+    private const int MaxFamilyComments = 3;
+
+    /// <summary>집안일을 이야기하는 글의 종류 앞에 붙는다.</summary>
+    private const string Family = "family-";
+
     /// <summary>친구의 글에 단 답글을 보관할 수. 친구의 오래된 글은 사라진다.</summary>
     private const int MaxFriendComments = 60;
 
@@ -40,6 +47,7 @@ internal sealed class VillageNews
     private readonly IPelicanPhoneApi Phone;
     private readonly NewsLog Log;
     private readonly CommentWriter Comments;
+    private readonly Ads Ads;
 
     private NewsState State => this.Log.State;
 
@@ -49,6 +57,7 @@ internal sealed class VillageNews
         this.Phone = phone;
         this.Log = log;
         this.Comments = new CommentWriter(translation, phone);
+        this.Ads = new Ads(translation, phone);
     }
 
     /// <summary>친구가 답글을 달 수 있게, 0.8.0까지 쓴 내 글에도 번호를 붙인다.</summary>
@@ -123,7 +132,7 @@ internal sealed class VillageNews
     public int CountNew()
     {
         bool IsNew(int day, int time) => IsPast(day, time) && Compare(day, time, this.State.SeenDay, this.State.SeenTime) > 0;
-        return this.State.Posts.Count(post => !post.IsMine && IsNew(post.Day, post.Time))
+        return this.State.Posts.Count(post => !post.IsMine && !post.IsAd && IsNew(post.Day, post.Time))
             + this.GetAnswers().Count(comment => IsNew(comment.Day, comment.Time))
             + this.GetUnseenFriendItems().Count;
     }
@@ -322,6 +331,13 @@ internal sealed class VillageNews
             }
         }
 
+        // 배우자는 집안일을 직접 올린다
+        foreach (FamilyEvent item in FamilyNews.Check(this.State).Where(item => names.Contains(item.NpcName)))
+            this.AddFamilyPost(item, writers, random);
+
+        if (this.Ads.TryWrite(this.State, random, names, PickTime(random, 9, 21)) is { } ad)
+            this.Add(ad);
+
         List<string> recentAuthors = this.State.Posts.Where(post => post.Day >= today - 2).Select(post => post.NpcName).ToList();
         for (; count > 0; count--)
         {
@@ -342,6 +358,53 @@ internal sealed class VillageNews
             this.AddLine(line, author, today, PickTime(random, line), null, random, names);
         }
         this.Log.Save();
+    }
+
+    private void AddFamilyPost(FamilyEvent item, List<NPC> writers, Random random)
+    {
+        Line? line = this.Lines.Find(line => line.Author == item.NpcName && line.Kind == Family + item.Kind) ?? this.Lines.Find(line => line.Author == "any" && line.Kind == Family + item.Kind);
+        if (line is null)
+            return;
+
+        int day = Game1.Date.TotalDays;
+        int time = PickTime(random, 9, 14);
+        string? photo = item.ChildName is not null && item.CanWalk ? this.Phone.TakePhoto(item.NpcName, "selfie", time, locationName: "Town", friendName: item.ChildName)
+            : item.Kind == "wedding" ? this.Phone.TakePhoto(item.NpcName, "selfie", time, locationName: "Town")
+            : item.Kind is "baby" or "engaged" or "anniversary" ? this.Phone.TakePhoto(item.NpcName, "selfie", time)
+            : null;
+        // 주민과 이름이 같은 아이는 게임이 이름 뒤에 빈칸을 붙여 둔다
+        string text = item.ChildName is null ? line.Text : InsertChild(line.Text, item.ChildName.Trim());
+        var post = new NewsPost { NpcName = item.NpcName, Text = InsertName(text), Photo = photo, Day = day, Time = time };
+
+        HashSet<string> used = new();
+        foreach (NPC npc in writers.Where(npc => IsGoodFriend(npc.Name)).OrderBy(_ => random.Next()))
+        {
+            if (post.Comments.Count >= MaxFamilyComments)
+                break;
+            if (this.Comments.WriteToFamily(npc, used) is not { } comment)
+                continue;
+            used.Add(comment);
+            (int commentDay, int commentTime) = AddMinutes(day, time, random.Next(1, 19) * 10);
+            post.Comments.Add(new NewsComment { NpcName = npc.Name, Text = comment, Day = commentDay, Time = commentTime });
+        }
+        this.Add(post);
+    }
+
+    /// <summary>아이의 이름을 넣는다. 글은 받침이 있는 이름에 맞춰 쓰고("이", "은", "이야"), 받침이 없으면 바꾼다.</summary>
+    private static string InsertChild(string text, string name)
+    {
+        if (name[^1] is not (>= '가' and <= '힣') || (name[^1] - '가') % 28 == 0)
+        {
+            text = Regex.Replace(text, @"(?<=\{\{child\}\})(이야|이에요|이란다|이래요|이다|이|은|을)(?!\p{L})", match => match.Value switch
+            {
+                "이" => "가",
+                "은" => "는",
+                "을" => "를",
+                "이에요" => "예요",
+                _ => match.Value[1..]
+            });
+        }
+        return text.Replace("{{child}}", name);
     }
 
     /// <summary>플레이어의 일을 제 일처럼 이야기할 만한 사이인지. 연인과 배우자는 아니다.</summary>

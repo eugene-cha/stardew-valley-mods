@@ -9,6 +9,7 @@
   "news.no-comments": "No comments yet.",
   "news.count": "{{count}} comments",
   "news.friend": "Friend",
+  "news.ad": "Ad",
   "news.delete": "Delete",
   "news.keep": "Keep it",
   "news.delete-question": "Delete this post? You can't undo this.",

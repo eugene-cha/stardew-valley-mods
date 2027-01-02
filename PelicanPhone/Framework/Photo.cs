@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using StardewValley.Characters;
 using StardewValley.ItemTypeDefinitions;
 
 namespace EugeneCha.PelicanPhone.Framework;
@@ -88,10 +89,15 @@ public sealed class Photo
     public List<string> People { get; set; } = new();
 
     [JsonIgnore]
-    private NPC? Friend => this.FriendName is null ? null : this.CachedFriend ??= Game1.getCharacterFromName(this.FriendName);
+    private NPC? Friend => this.FriendName is null ? null : this.CachedFriend ??= Game1.getCharacterFromName(this.FriendName) ?? FindChild(this.FriendName);
 
     [JsonIgnore]
     public NPC? Npc => this.CachedNpc ??= Game1.getCharacterFromName(this.NpcName);
+
+    private static Child? FindChild(string name)
+    {
+        return Game1.player.getChildren().Find(child => child.Name == name);
+    }
 
     /// <summary>선물에 대한 답장에 붙일 사진을 찍는다. 선물이 마음에 들수록 자주 찍는다.</summary>
     /// <param name="mood">선물에 대한 기분 (<see cref="IGiftDeliveryApi.TryGetReplyGift"/>).</param>
@@ -123,6 +129,14 @@ public sealed class Photo
                 : (Game1.random.Next(100) < GetViewChance(kind, friendName) ? PhotoView.Find(npcName, time) : null) ?? PhotoSpots.Find(npc, time);
         }
 
+        // 광고처럼 찍은 주민이 없으면 물건이나 장소만 찍는다. 지도를 바꾼 모드 때문에 볼만한 자리가 없는 장소는 물건으로 대신한다
+        if (npcName == "")
+        {
+            photo.Place = PhotoSpots.FindIn(locationName, time);
+            photo.Kind = itemId is not null && (kind == "item" || photo.Place is null) ? Scene.Gift : Scene.View;
+            return photo;
+        }
+
         int roll = Game1.random.Next(100);
         if (photo.Place is null)
             photo.Kind = kind == "home" || Game1.isRaining ? Scene.Home : kind == "item" && roll < 50 ? Scene.Gift : Scene.Selfie;
@@ -140,6 +154,10 @@ public sealed class Photo
                 _ => Scene.Snapshot
             };
         }
+
+        // 아이는 얼굴 그림이 없어 전신사진만 찍는다
+        if (friendName is not null && photo.Place is not null && FindChild(friendName) is not null)
+            photo.Kind = Scene.Snapshot;
 
         // 둘이면 마주 보고, 혼자면 주로 앞을 본다
         if (photo.Kind == Scene.Snapshot)

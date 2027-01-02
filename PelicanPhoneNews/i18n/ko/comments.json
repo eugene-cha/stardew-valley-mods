@@ -546,5 +546,22 @@
   "comment.Evelyn.answer.1": "아이고, 답글 고맙구나. 마음씨도 곱지.",
   "comment.Evelyn.answer.2": "네가 읽어 준다니 더 자주 써야겠구나.",
   "comment.Dwarf.answer.1": "답이 왔군! 지상의 돌판은 빠르기도 하네!",
-  "comment.Dwarf.answer.2": "고맙네! 드워프는 받은 말을 잊지 않네!"
+  "comment.Dwarf.answer.2": "고맙네! 드워프는 받은 말을 잊지 않네!",
+
+  // 배우자가 올린 집안일에 다는 축하
+  "comment.any.family.1": "축하해요! 정말 기쁜 소식이네요!",
+  "comment.any.family.2": "늘 행복하세요!",
+  "comment.any.family.3": "좋은 소식 고마워요!",
+  "comment.polite.family.1": "축하드려요! 정말 기쁜 소식이에요!",
+  "comment.polite.family.2": "두 분 정말 보기 좋아요!",
+  "comment.polite.family.3": "저까지 행복해졌어요!",
+  "comment.polite.family.4": "다음에 꼭 놀러 갈게요!",
+  "comment.casual.family.1": "축하해! 진짜 좋은 소식이다!",
+  "comment.casual.family.2": "보기만 해도 웃음이 나네!",
+  "comment.casual.family.3": "너희 집은 늘 따뜻해 보여!",
+  "comment.casual.family.4": "조만간 놀러 갈게! 기대해!",
+  "comment.old.family.1": "허허, 참으로 기쁜 소식이구먼!",
+  "comment.old.family.2": "축하하네! 오래오래 행복하게나.",
+  "comment.old.family.3": "읽는 내내 웃음이 나더군.",
+  "comment.old.family.4": "마을에 경사가 났구먼!"
 }
