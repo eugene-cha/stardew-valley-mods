@@ -15,9 +15,11 @@ internal sealed class ErrandPages
 
     private readonly ITranslationHelper Translation;
     private readonly Errands Errands;
+    private readonly ItemSources Sources;
 
-    public ErrandPages(ITranslationHelper translation, Errands errands)
+    public ErrandPages(ITranslationHelper translation, Errands errands, ItemSources sources)
     {
+        this.Sources = sources;
         this.Translation = translation;
         this.Errands = errands;
     }
@@ -77,6 +79,8 @@ internal sealed class ErrandPages
         screen.AddRow(FormatDescription(offer.questDescription));
         if (this.Errands.Locate(offer, Storage.GetAll()) is { } place)
             screen.AddRow(place, isHighlighted: true);
+        else
+            this.AddSources(screen, offer);
         screen.AddButton(this.Translation.Get("errands.accept"), () =>
         {
             this.Errands.Accept(offer);
@@ -141,6 +145,8 @@ internal sealed class ErrandPages
         this.AddQuest(screen, quest, isMissing && place is null ? this.Translation.Get("errands.no-item").ToString() : null, null);
         if (place is not null)
             screen.AddRow(place, isHighlighted: true);
+        else if (isMissing)
+            this.AddBestSource(screen, quest);
 
         if (hasReward)
             this.AddRewardButton(screen, quest, client is null ? screen.Refresh : () => screen.OpenChat(client));
@@ -152,6 +158,42 @@ internal sealed class ErrandPages
                 screen.OpenChat(client!);
             });
         }
+    }
+
+    /// <summary>배달할 물건을 구하는 방법 하나. 더 있으면 눌러서 모두 본다.</summary>
+    private void AddBestSource(IPhoneScreen screen, Quest quest)
+    {
+        List<ItemSource> sources = this.GetSources(quest);
+        if (sources.Count == 0)
+            return;
+        bool hasMore = sources.Count > 1;
+        this.AddSource(screen, sources[0], hasMore ? this.Translation.Get("source.more").ToString() : null, !hasMore ? null : () =>
+            screen.Open(this.Translation.Get("source.title"), page => this.AddSources(page, quest)));
+    }
+
+    /// <summary>배달할 물건과, 그것을 구하는 모든 방법.</summary>
+    private void AddSources(IPhoneScreen screen, Quest quest)
+    {
+        if (quest is not ItemDeliveryQuest { ItemId.Value: { } itemId })
+            return;
+        List<ItemSource> sources = this.GetSources(quest);
+        screen.AddHeader(this.Translation.Get("source.title"));
+        screen.AddItem(itemId);
+        foreach (ItemSource source in sources)
+            this.AddSource(screen, source);
+        // 모드가 게임 데이터 밖에서 내놓는 물건은 알 수 없다
+        if (sources.Count == 0)
+            screen.AddRow(this.Translation.Get("source.unknown"), isSmall: true);
+    }
+
+    private void AddSource(IPhoneScreen screen, ItemSource source, string? detail = null, Action? onClick = null)
+    {
+        screen.AddRow(source.Text, source.IsNow ? null : this.Translation.Get("source.not-now").ToString(), detail, onClick: onClick, isSmall: true);
+    }
+
+    private List<ItemSource> GetSources(Quest quest)
+    {
+        return quest is ItemDeliveryQuest { ItemId.Value: { } itemId } ? this.Sources.Get(itemId) : new();
     }
 
     /// <summary>받은 의뢰의 할 일과 기한. 멀티플레이에서 다시 접속하면 게임이 할 일의 글을 전하지 않을 때가 있어, 그때는 제목을 쓴다.</summary>

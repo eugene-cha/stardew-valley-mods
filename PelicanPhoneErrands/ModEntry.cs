@@ -21,7 +21,7 @@ internal sealed class ModEntry : Mod
         ITranslationHelper translation = this.Helper.Translation;
         IPelicanPhoneApi phone = this.Helper.ModRegistry.GetApi<IPelicanPhoneApi>("EugeneCha.PelicanPhone")!;
         this.Errands = new Errands(this.ModManifest.UniqueID, translation, phone, HelpWantedBoard.TryConnect(this.Helper.ModRegistry, this.Monitor));
-        var pages = new ErrandPages(translation, this.Errands);
+        var pages = new ErrandPages(translation, this.Errands, new ItemSources(translation, phone));
 
         var exclamationMark = new Rectangle(403, 496, 5, 14);
         phone.AddApp("errands", () => translation.Get("app.errands"), new Color(168, 118, 74), exclamationMark, this.Errands.CountNews, pages.BuildApp);

@@ -45,6 +45,23 @@ internal sealed class CommentWriter
         if (lines.Count == 0)
             lines = this.GetLines("comment.any");
 
+        return Pick(lines, used);
+    }
+
+    /// <summary>제 글에 달린 플레이어의 답글에 답하는 말. 전용 답글만 쓰는 주민은 <c>comment.주민.answer.번호</c>, 나머지는 말투에 맞는 <c>comment.말투.answer.번호</c>를 쓴다.</summary>
+    public string WriteAnswer(NPC npc, string text, HashSet<string> used)
+    {
+        string kind = text.Contains('?') ? "answer-question" : "answer";
+        List<string> lines = this.GetLines($"comment.{npc.Name}.answer");
+        if (lines.Count == 0)
+            lines = this.GetLines($"comment.{this.GetTone(npc, this.GetLines($"comment.{npc.Name}").Count > 0)}.{kind}");
+        if (lines.Count == 0)
+            lines = this.GetLines("comment.any.answer");
+        return Pick(lines, used);
+    }
+
+    private static string Pick(List<string> lines, HashSet<string> used)
+    {
         List<string> fresh = lines.Where(line => !used.Contains(line)).ToList();
         if (fresh.Count > 0)
             lines = fresh;

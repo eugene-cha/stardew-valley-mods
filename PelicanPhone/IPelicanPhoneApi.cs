@@ -67,6 +67,10 @@ public interface IPelicanPhoneApi
     /// <summary>카메라로 찍은 사진에 나온 주민의 이름.</summary>
     string[] GetPeople(string photo);
 
+    /// <summary>멀티플레이에서 친구가 카메라로 찍은 사진의 그림이 이 컴퓨터에 없으면 받아 온다. 그동안은 하늘 그림이 대신 나온다.</summary>
+    /// <param name="playerId">사진을 찍은 친구의 ID.</param>
+    void FetchPhoto(string photo, long playerId);
+
     string FormatDate(int day);
 
     string FormatTime(int time);

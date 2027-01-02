@@ -36,7 +36,7 @@ internal sealed class ModEntry : Mod
         this.Chats.BirthdayChanged += this.Greeter.PlanDay;
         this.Conversation = new Conversation(helper.Translation, this.Chats, lines);
         this.Text = new PhoneText(helper.Translation);
-        this.Api = new PelicanPhoneApi(this.Extensions, this.Chats, lines, this.Conversation, this.Text, this.NotifyWithKey);
+        this.Api = new PelicanPhoneApi(this.Extensions, this.Chats, lines, this.Conversation, this.Text, new PhotoSharing(this.ModManifest.UniqueID, helper.Multiplayer, helper.Events), this.NotifyWithKey);
         PhotoFiles.Initialize(
             dataFolder: Path.Combine(Constants.DataPath, ".smapi", "mod-data", this.ModManifest.UniqueID.ToLowerInvariant(), "photos"),
             oldFolder: Path.Combine(helper.DirectoryPath, "photos"),

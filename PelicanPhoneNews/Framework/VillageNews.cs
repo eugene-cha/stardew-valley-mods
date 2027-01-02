@@ -28,6 +28,9 @@ internal sealed class VillageNews
     /// <summary>플레이어의 큰일을 이야기하는 글의 수.</summary>
     private const int MaxLifePosts = 2;
 
+    /// <summary>친구의 글에 단 답글을 보관할 수. 친구의 오래된 글은 사라진다.</summary>
+    private const int MaxFriendComments = 60;
+
     private const string GreenRain = "green";
 
     private sealed record Line(string Key, string Author, string Kind, string Text, string? PhotoTag, bool IsSunny, List<(string NpcName, string Text)> Comments);
@@ -48,52 +51,127 @@ internal sealed class VillageNews
         this.Comments = new CommentWriter(translation, phone);
     }
 
-    /// <summary>지금까지 올라온 글을 최근 것부터 가져온다. 같은 시각이면 나중에 올린 것이 먼저다.</summary>
+    /// <summary>친구가 답글을 달 수 있게, 0.8.0까지 쓴 내 글에도 번호를 붙인다.</summary>
+    public void AddMissingIds()
+    {
+        List<NewsPost> posts = this.State.Posts.Where(post => post.IsMine && post.Id == "").ToList();
+        if (posts.Count == 0)
+            return;
+        posts.ForEach(post => post.Id = MakeId());
+        this.Log.Save();
+    }
+
+    private static string MakeId()
+    {
+        return Guid.NewGuid().ToString("N")[..12];
+    }
+
+    /// <summary>친구들이 직접 쓴 글. 주민의 글은 플레이어마다 따로다.</summary>
+    public IEnumerable<NewsPost> GetFriendPosts()
+    {
+        foreach ((Writer friend, NewsState state) in this.Log.GetFriends())
+        {
+            foreach (NewsPost post in state.Posts.Where(post => post.NpcName == ""))
+            {
+                post.Friend = friend;
+                yield return post;
+            }
+        }
+    }
+
+    /// <summary>친구가 그사이 고쳤을 수 있는 글을 다시 찾는다. 지웠으면 <c>null</c>이다.</summary>
+    public NewsPost? Refresh(NewsPost post)
+    {
+        return post.Friend is null ? post : this.GetFriendPosts().FirstOrDefault(other => other.Id == post.Id && other.Friend!.Id == post.Friend.Id);
+    }
+
+    /// <summary>지금까지 올라온 글을 친구의 글과 함께 최근 것부터 가져온다. 같은 시각이면 나중에 올린 것이 먼저다.</summary>
     public List<NewsPost> GetPosts()
     {
-        return this.State.Posts.AsEnumerable().Reverse()
+        return this.GetFriendPosts().Concat(this.State.Posts).Reverse()
             .Where(post => IsPast(post.Day, post.Time))
             .OrderByDescending(post => post.Day)
             .ThenByDescending(post => post.Time)
             .ToList();
     }
 
-    public static List<NewsComment> GetComments(NewsPost post)
+    /// <summary>글에 달린 답글. 친구의 글에 단 것은 단 사람이 보관하므로 모두에게서 모은다.</summary>
+    public List<NewsComment> GetComments(NewsPost post)
     {
-        return post.Comments
+        var me = new Writer(Game1.player.UniqueMultiplayerID, Game1.player.Name);
+        foreach (NewsComment comment in post.Comments)
+            comment.Writer = comment.NpcName == "" ? post.Friend ?? me : null;
+
+        IEnumerable<NewsComment> comments = post.Comments;
+        if (post.Id != "")
+        {
+            foreach ((Writer writer, NewsState state) in this.Log.GetFriends().Append((me, this.State)))
+            {
+                List<NewsComment> written = state.FriendComments.Where(comment => comment.PostId == post.Id).ToList();
+                written.ForEach(comment => comment.Writer = writer);
+                comments = comments.Concat(written);
+            }
+        }
+        return comments
             .Where(comment => IsPast(comment.Day, comment.Time))
             .OrderBy(comment => comment.Day)
             .ThenBy(comment => comment.Time)
             .ToList();
     }
 
-    /// <summary>아직 보지 않은 주민의 글과, 내 글에 달린 답글 수.</summary>
+    /// <summary>아직 보지 않은 주민과 친구의 글, 나에게 단 답글 수.</summary>
     public int CountNew()
     {
         bool IsNew(int day, int time) => IsPast(day, time) && Compare(day, time, this.State.SeenDay, this.State.SeenTime) > 0;
-        return this.State.Posts.Sum(post => post.NpcName == ""
-            ? post.Comments.Count(comment => IsNew(comment.Day, comment.Time))
-            : IsNew(post.Day, post.Time) ? 1 : 0);
+        return this.State.Posts.Count(post => !post.IsMine && IsNew(post.Day, post.Time))
+            + this.GetAnswers().Count(comment => IsNew(comment.Day, comment.Time))
+            + this.GetUnseenFriendItems().Count;
     }
 
     public void MarkSeen()
     {
         this.State.SeenDay = Game1.Date.TotalDays;
         this.State.SeenTime = Game1.timeOfDay;
+        this.State.SeenFriendIds = this.GetFriendItems().Select(item => item.Id).ToList();
         this.Log.Save();
     }
 
-    /// <summary>그 뒤로 오늘 내 글에 답글을 단 주민들.</summary>
+    /// <summary>주민이 내 글에 단 답글과, 제 글에 달린 내 답글에 답한 것. 아직 시간이 되지 않은 것도 있다.</summary>
+    private IEnumerable<NewsComment> GetAnswers()
+    {
+        return this.State.Posts.SelectMany(post => post.Comments.Where(comment => comment.NpcName != "" && (post.IsMine || comment.NpcName == post.NpcName)));
+    }
+
+    /// <summary>그 뒤로 오늘 나에게 답글을 단 주민들.</summary>
     /// <param name="since">지난번에 확인한 시각. 멀티플레이에서는 10분보다 길게 건너뛰기도 한다.</param>
     public List<string> GetNewCommenters(int since)
     {
-        return this.State.Posts
-            .Where(post => post.NpcName == "")
-            .SelectMany(post => post.Comments)
+        return this.GetAnswers()
             .Where(comment => comment.Day == Game1.Date.TotalDays && comment.Time > since && comment.Time <= Game1.timeOfDay)
             .Select(comment => comment.NpcName)
             .Distinct()
             .ToList();
+    }
+
+    /// <summary>아직 앱에서 보지 않은 친구의 글과, 나에게 단 친구의 답글.</summary>
+    public List<(string Id, string FriendName, bool IsPost)> GetUnseenFriendItems()
+    {
+        return this.GetFriendItems().Where(item => !this.State.SeenFriendIds.Contains(item.Id)).ToList();
+    }
+
+    /// <summary>친구의 글 모두와, 내 글이나 내가 답글을 단 글에 친구가 단 답글.</summary>
+    private List<(string Id, string FriendName, bool IsPost)> GetFriendItems()
+    {
+        long me = Game1.player.UniqueMultiplayerID;
+        List<NewsPost> friendPosts = this.GetFriendPosts().Where(post => post.Id != "").ToList();
+        List<(string, string, bool)> items = friendPosts.Select(post => (post.Id, post.Friend!.Name, true)).ToList();
+        foreach (NewsPost post in friendPosts.Concat(this.State.Posts.Where(post => post.IsMine)))
+        {
+            List<NewsComment> comments = this.GetComments(post);
+            if (post.IsMine || comments.Exists(comment => comment.Writer?.Id == me))
+                items.AddRange(comments.Where(comment => comment.Writer is not null && comment.Writer.Id != me).Select(comment => (comment.Id, comment.Writer!.Name, false)));
+        }
+        return items;
     }
 
     /// <summary>좋아요를 누르거나 취소한다. 취소해도 이미 오른 호감도는 그대로고, 하루에 한 번만 오른다.</summary>
@@ -116,7 +194,7 @@ internal sealed class VillageNews
     public NewsPost PostMine(string text, string? photo, string place = "")
     {
         string[] people = photo is null ? Array.Empty<string>() : this.Phone.GetPeople(photo);
-        var post = new NewsPost { Text = text == "" ? place : text, Photo = photo, Day = Game1.Date.TotalDays, Time = Game1.timeOfDay };
+        var post = new NewsPost { Id = MakeId(), Text = text == "" ? place : text, Photo = photo, Day = Game1.Date.TotalDays, Time = Game1.timeOfDay };
         List<NPC> commenters = GetWriters()
             .Where(npc => Game1.player.friendshipData[npc.Name].Points >= MinCommenterFriendship)
             .OrderByDescending(npc => people.Contains(npc.Name) || CommentWriter.IsMentioned(npc, text))
@@ -137,6 +215,59 @@ internal sealed class VillageNews
         }
         this.Add(post);
         return post;
+    }
+
+    /// <summary>내 글을 지운다. 친구의 휴대폰에서도 사라진다.</summary>
+    public void Remove(NewsPost post)
+    {
+        this.State.Posts.Remove(post);
+        this.Log.Save();
+    }
+
+    /// <summary>답글을 단다. 주민의 글이면 그 주민이 하루에 한 번 답하고 호감도가 조금 오른다.</summary>
+    public void AddComment(NewsPost post, string text)
+    {
+        int today = Game1.Date.TotalDays;
+        var comment = new NewsComment { Id = MakeId(), Text = text, Day = today, Time = Game1.timeOfDay };
+        if (post.Friend is not null)
+        {
+            comment.PostId = post.Id;
+            List<NewsComment> comments = this.State.FriendComments;
+            comments.Add(comment);
+            if (comments.Count > MaxFriendComments)
+                comments.RemoveAt(0);
+        }
+        else
+        {
+            post.Comments.Add(comment);
+            if (!post.IsMine && Game1.getCharacterFromName(post.NpcName) is { } npc)
+            {
+                if (!this.GetAnswers().Any(answer => answer.NpcName == npc.Name && answer.Day >= today && post.Comments.Contains(answer)))
+                {
+                    (int day, int time) = AddMinutes(today, comment.Time, Game1.random.Next(1, 7) * 10);
+                    HashSet<string> used = this.GetAnswers().Select(answer => answer.Text).ToHashSet();
+                    post.Comments.Add(new NewsComment { NpcName = npc.Name, Text = this.Comments.WriteAnswer(npc, text, used), Day = day, Time = time });
+                }
+                this.Phone.AddFriendshipBonus(npc.Name);
+            }
+        }
+        this.Log.Save();
+    }
+
+    /// <summary>내가 단 답글을 지운다. 남은 내 답글이 없으면 주민이 한 답도 함께 사라진다.</summary>
+    public void RemoveComment(NewsPost post, NewsComment comment)
+    {
+        this.State.FriendComments.Remove(comment);
+        if (post.Comments.Remove(comment) && !post.IsMine && !post.Comments.Exists(other => other.NpcName == ""))
+            post.Comments.RemoveAll(other => other.NpcName == post.NpcName);
+        this.Log.Save();
+    }
+
+    /// <summary>친구의 글에 붙은 사진을 받아 둔다.</summary>
+    public void FetchPhotos()
+    {
+        foreach (NewsPost post in this.GetFriendPosts().Where(post => post.Photo is not null))
+            this.Phone.FetchPhoto(post.Photo!, post.Friend!.Id);
     }
 
     /// <summary>휴대폰으로 보낸 선물이 아주 마음에 들었으면 가끔 자랑한다.</summary>

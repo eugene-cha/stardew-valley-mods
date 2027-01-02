@@ -12,17 +12,19 @@ public sealed class PelicanPhoneApi : IPelicanPhoneApi
     private readonly VillagerLines Lines;
     private readonly Conversation Conversation;
     private readonly PhoneText Text;
+    private readonly PhotoSharing PhotoSharing;
     private readonly Action<string> NotifyWithKey;
 
     public event Action<string, string, string>? GiftReplyReceived;
 
-    internal PelicanPhoneApi(Extensions extensions, ChatLog chats, VillagerLines lines, Conversation conversation, PhoneText text, Action<string> notifyWithKey)
+    internal PelicanPhoneApi(Extensions extensions, ChatLog chats, VillagerLines lines, Conversation conversation, PhoneText text, PhotoSharing photoSharing, Action<string> notifyWithKey)
     {
         this.Extensions = extensions;
         this.Chats = chats;
         this.Lines = lines;
         this.Conversation = conversation;
         this.Text = text;
+        this.PhotoSharing = photoSharing;
         this.NotifyWithKey = notifyWithKey;
     }
 
@@ -105,6 +107,11 @@ public sealed class PelicanPhoneApi : IPelicanPhoneApi
     public string[] GetPeople(string photo)
     {
         return Photo.Parse(photo).People.ToArray();
+    }
+
+    public void FetchPhoto(string photo, long playerId)
+    {
+        this.PhotoSharing.Fetch(Photo.Parse(photo), playerId);
     }
 
     public string FormatDate(int day)

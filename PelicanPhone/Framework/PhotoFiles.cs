@@ -18,7 +18,12 @@ internal static class PhotoFiles
     private static IMonitor Monitor = null!;
 
     /// <summary>세이브와 플레이어마다 다른 폴더.</summary>
-    private static string Folder => Path.Combine(Root, $"{Game1.uniqueIDForThisGame}_{Game1.player.UniqueMultiplayerID}");
+    private static string Folder => GetFolder(Game1.player.UniqueMultiplayerID);
+
+    private static string GetFolder(long playerId)
+    {
+        return Path.Combine(Root, $"{Game1.uniqueIDForThisGame}_{playerId}");
+    }
 
     /// <param name="dataFolder">사진을 보관할 폴더.</param>
     /// <param name="oldFolder">0.19까지 사진을 보관한 폴더. 남아 있으면 옮긴다.</param>
@@ -96,6 +101,43 @@ internal static class PhotoFiles
         }
         AddToCache(name, texture);
         return texture;
+    }
+
+    public static bool Exists(string name)
+    {
+        return File.Exists(Path.Combine(Folder, name));
+    }
+
+    /// <summary>친구에게 보낼 파일의 내용. 없거나 읽을 수 없으면 <c>null</c>이다.</summary>
+    /// <param name="playerId">사진을 가진 플레이어. 분할 화면의 친구는 같은 컴퓨터에 사진이 있다.</param>
+    public static byte[]? Read(string name, long playerId)
+    {
+        string path = Path.Combine(GetFolder(playerId), name);
+        try
+        {
+            return File.Exists(path) ? File.ReadAllBytes(path) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Monitor.Log($"Can't read the photo '{path}'.\n{ex}", LogLevel.Warn);
+            return null;
+        }
+    }
+
+    /// <summary>친구에게 받은 사진을 보관한다. 쓰지 않게 되면 내 사진처럼 아침에 지운다.</summary>
+    public static void Write(string name, byte[] png)
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllBytes(Path.Combine(Folder, name), png);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Monitor.Log($"Can't save the photo from a friend to '{Folder}'.\n{ex}", LogLevel.Warn);
+        }
+        // 없다고 기억해 둔 것을 잊어야 다시 읽는다
+        Cache.RemoveAll(entry => entry.Name == name && entry.Texture is null);
     }
 
     /// <summary>그림이 너무 많아지면 가장 오래 안 본 것을 메모리에서 내린다. 파일은 그대로 있다.</summary>
