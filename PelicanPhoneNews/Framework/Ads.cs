@@ -88,6 +88,9 @@ internal sealed class Ads
             "casino" or "bus" => HasMail("ccVault") || HasMail("jojaVault"),
             "movie" => HasMail("ccMovieTheater") || HasMail("ccMovieTheaterJoja"),
             "resort" => HasMail("Island_Resort"),
+            "ferry" => HasMail("willyBoatFixed"),
+            "hatmouse" => Game1.player.mailReceived.Contains("hatter"),
+            "qi" => Game1.player.hasClubCard,
             _ => true
         };
     }

@@ -6,7 +6,7 @@
 |---|---|---|
 | [Gift Delivery](GiftDelivery) | 우편함에서 주민에게 소포로 선물 보내기 | 개발 중 (0.3.1) |
 | [Pelican Phone](PelicanPhone) | 할 일과 날씨와 생일을 알려주고, 주민과 메시지를 주고받고, 사진을 찍어 모으는 휴대폰 | 개발 중 (0.32.0) |
-| [Pelican Phone - Village News](PelicanPhoneNews) | 휴대폰에 주민들의 소식 앱 더하기 | 개발 중 (0.10.0) |
+| [Pelican Phone - Village News](PelicanPhoneNews) | 휴대폰에 주민들의 소식 앱 더하기 | 개발 중 (0.11.0) |
 | [Pelican Phone - Errands](PelicanPhoneErrands) | 휴대폰에 게시판 의뢰 앱 더하기 | 개발 중 (0.4.0) |
 | [Pelican Phone - Season Recap](PelicanPhoneRecap) | 휴대폰에 계절마다 한 일을 돌아보고 친구와 나란히 보는 결산 앱 더하기 | 개발 중 (0.1.2) |
 | [Shadows After Dark - Every Night](ShadowsEveryNight) | After Dark Series의 그림자가 매일 밤 나타나 따라다니게 하는 비공식 애드온 | 개발 중 (0.9.0) |
